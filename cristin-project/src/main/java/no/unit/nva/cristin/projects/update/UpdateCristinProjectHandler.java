@@ -1,5 +1,6 @@
 package no.unit.nva.cristin.projects.update;
 
+import static java.util.stream.Collectors.toSet;
 import static no.unit.nva.cristin.common.Utils.getValidIdentifier;
 import static no.unit.nva.cristin.common.Utils.readJsonFromInput;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
@@ -20,6 +21,7 @@ import java.net.HttpURLConnection;
 import java.net.http.HttpClient;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import no.unit.nva.access.HandlerAccessCheck;
 import no.unit.nva.access.ResourceAccessCheck;
 import no.unit.nva.cristin.common.client.CristinAuthenticator;
@@ -28,6 +30,7 @@ import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
+import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
@@ -100,50 +103,58 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
     validator.validate(objectNode);
     var cristinJson = new CristinProjectPatchJsonCreator(objectNode).create().getOutput();
 
-    persistLinkedApprovals(objectNode, requestInfo);
-
-    if (noSupportedValuesPresent(cristinJson)) {
-      if (objectNode.has(LINKED_APPROVALS)) {
-        return null;
-      }
+    var hasCristinFields = !noSupportedValuesPresent(cristinJson);
+    if (!hasCristinFields && !objectNode.has(LINKED_APPROVALS)) {
       throw new BadRequestException(ERROR_MESSAGE_NO_SUPPORTED_FIELDS_IN_PAYLOAD);
     }
 
-    logger.info(BOTH_ACCESS_RIGHT_AND_PROJECT_OWNERSHIP_ALLOWING_UPDATE);
+    if (hasCristinFields) {
+      logger.info(BOTH_ACCESS_RIGHT_AND_PROJECT_OWNERSHIP_ALLOWING_UPDATE);
+      cristinApiClient.updateProjectInCristin(getValidIdentifier(requestInfo), cristinJson);
+    }
 
-    return cristinApiClient.updateProjectInCristin(getValidIdentifier(requestInfo), cristinJson);
+    persistLinkedApprovals(objectNode, requestInfo);
+    return null;
   }
 
   private void persistLinkedApprovals(ObjectNode input, RequestInfo requestInfo)
       throws ApiGatewayException {
-    if (!input.has(LINKED_APPROVALS) || input.get(LINKED_APPROVALS).isNull()) {
+    if (!input.has(LINKED_APPROVALS)) {
       return;
     }
     var projectIdentifier = getValidIdentifier(requestInfo);
-    var approvals =
-        new ProjectApprovals(
-            projectIdentifier,
-            approvalIdentifiersOf(input.get(LINKED_APPROVALS)),
-            storedVersionOf(projectIdentifier));
+    var approvals = approvalIdentifiersOf(input.get(LINKED_APPROVALS));
+    var persistedApprovals = findApproval(projectIdentifier);
+    if (persistedApprovals.approvals().equals(approvals)) {
+      return;
+    }
+    saveApprovals(
+        new ProjectApprovals(projectIdentifier, approvals, persistedApprovals.version()), userFrom(requestInfo));
+  }
+
+  private ProjectApprovals findApproval(String projectIdentifier) {
+    return repository
+        .findProjectApprovals(projectIdentifier)
+        .orElseGet(() -> new ProjectApprovals(projectIdentifier, Set.of(), null));
+  }
+
+  private void saveApprovals(ProjectApprovals approvals, User user)
+      throws ApiGatewayException {
     try {
-      repository.save(userFrom(requestInfo), approvals);
+      repository.save(user, approvals);
     } catch (ConditionFailedException | ItemNotFoundException changed) {
       throw new ConflictException(LINKED_APPROVALS_CHANGED);
     }
   }
 
-  private Long storedVersionOf(String projectIdentifier) {
-    return repository
-        .findProjectApprovals(projectIdentifier)
-        .map(ProjectApprovals::version)
-        .orElse(null);
-  }
-
-  private static List<ApprovalIdentifier> approvalIdentifiersOf(JsonNode linkedApprovals) {
+  private static Set<ApprovalIdentifier> approvalIdentifiersOf(JsonNode linkedApprovals) {
+    if (linkedApprovals.isNull()) {
+      return Set.of();
+    }
     return OBJECT_MAPPER.convertValue(linkedApprovals, LINKED_APPROVAL_LIST).stream()
         .map(LinkedApproval::id)
         .map(ApprovalIdentifier::fromUri)
-        .toList();
+        .collect(toSet());
   }
 
   @Override

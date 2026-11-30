@@ -246,7 +246,39 @@ class UpdateCristinProjectHandlerTest {
     handler.handleRequest(callerRequest(approval.toId(DOMAIN_NAME)), output, context);
 
     verify(repository)
-        .save(caller(), new ProjectApprovals(projectIdentifier(), List.of(approval), null));
+        .save(caller(), new ProjectApprovals(projectIdentifier(), Set.of(approval), null));
+  }
+
+  @Test
+  void shouldNotWriteApprovalsWhenRequestRepeatsStoredApprovals() throws Exception {
+    handler = spy(handler);
+    doReturn(true).when(handler).hasResourceAccess(any());
+    var approval = randomApprovalIdentifier();
+    when(repository.findProjectApprovals(projectIdentifier()))
+        .thenReturn(
+            Optional.of(
+                new ProjectApprovals(projectIdentifier(), Set.of(approval), STORED_VERSION)));
+
+    handler.handleRequest(callerRequest(approval.toId(DOMAIN_NAME)), output, context);
+
+    verify(repository, never()).save(any(), any());
+  }
+
+  @Test
+  void shouldClearApprovalsWhenLinkedApprovalsIsNull() throws Exception {
+    handler = spy(handler);
+    doReturn(true).when(handler).hasResourceAccess(any());
+    when(repository.findProjectApprovals(projectIdentifier()))
+        .thenReturn(
+            Optional.of(
+                new ProjectApprovals(
+                    projectIdentifier(), Set.of(randomApprovalIdentifier()), STORED_VERSION)));
+    var input = OBJECT_MAPPER.createObjectNode().putNull(LINKED_APPROVALS);
+
+    handler.handleRequest(callerRequest(input.toString()), output, context);
+
+    verify(repository)
+        .save(caller(), new ProjectApprovals(projectIdentifier(), Set.of(), STORED_VERSION));
   }
 
   @Test
@@ -258,13 +290,13 @@ class UpdateCristinProjectHandlerTest {
         .thenReturn(
             Optional.of(
                 new ProjectApprovals(
-                    projectIdentifier(), List.of(randomApprovalIdentifier()), STORED_VERSION)));
+                    projectIdentifier(), Set.of(randomApprovalIdentifier()), STORED_VERSION)));
 
     handler.handleRequest(callerRequest(approval.toId(DOMAIN_NAME)), output, context);
 
     verify(repository)
         .save(
-            caller(), new ProjectApprovals(projectIdentifier(), List.of(approval), STORED_VERSION));
+            caller(), new ProjectApprovals(projectIdentifier(), Set.of(approval), STORED_VERSION));
   }
 
   @Test
@@ -275,7 +307,7 @@ class UpdateCristinProjectHandlerTest {
     when(repository.findProjectApprovals(projectIdentifier())).thenReturn(Optional.empty());
     doThrow(new ConditionFailedException(STORED_VERSION))
         .when(repository)
-        .save(caller(), new ProjectApprovals(projectIdentifier(), List.of(approval), null));
+        .save(caller(), new ProjectApprovals(projectIdentifier(), Set.of(approval), null));
 
     handler.handleRequest(callerRequest(approval.toId(DOMAIN_NAME)), output, context);
 
@@ -300,13 +332,7 @@ class UpdateCristinProjectHandlerTest {
 
   @ParameterizedTest(name = "Allowing null value for field {0}")
   @ValueSource(
-      strings = {
-        "funding",
-        "relatedProjects",
-        "institutionsResponsibleForResearch",
-        "webPage",
-        "linkedApprovals"
-      })
+      strings = {"funding", "relatedProjects", "institutionsResponsibleForResearch", "webPage"})
   void shouldAllowFieldsWhichCanBeNullable(String fieldName) throws Exception {
     handler = spy(handler);
     doReturn(true).when(handler).hasResourceAccess(any());
