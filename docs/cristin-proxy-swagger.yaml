@@ -4067,7 +4067,10 @@ components:
         endDate:
           type: string
           format: date-time
-          description: Optional employment end date
+          nullable: true
+          description: >
+            Optional employment end date. In PATCH, send null to remove the end date, which
+            extends the employment indefinitely.
         fullTimeEquivalentPercentage:
           type: number
           format: double
