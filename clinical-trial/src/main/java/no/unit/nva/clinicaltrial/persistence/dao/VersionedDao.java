@@ -5,17 +5,20 @@ import java.util.Objects;
 import no.unit.nva.clinicaltrial.model.ClinicalTrial;
 import no.unit.nva.clinicaltrial.model.Entity;
 import no.unit.nva.clinicaltrial.model.Period;
+import no.unit.nva.clinicaltrial.model.ProjectApprovals;
 import no.unit.nva.clinicaltrial.model.Submission;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 
 public sealed interface VersionedDao<E extends Entity> extends Dao
-    permits ClinicalTrialDao, PeriodDao, SubmissionDao {
+    permits ClinicalTrialDao, PeriodDao, ProjectApprovalsDao, SubmissionDao {
 
   String MISSING_VERSION = "Row does not carry a version";
 
   static VersionedDao<?> fromEntity(Entity entity, long version, Instant modifiedDate) {
     return switch (entity) {
       case ClinicalTrial trial -> ClinicalTrialDao.from(trial, version, modifiedDate);
+      case ProjectApprovals projectApprovals ->
+          ProjectApprovalsDao.from(projectApprovals, version, modifiedDate);
       case Period period -> PeriodDao.from(period, version, modifiedDate);
       case Submission submission -> SubmissionDao.from(submission, version, modifiedDate);
     };

@@ -6,12 +6,14 @@ import no.unit.nva.clinicaltrial.model.ClinicalTrial;
 import no.unit.nva.clinicaltrial.model.ClinicalTrialWithSubmissions;
 import no.unit.nva.clinicaltrial.model.Entity;
 import no.unit.nva.clinicaltrial.model.Period;
+import no.unit.nva.clinicaltrial.model.ProjectApprovals;
 import no.unit.nva.clinicaltrial.model.Submission;
 import no.unit.nva.clinicaltrial.model.Version;
 import no.unit.nva.clinicaltrial.model.actor.Actor;
 import no.unit.nva.clinicaltrial.persistence.dao.ClinicalTrialDao;
 import no.unit.nva.clinicaltrial.persistence.dao.Dao;
 import no.unit.nva.clinicaltrial.persistence.dao.PeriodDao;
+import no.unit.nva.clinicaltrial.persistence.dao.ProjectApprovalsDao;
 import no.unit.nva.clinicaltrial.persistence.dao.SubmissionDao;
 import no.unit.nva.clinicaltrial.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.clinicaltrial.persistence.exceptions.ItemNotFoundException;
@@ -41,6 +43,10 @@ public class ClinicalTrialRepository {
   public void save(Actor actor, Entity... entities)
       throws ConditionFailedException, ItemNotFoundException {
     table.save(actor, entities);
+  }
+
+  public Optional<ProjectApprovals> findProjectApprovals(String projectIdentifier) {
+    return table.item(ProjectApprovalsDao.keyOf(projectIdentifier), ProjectApprovalsDao.class);
   }
 
   public Optional<ClinicalTrial> findClinicalTrial(String projectIdentifier) {
