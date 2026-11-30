@@ -10,7 +10,9 @@ dependencies {
     api(nvaLibs.core)
     api(nvaLibs.json)
     api(project(":cristin-commons"))
+    api(project(":persistence"))
     implementation(nvaCatalog.jackson.core)
+    implementation(nvaLibs.identifiers)
     implementation(nvaCatalog.nva.language)
     implementation(nvaCatalog.slf4j.api)
     testImplementation(libs.json.assert)
@@ -27,6 +29,7 @@ dependencies {
     testImplementation(nvaLibs.logutils)
     testImplementation(nvaLibs.testutils)
     testImplementation(project(":cristin-testing"))
+    testImplementation(testFixtures(project(":persistence")))
     testRuntimeOnly(nvaCatalog.junit.jupiter.engine)
     // The Karate features load CognitoUtil by name to log in the test users
     testRuntimeOnly(testFixtures(project(":cristin-commons")))

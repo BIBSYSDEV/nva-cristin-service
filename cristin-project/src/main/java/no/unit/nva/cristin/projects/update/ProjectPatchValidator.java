@@ -1,7 +1,6 @@
 package no.unit.nva.cristin.projects.update;
 
 import static java.lang.String.format;
-import static java.util.Objects.isNull;
 import static no.unit.nva.cristin.common.ErrorMessages.LINKED_APPROVALS_NOT_VALID;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ACADEMIC_SUMMARY;
@@ -34,6 +33,9 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.List;
+import java.util.Optional;
+import no.unit.nva.cristin.model.ApprovalIdentifier;
+import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.model.Organization;
 import no.unit.nva.validation.PatchValidator;
@@ -99,14 +101,18 @@ public class ProjectPatchValidator extends PatchValidator implements Validator<O
   }
 
   private static void validateLinkedApproval(JsonNode linkedApproval) throws BadRequestException {
-    var id = linkedApproval.get(ID);
-    if (isNull(id) || !isAbsoluteUri(id.textValue())) {
+    var approval =
+        attempt(() -> OBJECT_MAPPER.treeToValue(linkedApproval, LinkedApproval.class))
+            .toOptional()
+            .map(LinkedApproval::id)
+            .flatMap(ProjectPatchValidator::approvalIdentifierOf);
+    if (approval.isEmpty()) {
       throw new BadRequestException(LINKED_APPROVALS_NOT_VALID);
     }
   }
 
-  private static boolean isAbsoluteUri(String value) {
-    return attempt(() -> new URI(value)).map(URI::isAbsolute).orElse(failure -> false);
+  private static Optional<ApprovalIdentifier> approvalIdentifierOf(URI id) {
+    return attempt(() -> ApprovalIdentifier.fromUri(id)).toOptional();
   }
 
   private static void validateTitleAndLanguage(ObjectNode input) throws BadRequestException {

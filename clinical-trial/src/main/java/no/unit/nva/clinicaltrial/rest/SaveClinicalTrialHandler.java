@@ -4,7 +4,7 @@ import static java.net.HttpURLConnection.HTTP_CREATED;
 import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static no.unit.nva.clinicaltrial.rest.EntityTag.VERSION_DOES_NOT_MATCH;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getProjectIdentifier;
-import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.userFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.util.Optional;
