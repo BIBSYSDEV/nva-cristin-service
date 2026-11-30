@@ -402,8 +402,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       requestBody:
         description: Payload containing valid project data
@@ -518,8 +517,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       requestBody:
         description: Payload containing modifiable data for project
@@ -615,8 +613,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       parameters:
         - $ref: "#/components/parameters/ProjectIdentifier"
@@ -659,8 +656,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       parameters:
         - $ref: "#/components/parameters/ProjectIdentifier"
@@ -750,8 +746,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       parameters:
         - $ref: "#/components/parameters/ProjectIdentifier"
@@ -795,8 +790,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       parameters:
         - $ref: "#/components/parameters/ProjectIdentifier"
@@ -1583,8 +1577,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       requestBody:
         description: Payload containing names and identifier
@@ -1709,8 +1702,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       requestBody:
         description: Payload containing modifiable data for person
@@ -1770,8 +1762,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
               "https://api.nva.unit.no/scopes/third-party/person-lookup-by-nin",
             ]
       requestBody:
@@ -1854,8 +1845,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       responses:
         "200":
@@ -1900,8 +1890,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       requestBody:
         description: Payload containing one or more optional fields email and phone. Fields can be set to null to erase content
@@ -1968,8 +1957,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
               "https://api.nva.unit.no/scopes/third-party/person-upsert",
             ]
       responses:
@@ -2015,8 +2003,8 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
+              "https://api.nva.unit.no/scopes/third-party/employment-upsert",
             ]
       requestBody:
         description: Payload containing employment information
@@ -2093,8 +2081,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       responses:
         "204":
@@ -2126,8 +2113,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       requestBody:
         description: Payload containing modifiable data for person employment
@@ -2182,8 +2168,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       requestBody:
         description: Payload containing base64 encoded binary image. Max size of image is currently 1024kb and must be a jpeg image
@@ -2553,8 +2538,7 @@ paths:
         - CognitoUserPool:
             [
               "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
+              "https://api.nva.unit.no/scopes/frontend"
             ]
       requestBody:
         description: Payload containing labels
@@ -2822,7 +2806,7 @@ components:
       properties:
         type:
           type: string
-        institution:
+        organization:
           type: string
           format: uri
         count:
@@ -2843,7 +2827,7 @@ components:
           enum:
             - "Yes"
             - "No"
-    SubmissionRequest:
+    Request:
       type: object
       required:
         - inclusions
@@ -2857,13 +2841,13 @@ components:
     Inclusion:
       type: object
       required:
-        - institution
+        - organization
         - count
       properties:
-        institution:
+        organization:
           type: string
           format: uri
-          description: Organization that included the participants
+          description: Organization that included the participants, must be top level
         count:
           type: integer
           description: Number of participants included
