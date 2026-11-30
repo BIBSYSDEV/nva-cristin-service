@@ -1699,7 +1699,7 @@ paths:
               "https://api.nva.unit.no/scopes/backend",
               "https://api.nva.unit.no/scopes/frontend",
               "aws.cognito.signin.user.admin",
-              "https://api.nva.unit.no/scopes/third-party/person-upsert",
+              "https://api.nva.unit.no/scopes/third-party/employment-upsert",
             ]
       responses:
         "200":
@@ -1748,7 +1748,7 @@ paths:
               "https://api.nva.unit.no/scopes/backend",
               "https://api.nva.unit.no/scopes/frontend",
               "aws.cognito.signin.user.admin",
-              "https://api.nva.unit.no/scopes/third-party/person-upsert",
+              "https://api.nva.unit.no/scopes/third-party/employment-upsert",
             ]
       requestBody:
         description: Payload containing employment information
