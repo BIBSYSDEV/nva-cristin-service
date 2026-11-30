@@ -7,10 +7,12 @@ import no.unit.nva.clinicaltrial.model.write.User;
 import no.unit.nva.clinicaltrial.persistence.ClinicalTrialRepository;
 import no.unit.nva.clinicaltrial.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.clinicaltrial.persistence.exceptions.ItemNotFoundException;
+import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.NotFoundException;
+import nva.commons.core.JacocoGenerated;
 
 public class ClinicalTrialService {
 
@@ -24,6 +26,13 @@ public class ClinicalTrialService {
       FetchApiClient<String, NvaProject> projectsApi, ClinicalTrialRepository repository) {
     this.projectsApi = projectsApi;
     this.repository = repository;
+  }
+
+  @JacocoGenerated
+  public static ClinicalTrialService defaultService() {
+    return new ClinicalTrialService(
+        new FetchCristinProjectApiClient()::queryOneCristinProjectUsingIdIntoNvaProject,
+        ClinicalTrialRepository.defaultRepository());
   }
 
   public void save(ClinicalTrial clinicalTrial, User user)
