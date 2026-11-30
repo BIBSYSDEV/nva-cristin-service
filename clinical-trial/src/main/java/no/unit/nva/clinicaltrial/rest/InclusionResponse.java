@@ -7,4 +7,4 @@ import java.net.URI;
 
 @JsonTypeInfo(use = Id.NAME, property = "type")
 @JsonTypeName("Inclusion")
-public record InclusionResponse(URI institution, Integer count) {}
+public record InclusionResponse(URI organization, Integer count) {}
