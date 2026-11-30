@@ -3,12 +3,14 @@ package no.unit.nva.cristin.projects.create;
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_INVALID_PAYLOAD;
+import static no.unit.nva.cristin.common.ErrorMessages.LINKED_APPROVALS_NOT_VALID;
 
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.model.Organization;
@@ -26,7 +28,8 @@ public class CreateCristinProjectValidator implements Validator<NvaProject> {
     InvalidStartDate("start date invalid"),
     InvalidEndDate("end date invalid"),
     HasNoContributors("contributors required"),
-    HasNoCoordinatingOrganization("coordinating organization required");
+    HasNoCoordinatingOrganization("coordinating organization required"),
+    InvalidLinkedApprovals(LINKED_APPROVALS_NOT_VALID);
     private final String label;
 
     ValidatedResult(String label) {
@@ -78,7 +81,21 @@ public class CreateCristinProjectValidator implements Validator<NvaProject> {
     if (hasNoCoordinatingOrganization(project.getCoordinatingInstitution())) {
       results.add(ValidatedResult.HasNoCoordinatingOrganization);
     }
+    if (invalidLinkedApprovals(project.getLinkedApprovals())) {
+      results.add(ValidatedResult.InvalidLinkedApprovals);
+    }
     return results;
+  }
+
+  private boolean invalidLinkedApprovals(List<LinkedApproval> linkedApprovals) {
+    return nonNull(linkedApprovals)
+        && linkedApprovals.stream().anyMatch(this::invalidLinkedApproval);
+  }
+
+  private boolean invalidLinkedApproval(LinkedApproval linkedApproval) {
+    return isNull(linkedApproval)
+        || isNull(linkedApproval.id())
+        || !linkedApproval.id().isAbsolute();
   }
 
   private boolean hasNoCoordinatingOrganization(Organization coordinatingInstitution) {

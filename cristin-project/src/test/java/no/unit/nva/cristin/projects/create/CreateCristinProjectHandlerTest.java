@@ -1,10 +1,13 @@
 package no.unit.nva.cristin.projects.create;
 
+import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_CREATED;
 import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.util.Objects.isNull;
 import static no.unit.nva.common.IdCreatedLogger.CLIENT_CREATED_RESOURCE_TEMPLATE;
+import static no.unit.nva.cristin.common.ErrorMessages.LINKED_APPROVALS_NOT_VALID;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
+import static no.unit.nva.cristin.model.JsonPropertyNames.LINKED_APPROVALS;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.SOME_UNIT_IDENTIFIER;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.randomApprovals;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.randomContributorWithUnitAffiliation;
@@ -26,6 +29,7 @@ import static nva.commons.apigateway.AccessRight.MANAGE_OWN_RESOURCES;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -42,6 +46,7 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 import no.unit.nva.common.IdCreatedLogger;
 import no.unit.nva.cristin.model.CristinDateInfo;
@@ -53,6 +58,7 @@ import no.unit.nva.cristin.projects.model.nva.Approval;
 import no.unit.nva.cristin.projects.model.nva.ApprovalAuthority;
 import no.unit.nva.cristin.projects.model.nva.HealthProjectData;
 import no.unit.nva.cristin.projects.model.nva.HealthProjectType;
+import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.Role;
@@ -362,6 +368,47 @@ class CreateCristinProjectHandlerTest {
     assertThat(
         cristinHealthType, equalTo(CristinHealthProjectTypeBuilder.reverseLookup(nvaHealthType)));
     assertThat(cristinPhase, equalTo(CristinClinicalTrialPhaseBuilder.reverseLookup(nvaPhase)));
+  }
+
+  @Test
+  void shouldNotSendLinkedApprovalsToCristinWhenCreatingProject() throws Exception {
+    var apiClient = createApiClientAndConnectToHandler();
+    var nvaProject = randomNvaProject();
+    nvaProject.setId(null);
+    nvaProject.setLinkedApprovals(List.of(new LinkedApproval(randomUri())));
+
+    mockUpstreamUsingRequest(nvaProject);
+    executeRequest(nvaProject);
+
+    var captor = ArgumentCaptor.forClass(String.class);
+    verify(apiClient).post(any(), captor.capture());
+    assertThat(captor.getValue(), not(containsString(LINKED_APPROVALS)));
+  }
+
+  @Test
+  void shouldReturnBadRequestWhenLinkedApprovalHasNoId() throws Exception {
+    var nvaProject = randomNvaProject();
+    nvaProject.setId(null);
+    nvaProject.setLinkedApprovals(List.of(new LinkedApproval(null)));
+
+    mockUpstreamUsingRequest(nvaProject);
+    var response = executeRequest(nvaProject);
+
+    assertThat(response.getStatusCode(), equalTo(HTTP_BAD_REQUEST));
+    assertThat(response.getBody(), containsString(LINKED_APPROVALS_NOT_VALID));
+  }
+
+  @Test
+  void shouldReturnBadRequestWhenLinkedApprovalIsNull() throws Exception {
+    var nvaProject = randomNvaProject();
+    nvaProject.setId(null);
+    nvaProject.setLinkedApprovals(Collections.singletonList(null));
+
+    mockUpstreamUsingRequest(nvaProject);
+    var response = executeRequest(nvaProject);
+
+    assertThat(response.getStatusCode(), equalTo(HTTP_BAD_REQUEST));
+    assertThat(response.getBody(), containsString(LINKED_APPROVALS_NOT_VALID));
   }
 
   @Test
@@ -732,6 +779,7 @@ class CreateCristinProjectHandlerTest {
 
   private void removeFieldsNotSupportedByPost(NvaProject expected) {
     expected.setFundingAmount(null);
+    expected.setLinkedApprovals(null);
   }
 
   private String getProjectPostRequestJsonSample() {

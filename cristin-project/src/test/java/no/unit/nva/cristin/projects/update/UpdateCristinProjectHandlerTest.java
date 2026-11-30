@@ -6,6 +6,7 @@ import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static java.net.HttpURLConnection.HTTP_OK;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_INVALID_PAYLOAD;
+import static no.unit.nva.cristin.common.ErrorMessages.LINKED_APPROVALS_NOT_VALID;
 import static no.unit.nva.cristin.common.client.PatchApiClient.EMPTY_JSON;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ACADEMIC_SUMMARY;
@@ -14,13 +15,16 @@ import static no.unit.nva.cristin.model.JsonPropertyNames.CONTACT_INFO;
 import static no.unit.nva.cristin.model.JsonPropertyNames.CRISTIN_CONTACT_INFO;
 import static no.unit.nva.cristin.model.JsonPropertyNames.END_DATE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.FUNDING;
+import static no.unit.nva.cristin.model.JsonPropertyNames.ID;
 import static no.unit.nva.cristin.model.JsonPropertyNames.LANGUAGE;
+import static no.unit.nva.cristin.model.JsonPropertyNames.LINKED_APPROVALS;
 import static no.unit.nva.cristin.model.JsonPropertyNames.NVA_INSTITUTIONS_RESPONSIBLE_FOR_RESEARCH;
 import static no.unit.nva.cristin.model.JsonPropertyNames.POPULAR_SCIENTIFIC_SUMMARY;
 import static no.unit.nva.cristin.model.JsonPropertyNames.PROJECT_CATEGORIES;
 import static no.unit.nva.cristin.model.JsonPropertyNames.RELATED_PROJECTS;
 import static no.unit.nva.cristin.model.JsonPropertyNames.START_DATE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.TITLE;
+import static no.unit.nva.cristin.model.JsonPropertyNames.TYPE;
 import static no.unit.nva.cristin.projects.model.cristin.CristinContactInfo.CRISTIN_CONTACT_PERSON;
 import static no.unit.nva.cristin.projects.model.cristin.CristinProject.EQUIPMENT;
 import static no.unit.nva.cristin.projects.model.cristin.CristinProject.KEYWORDS;
@@ -49,11 +53,13 @@ import static nva.commons.apigateway.MediaTypes.APPLICATION_PROBLEM_JSON;
 import static nva.commons.core.StringUtils.EMPTY_STRING;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.equalTo;
+import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -61,10 +67,13 @@ import static org.mockito.Mockito.when;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.util.List;
@@ -107,6 +116,7 @@ class UpdateCristinProjectHandlerTest {
   public static final String CRISTIN_PRO_MANAGER_CODE = "PRO_MANAGER";
   public static final String ANOTHER_IDENTIFIER_THAN_USER = "999888";
   public static final String NOT_SOME_WEBPAGE = "<script>1</script>";
+  public static final String APPROVAL_TYPE = "Approval";
 
   private final HttpClient httpClientMock = mock(HttpClient.class);
   private final HttpClient httpClientMockFetch = mock(HttpClient.class);
@@ -177,6 +187,43 @@ class UpdateCristinProjectHandlerTest {
   }
 
   @Test
+  void shouldNotSendLinkedApprovalsToCristin() throws Exception {
+    handler = spy(handler);
+    doReturn(true).when(handler).hasResourceAccess(any());
+
+    var input = OBJECT_MAPPER.createObjectNode().put(START_DATE, randomInstant().toString());
+    input.set(LINKED_APPROVALS, approvals(randomUri()));
+    sendQuery(input.toString());
+
+    assertThat(captureCristinPayload(updateApiClient), not(containsString(LINKED_APPROVALS)));
+  }
+
+  @Test
+  void shouldReturnNoContentWithoutCallingCristinWhenPayloadHasOnlyLinkedApprovals()
+      throws Exception {
+    handler = spy(handler);
+    doReturn(true).when(handler).hasResourceAccess(any());
+
+    var gatewayResponse = sendQuery(payloadWithApprovals(approval(randomUri().toString())));
+
+    assertEquals(HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
+    verify(updateApiClient, never()).patch(any(), any());
+  }
+
+  @Test
+  void shouldReturnNoContentWhenClearingLinkedApprovalsWithEmptyList() throws Exception {
+    handler = spy(handler);
+    doReturn(true).when(handler).hasResourceAccess(any());
+
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.set(LINKED_APPROVALS, OBJECT_MAPPER.createArrayNode());
+    var gatewayResponse = sendQuery(input.toString());
+
+    assertEquals(HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
+    verify(updateApiClient, never()).patch(any(), any());
+  }
+
+  @Test
   void shouldProduceCorrectPayloadToSendToCristin() throws Exception {
     handler = spy(handler);
     doReturn(true).when(handler).hasResourceAccess(any());
@@ -193,7 +240,13 @@ class UpdateCristinProjectHandlerTest {
 
   @ParameterizedTest(name = "Allowing null value for field {0}")
   @ValueSource(
-      strings = {"funding", "relatedProjects", "institutionsResponsibleForResearch", "webPage"})
+      strings = {
+        "funding",
+        "relatedProjects",
+        "institutionsResponsibleForResearch",
+        "webPage",
+        "linkedApprovals"
+      })
   void shouldAllowFieldsWhichCanBeNullable(String fieldName) throws Exception {
     handler = spy(handler);
     doReturn(true).when(handler).hasResourceAccess(any());
@@ -435,12 +488,46 @@ class UpdateCristinProjectHandlerTest {
             format(NOT_A_VALID_LIST_OF_KEY_VALUE_FIELDS, ALTERNATIVE_TITLES)),
         Arguments.of(WEB_PAGE, notAWebPage(), format(NOT_A_VALID_URI, WEB_PAGE)),
         Arguments.of(
+            LINKED_APPROVALS,
+            notAnArray(LINKED_APPROVALS),
+            format(MUST_BE_A_LIST, LINKED_APPROVALS)),
+        Arguments.of(LINKED_APPROVALS, approvalWithoutId(), LINKED_APPROVALS_NOT_VALID),
+        Arguments.of(LINKED_APPROVALS, approvalWithRelativeId(), LINKED_APPROVALS_NOT_VALID),
+        Arguments.of(
             END_DATE, endDateInstant(EMPTY_STRING), format(ILLEGAL_VALUE_FOR_PROPERTY, END_DATE)),
         Arguments.of(END_DATE, endDateInstant(null), format(ILLEGAL_VALUE_FOR_PROPERTY, END_DATE)),
         Arguments.of(
             END_DATE,
             endDateInstant(randomString()),
             format(ILLEGAL_VALUE_FOR_PROPERTY, END_DATE)));
+  }
+
+  private static JsonNode approvalWithoutId() {
+    return linkedApprovals(OBJECT_MAPPER.createObjectNode().put(TYPE, APPROVAL_TYPE));
+  }
+
+  private static JsonNode approvalWithRelativeId() {
+    return linkedApprovals(approval(randomString()));
+  }
+
+  private static ObjectNode linkedApprovals(ObjectNode approval) {
+    var array = OBJECT_MAPPER.createArrayNode();
+    array.add(approval);
+    return OBJECT_MAPPER.createObjectNode().set(LINKED_APPROVALS, array);
+  }
+
+  private static String payloadWithApprovals(ObjectNode approval) {
+    return linkedApprovals(approval).toString();
+  }
+
+  private static ArrayNode approvals(URI id) {
+    var array = OBJECT_MAPPER.createArrayNode();
+    array.add(approval(id.toString()));
+    return array;
+  }
+
+  private static ObjectNode approval(String id) {
+    return OBJECT_MAPPER.createObjectNode().put(TYPE, APPROVAL_TYPE).put(ID, id);
   }
 
   private static JsonNode endDateInstant(String fieldValue) {

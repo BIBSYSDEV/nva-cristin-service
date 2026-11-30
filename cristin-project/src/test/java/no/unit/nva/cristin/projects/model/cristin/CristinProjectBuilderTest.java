@@ -72,5 +72,6 @@ class CristinProjectBuilderTest {
     actual.setCreated(expected.getCreated());
     actual.setLastModified(expected.getLastModified());
     actual.setFundingAmount(expected.getFundingAmount());
+    actual.setLinkedApprovals(expected.getLinkedApprovals());
   }
 }

@@ -1,6 +1,8 @@
 package no.unit.nva.cristin.projects.update;
 
 import static java.lang.String.format;
+import static java.util.Objects.isNull;
+import static no.unit.nva.cristin.common.ErrorMessages.LINKED_APPROVALS_NOT_VALID;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ACADEMIC_SUMMARY;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ALTERNATIVE_TITLES;
@@ -10,6 +12,7 @@ import static no.unit.nva.cristin.model.JsonPropertyNames.END_DATE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.FUNDING;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ID;
 import static no.unit.nva.cristin.model.JsonPropertyNames.LANGUAGE;
+import static no.unit.nva.cristin.model.JsonPropertyNames.LINKED_APPROVALS;
 import static no.unit.nva.cristin.model.JsonPropertyNames.NVA_INSTITUTIONS_RESPONSIBLE_FOR_RESEARCH;
 import static no.unit.nva.cristin.model.JsonPropertyNames.POPULAR_SCIENTIFIC_SUMMARY;
 import static no.unit.nva.cristin.model.JsonPropertyNames.PROJECT_CATEGORIES;
@@ -80,6 +83,30 @@ public class ProjectPatchValidator extends PatchValidator implements Validator<O
     validateResearchResponsibleOrganizationsIfPresent(input);
     validateExtraLanguages(input);
     validateWebPage(input);
+    validateLinkedApprovals(input);
+  }
+
+  private static void validateLinkedApprovals(ObjectNode input) throws BadRequestException {
+    if (!input.has(LINKED_APPROVALS) || input.get(LINKED_APPROVALS).isNull()) {
+      return;
+    }
+    if (!input.get(LINKED_APPROVALS).isArray()) {
+      throw new BadRequestException(format(MUST_BE_A_LIST, LINKED_APPROVALS));
+    }
+    for (JsonNode linkedApproval : input.get(LINKED_APPROVALS)) {
+      validateLinkedApproval(linkedApproval);
+    }
+  }
+
+  private static void validateLinkedApproval(JsonNode linkedApproval) throws BadRequestException {
+    var id = linkedApproval.get(ID);
+    if (isNull(id) || !isAbsoluteUri(id.textValue())) {
+      throw new BadRequestException(LINKED_APPROVALS_NOT_VALID);
+    }
+  }
+
+  private static boolean isAbsoluteUri(String value) {
+    return attempt(() -> new URI(value)).map(URI::isAbsolute).orElse(failure -> false);
   }
 
   private static void validateTitleAndLanguage(ObjectNode input) throws BadRequestException {

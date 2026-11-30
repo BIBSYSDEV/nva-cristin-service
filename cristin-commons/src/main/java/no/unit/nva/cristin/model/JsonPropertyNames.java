@@ -78,6 +78,7 @@ public final class JsonPropertyNames {
   public static final String YEAR = "year";
   public static final String DISTRIBUTION = "distribution";
   public static final String CRISTIN_PERSON_ID = "cristin_person_id";
+  public static final String LINKED_APPROVALS = "linkedApprovals";
 
   private JsonPropertyNames() {
     // NO-OP

@@ -38,6 +38,7 @@ import no.unit.nva.cristin.projects.model.nva.Funding;
 import no.unit.nva.cristin.projects.model.nva.FundingAmount;
 import no.unit.nva.cristin.projects.model.nva.HealthProjectData;
 import no.unit.nva.cristin.projects.model.nva.HealthProjectType;
+import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.Person;
@@ -124,6 +125,7 @@ public class RandomProjectDataGenerator {
             .withInstitutionsResponsibleForResearch(List.of(randomOrganization()))
             .withHealthProjectData(randomHealthProjectData())
             .withApprovals(randomApprovals())
+            .withLinkedApprovals(randomLinkedApprovals())
             .withExemptFromPublicDisclosure(randomBoolean())
             .withWebPage(randomUri())
             .build();
@@ -141,6 +143,10 @@ public class RandomProjectDataGenerator {
             randomElement(ApplicationCode.values()),
             randomString(),
             randomNamesMap()));
+  }
+
+  public static List<LinkedApproval> randomLinkedApprovals() {
+    return List.of(new LinkedApproval(randomUri()));
   }
 
   private static HealthProjectData randomHealthProjectData() {
