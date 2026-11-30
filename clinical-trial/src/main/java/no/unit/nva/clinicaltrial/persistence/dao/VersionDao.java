@@ -10,7 +10,7 @@ import java.time.Instant;
 import no.unit.nva.clinicaltrial.model.Action;
 import no.unit.nva.clinicaltrial.model.Entity;
 import no.unit.nva.clinicaltrial.model.Version;
-import no.unit.nva.clinicaltrial.model.write.Actor;
+import no.unit.nva.clinicaltrial.model.actor.Actor;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
 @JsonTypeName("Version")

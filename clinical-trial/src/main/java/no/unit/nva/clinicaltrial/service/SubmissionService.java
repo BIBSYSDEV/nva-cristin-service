@@ -8,7 +8,7 @@ import java.util.Set;
 import no.unit.nva.client.FetchApiClient;
 import no.unit.nva.clinicaltrial.model.Inclusion;
 import no.unit.nva.clinicaltrial.model.Submission;
-import no.unit.nva.clinicaltrial.model.write.User;
+import no.unit.nva.clinicaltrial.model.actor.User;
 import no.unit.nva.clinicaltrial.persistence.ClinicalTrialRepository;
 import no.unit.nva.clinicaltrial.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.clinicaltrial.persistence.exceptions.ItemNotFoundException;

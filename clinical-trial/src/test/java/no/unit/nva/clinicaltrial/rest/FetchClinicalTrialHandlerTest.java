@@ -24,6 +24,7 @@ import no.unit.nva.clinicaltrial.model.ClinicalTrial;
 import no.unit.nva.clinicaltrial.model.Reportable;
 import no.unit.nva.clinicaltrial.persistence.ClinicalTrialRepository;
 import no.unit.nva.clinicaltrial.persistence.LocalDynamoDbTable;
+import no.unit.nva.clinicaltrial.rest.model.ClinicalTrialResponse;
 import no.unit.nva.clinicaltrial.service.ClinicalTrialService;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.stubs.FakeContext;
@@ -40,6 +41,7 @@ class FetchClinicalTrialHandlerTest {
   private static final String TABLE_NAME = "clinical-trial";
   private static final String PROJECT_IDENTIFIER = "identifier";
   private static final String ETAG = "ETag";
+  private static final String ACCESS_CONTROL_EXPOSE_HEADERS = "Access-Control-Expose-Headers";
 
   private PersonIdentifier projectManagerIdentifier;
   private String projectIdentifier;
@@ -80,6 +82,19 @@ class FetchClinicalTrialHandlerTest {
             .getHeaders()
             .get(ETAG),
         is("\"1\""));
+  }
+
+  @Test
+  void shouldExposeEntityTagHeader() throws Exception {
+    persistClinicalTrial();
+
+    handler.handleRequest(request(projectIdentifier, projectManagerIdentifier), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, ClinicalTrialResponse.class)
+            .getHeaders()
+            .get(ACCESS_CONTROL_EXPOSE_HEADERS),
+        is(ETAG));
   }
 
   @Test

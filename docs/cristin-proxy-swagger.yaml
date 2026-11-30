@@ -2760,8 +2760,8 @@ components:
     SubmissionStatus:
       type: string
       enum:
-        - SUBMITTED
-        - REPORTED
+        - Submitted
+        - Reported
     ClinicalTrialRequest:
       type: object
       required:

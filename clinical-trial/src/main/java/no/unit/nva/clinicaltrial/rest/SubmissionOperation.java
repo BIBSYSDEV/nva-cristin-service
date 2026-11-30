@@ -1,6 +1,6 @@
 package no.unit.nva.clinicaltrial.rest;
 
-import static no.unit.nva.clinicaltrial.rest.RequestUtils.getOperationName;
+import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getOperationName;
 
 import java.util.Arrays;
 import java.util.Optional;

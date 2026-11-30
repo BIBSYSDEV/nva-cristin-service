@@ -10,7 +10,7 @@ import java.util.stream.Stream;
 import no.unit.nva.clinicaltrial.model.Action;
 import no.unit.nva.clinicaltrial.model.Entity;
 import no.unit.nva.clinicaltrial.model.Version;
-import no.unit.nva.clinicaltrial.model.write.Actor;
+import no.unit.nva.clinicaltrial.model.actor.Actor;
 import no.unit.nva.clinicaltrial.persistence.dao.Dao;
 import no.unit.nva.clinicaltrial.persistence.dao.TableAttributes;
 import no.unit.nva.clinicaltrial.persistence.dao.VersionDao;

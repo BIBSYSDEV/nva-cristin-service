@@ -22,7 +22,7 @@
    write, served as `ETag` and required back in `If-Match`. A separate revision or timestamp token
    would be a second thing to keep in step with the condition expression.
 6. **`status` is server-controlled.** The request carries inclusions only. A client that could send
-   `REPORTED` could mark its own numbers delivered before the admin output ran.
+   `Reported` could mark its own numbers delivered before the admin output ran.
 7. **A write is a command carrying the caller, not the entity.**
    `save(SubmissionWrite)`: the expected version is a
    precondition, not state of the entity, and the caller has to reach the Version item for the audit

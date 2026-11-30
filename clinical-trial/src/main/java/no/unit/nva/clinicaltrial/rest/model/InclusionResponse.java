@@ -1,4 +1,4 @@
-package no.unit.nva.clinicaltrial.rest;
+package no.unit.nva.clinicaltrial.rest.model;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;

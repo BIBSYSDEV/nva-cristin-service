@@ -55,6 +55,15 @@ class SubmissionPersistenceTest {
   }
 
   @Test
+  void shouldPersistSubmissionStatusAsCapitalisedValue() throws Exception {
+    var submission = submission(null);
+
+    repository.save(randomUser(), submission);
+
+    assertThat(persistedItem(submission).get("status").s(), is("Submitted"));
+  }
+
+  @Test
   void shouldPersistInstitutionIdentifierAsPlainString() throws Exception {
     var submission = submission(null);
 

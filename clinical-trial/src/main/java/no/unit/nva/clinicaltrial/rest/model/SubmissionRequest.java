@@ -1,4 +1,4 @@
-package no.unit.nva.clinicaltrial.rest;
+package no.unit.nva.clinicaltrial.rest.model;
 
 import java.util.List;
 

@@ -1,4 +1,4 @@
-package no.unit.nva.clinicaltrial.rest;
+package no.unit.nva.clinicaltrial.rest.model;
 
 import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.organizationId;
 import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.projectId;
@@ -48,6 +48,13 @@ class SubmissionResponseTest {
     var response = SubmissionResponse.from(submission(randomInstitutionIdentifier()));
 
     assertThat(dtoObjectMapper.valueToTree(response).get("type").asText(), is("Submission"));
+  }
+
+  @Test
+  void shouldSerialiseStatusAsCapitalisedValue() {
+    var response = SubmissionResponse.from(submission(randomInstitutionIdentifier()));
+
+    assertThat(dtoObjectMapper.valueToTree(response).get("status").asText(), is("Submitted"));
   }
 
   @Test

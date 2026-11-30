@@ -1,4 +1,4 @@
-package no.unit.nva.clinicaltrial.model.write;
+package no.unit.nva.clinicaltrial.model.actor;
 
 import static java.util.stream.Collectors.toSet;
 
@@ -22,8 +22,8 @@ public record User(
   }
 
   @Override
-  public WriterKind kind() {
-    return WriterKind.USER;
+  public ActorType kind() {
+    return ActorType.USER;
   }
 
   public User {

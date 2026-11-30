@@ -1,4 +1,4 @@
-package no.unit.nva.clinicaltrial.rest;
+package no.unit.nva.clinicaltrial.rest.model;
 
 import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.clinicalTrial;
 import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.projectId;

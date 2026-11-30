@@ -28,6 +28,7 @@ import no.unit.nva.clinicaltrial.model.Submission;
 import no.unit.nva.clinicaltrial.model.SubmissionStatus;
 import no.unit.nva.clinicaltrial.persistence.ClinicalTrialRepository;
 import no.unit.nva.clinicaltrial.persistence.LocalDynamoDbTable;
+import no.unit.nva.clinicaltrial.rest.model.SubmissionResponse;
 import no.unit.nva.clinicaltrial.service.SubmissionService;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.stubs.FakeContext;
@@ -45,6 +46,7 @@ class FetchSubmissionHandlerTest {
   private static final String PROJECT_IDENTIFIER = "identifier";
   private static final String PERIOD_IDENTIFIER = "periodIdentifier";
   private static final String ETAG = "ETag";
+  private static final String ACCESS_CONTROL_EXPOSE_HEADERS = "Access-Control-Expose-Headers";
 
   private PersonIdentifier projectManagerIdentifier;
   private String projectIdentifier;
@@ -85,6 +87,19 @@ class FetchSubmissionHandlerTest {
     assertThat(
         GatewayResponse.fromOutputStream(output, SubmissionResponse.class).getHeaders().get(ETAG),
         is("\"1\""));
+  }
+
+  @Test
+  void shouldExposeEntityTagHeader() throws Exception {
+    persistSubmission();
+
+    handler.handleRequest(request(projectIdentifier, projectManagerIdentifier), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, SubmissionResponse.class)
+            .getHeaders()
+            .get(ACCESS_CONTROL_EXPOSE_HEADERS),
+        is(ETAG));
   }
 
   @Test

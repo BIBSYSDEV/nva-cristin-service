@@ -19,7 +19,7 @@ import no.unit.nva.clinicaltrial.model.Period;
 import no.unit.nva.clinicaltrial.model.Reportable;
 import no.unit.nva.clinicaltrial.model.Submission;
 import no.unit.nva.clinicaltrial.model.SubmissionStatus;
-import no.unit.nva.clinicaltrial.model.write.System;
+import no.unit.nva.clinicaltrial.model.actor.System;
 import no.unit.nva.clinicaltrial.persistence.ClinicalTrialRepository;
 import no.unit.nva.clinicaltrial.persistence.LocalDynamoDbTable;
 import no.unit.nva.identifiers.PersonIdentifier;

@@ -1,4 +1,4 @@
-package no.unit.nva.clinicaltrial.model.write;
+package no.unit.nva.clinicaltrial.model.actor;
 
 public record System(String process) implements Actor {
 
@@ -8,7 +8,7 @@ public record System(String process) implements Actor {
   }
 
   @Override
-  public WriterKind kind() {
-    return WriterKind.SYSTEM;
+  public ActorType kind() {
+    return ActorType.SYSTEM;
   }
 }

@@ -1,4 +1,4 @@
-package no.unit.nva.clinicaltrial.model.write;
+package no.unit.nva.clinicaltrial.model.actor;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -13,5 +13,5 @@ public interface Actor {
   String name();
 
   @JsonIgnore
-  WriterKind kind();
+  ActorType kind();
 }

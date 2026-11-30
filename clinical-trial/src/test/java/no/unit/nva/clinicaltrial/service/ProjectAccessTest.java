@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.util.Set;
 import java.util.UUID;
 import no.unit.nva.clinicaltrial.model.Grant;
-import no.unit.nva.clinicaltrial.model.write.User;
+import no.unit.nva.clinicaltrial.model.actor.User;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import org.junit.jupiter.api.Test;
