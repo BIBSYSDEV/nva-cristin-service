@@ -28,3 +28,8 @@
    precondition, not state of the entity, and the caller has to reach the Version item for the audit
    to answer "who". `action` field - create and update are the two factories on the command, so
    the condition expression decides. `User` is a record of this module, built from `RequestInfo` in the handler.
+8. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
+   `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
+   does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
+   library once it has settled; it cannot implement `UriIdentifier` here, because that interface is
+   sealed to the three identifiers the library already ships.

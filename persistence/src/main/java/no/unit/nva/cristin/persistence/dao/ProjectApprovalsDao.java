@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
+import no.unit.nva.cristin.model.ApprovalIdentifier;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
@@ -15,7 +15,7 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 public record ProjectApprovalsDao(
     @JsonProperty(PARTITION_KEY) String partitionKey,
     @JsonProperty(SORT_KEY) String sortKey,
-    List<UUID> approvals,
+    List<ApprovalIdentifier> approvals,
     Long version,
     Instant modifiedDate)
     implements VersionedDao<ProjectApprovals> {

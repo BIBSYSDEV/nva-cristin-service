@@ -11,6 +11,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import no.unit.nva.cristin.model.ApprovalIdentifier;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
@@ -75,6 +76,10 @@ public final class ClinicalTrialFixtures {
 
   public static OrganizationIdentifier randomInstitutionIdentifier() {
     return new OrganizationIdentifier(randomInteger() + ".0.0.0");
+  }
+
+  public static ApprovalIdentifier randomApprovalIdentifier() {
+    return new ApprovalIdentifier(UUID.randomUUID());
   }
 
   public static PersonIdentifier randomPersonIdentifier() {
