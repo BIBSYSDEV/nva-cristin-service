@@ -1,4 +1,4 @@
-package no.unit.nva.clinicaltrial.rest;
+package no.unit.nva.clinicaltrial.rest.model;
 
 import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.organizationId;
 import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.projectId;
@@ -15,7 +15,6 @@ import java.util.List;
 import no.unit.nva.clinicaltrial.model.Inclusion;
 import no.unit.nva.clinicaltrial.model.Submission;
 import no.unit.nva.clinicaltrial.model.SubmissionStatus;
-import no.unit.nva.clinicaltrial.rest.model.SubmissionResponse;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;
