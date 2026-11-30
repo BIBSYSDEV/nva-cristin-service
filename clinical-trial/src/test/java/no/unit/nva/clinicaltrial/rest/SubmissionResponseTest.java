@@ -56,7 +56,7 @@ class SubmissionResponseTest {
 
     var response = SubmissionResponse.from(submission(institution));
 
-    assertThat(response.inclusions().getFirst().institution(), is(organizationId(institution)));
+    assertThat(response.inclusions().getFirst().organization(), is(organizationId(institution)));
     assertThat(response.inclusions().getFirst().count(), is(9));
   }
 

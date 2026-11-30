@@ -304,6 +304,40 @@ Resources:
                   - dynamodb:ConditionCheckItem
                 Resource: !GetAtt ClinicalTrialTable.Arn
 
+  NvaFetchClinicalTrialFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: clinical-trial
+      Handler: no.unit.nva.clinicaltrial.rest.FetchClinicalTrialHandler::handleRequest
+      Role: !GetAtt ReadClinicalTrialTableRole.Arn
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ClinicalTrialTable
+      Events:
+        FetchClinicalTrialEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref NvaCristinProxyApi
+            Path: /project/{identifier}/clinical-trial
+            Method: get
+
+  NvaFetchSubmissionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: clinical-trial
+      Handler: no.unit.nva.clinicaltrial.rest.FetchSubmissionHandler::handleRequest
+      Role: !GetAtt ReadClinicalTrialTableRole.Arn
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ClinicalTrialTable
+      Events:
+        FetchSubmissionEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref NvaCristinProxyApi
+            Path: /project/{identifier}/clinical-trial/{periodIdentifier}
+            Method: get
+
   NvaSaveClinicalTrialFunction:
     Type: AWS::Serverless::Function
     Properties:
