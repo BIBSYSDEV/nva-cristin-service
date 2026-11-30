@@ -49,6 +49,7 @@ public class UpdatePersonEmploymentHandlerTest {
       IoUtils.stringFromResources(Path.of("nvaApiCreateEmploymentRequest.json"));
   private static final String INVALID_URI = "https://example.org/hello";
   private static final String INVALID_VALUE = "hello";
+  private static final String END_DATE = "endDate";
   private static final URI TOP_ORG_ID =
       UriWrapper.fromUri(randomUri()).addChild("185.90.0.0").getUri();
 
@@ -124,6 +125,15 @@ public class UpdatePersonEmploymentHandlerTest {
 
     assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     assertThat(gatewayResponse.getBody(), containsString(invalidFieldParameterMessage(START_DATE)));
+  }
+
+  @Test
+  void shouldReturnNoContentWhenEndDateIsNull() throws IOException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.putNull(END_DATE);
+    var gatewayResponse = sendQuery(input.toString());
+
+    assertEquals(HttpURLConnection.HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
   }
 
   @Test
