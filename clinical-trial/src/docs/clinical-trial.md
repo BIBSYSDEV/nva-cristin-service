@@ -1,15 +1,15 @@
 # Clinical trial (KBS)
 
 Reporting of clinical treatment studies (kliniske behandlingsstudier, KBS): which projects qualify
-as clinical trials, and how many participants each institution has included in each period.
+as clinical trials, and how many participants each organization has included in each period.
 
 ## Terms
 
 | Term          | Meaning                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------- |
+| ------------- |---------------------------------------------------------------------------------------------------|
 | ClinicalTrial | The project as a clinical trial. One per project.                                                 |
-| Submission    | Inclusions per institution for one period, with a status. One per project per period.             |
-| Inclusion     | Number of participants included at one institution during one period.                             |
+| Submission    | Inclusions per organization for one period, with a status. One per project per period.            |
+| Inclusion     | Number of participants included at one organization during one period.                            |
 | Period        | Shared reporting window, such as `2026-H1`. Opened and closed by the admin side, not by this API. |
 | Version       | Version of entity, including the caller                                                           |
 
@@ -149,9 +149,9 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
 - Eligible = the project has an approval with status `Approved` and `healthProjectData.type` is
   `Drugstudy` or `Otherclin`. Calculated on read, never stored. On the single project GET and on
   the hits of the project search.
-- Inclusions: each institution takes part in the project, at most once, `count` >= 0; all in one
-  call, replacing the inclusions already saved for the period. An institution left out of the call
-  has reported nothing, which is not the same as a `count` of 0. Persisted institution is
+- Inclusions: each organization takes part in the project, at most once, `count` >= 0; all in one
+  call, replacing the inclusions already saved for the period. An organization left out of the call
+  has reported nothing, which is not the same as a `count` of 0. Persisted organization is
   identifier, not uri.
 - A period is `OPEN` or `CLOSED`. A submission is written only while its period is `OPEN`, `409`
   otherwise. The clinical trial is not period-scoped and is written either way.
