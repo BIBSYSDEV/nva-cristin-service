@@ -101,7 +101,9 @@ public class UpdateCristinEmploymentJsonCreator {
   }
 
   private void addEndDate() {
-    if (input.has(END_DATE)) {
+    if (input.has(END_DATE) && input.get(END_DATE).isNull()) {
+      output.putNull(CRISTIN_END_DATE);
+    } else if (input.has(END_DATE)) {
       output.put(CRISTIN_END_DATE, parseInstantField(input.get(END_DATE)));
     }
   }
