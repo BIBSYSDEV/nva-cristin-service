@@ -25,6 +25,7 @@ import java.util.Map;
 import no.unit.nva.clinicaltrial.model.Reportable;
 import no.unit.nva.clinicaltrial.persistence.ClinicalTrialRepository;
 import no.unit.nva.clinicaltrial.persistence.LocalDynamoDbTable;
+import no.unit.nva.clinicaltrial.rest.model.ClinicalTrialRequest;
 import no.unit.nva.clinicaltrial.service.ClinicalTrialService;
 import no.unit.nva.cristin.projects.model.nva.Approval;
 import no.unit.nva.cristin.projects.model.nva.HealthProjectData;

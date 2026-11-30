@@ -1,4 +1,4 @@
-package no.unit.nva.clinicaltrial.rest;
+package no.unit.nva.clinicaltrial.rest.util;
 
 import static java.util.stream.Collectors.toSet;
 import static no.unit.nva.clinicaltrial.model.Grant.APPLICATION_ADMIN;
@@ -14,7 +14,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import no.unit.nva.clinicaltrial.model.Grant;
-import no.unit.nva.clinicaltrial.model.write.User;
+import no.unit.nva.clinicaltrial.model.actor.User;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import nva.commons.apigateway.RequestInfo;

@@ -1,11 +1,15 @@
 package no.unit.nva.clinicaltrial.rest;
 
-import static no.unit.nva.clinicaltrial.rest.RequestUtils.getProjectIdentifier;
-import static no.unit.nva.clinicaltrial.rest.RequestUtils.userFrom;
+import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getProjectIdentifier;
+import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.userFrom;
+import static org.apache.hc.core5.http.HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS;
+import static org.apache.hc.core5.http.HttpHeaders.ETAG;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.net.HttpURLConnection;
 import java.util.Map;
+import no.unit.nva.clinicaltrial.model.ClinicalTrialWithSubmissions;
+import no.unit.nva.clinicaltrial.rest.model.ClinicalTrialResponse;
 import no.unit.nva.clinicaltrial.service.ClinicalTrialService;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
@@ -38,12 +42,18 @@ public class FetchClinicalTrialHandler extends ApiGatewayHandler<Void, ClinicalT
       throws ApiGatewayException {
     var clinicalTrialWithSubmissions =
         service.find(getProjectIdentifier(requestInfo), userFrom(requestInfo));
+    addHeaders(clinicalTrialWithSubmissions);
+    return ClinicalTrialResponse.from(clinicalTrialWithSubmissions);
+  }
+
+  private void addHeaders(ClinicalTrialWithSubmissions clinicalTrialWithSubmissions) {
     addAdditionalHeaders(() ->
         Map.of(
-            EntityTag.ETAG_HEADER,
+            ETAG,
             EntityTag.fromVersion(clinicalTrialWithSubmissions.clinicalTrial().version())
-                .headerValue()));
-    return ClinicalTrialResponse.from(clinicalTrialWithSubmissions);
+                .headerValue(),
+            ACCESS_CONTROL_EXPOSE_HEADERS,
+            ETAG));
   }
 
   @Override

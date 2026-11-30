@@ -15,6 +15,7 @@ import java.util.List;
 import no.unit.nva.clinicaltrial.model.Inclusion;
 import no.unit.nva.clinicaltrial.model.Submission;
 import no.unit.nva.clinicaltrial.model.SubmissionStatus;
+import no.unit.nva.clinicaltrial.rest.model.SubmissionResponse;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,13 @@ class SubmissionResponseTest {
     var response = SubmissionResponse.from(submission(randomInstitutionIdentifier()));
 
     assertThat(dtoObjectMapper.valueToTree(response).get("type").asText(), is("Submission"));
+  }
+
+  @Test
+  void shouldSerialiseStatusAsCapitalisedValue() {
+    var response = SubmissionResponse.from(submission(randomInstitutionIdentifier()));
+
+    assertThat(dtoObjectMapper.valueToTree(response).get("status").asText(), is("Submitted"));
   }
 
   @Test

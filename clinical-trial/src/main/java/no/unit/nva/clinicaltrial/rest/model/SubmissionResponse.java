@@ -1,8 +1,9 @@
-package no.unit.nva.clinicaltrial.rest;
+package no.unit.nva.clinicaltrial.rest.model;
 
+import static no.unit.nva.clinicaltrial.rest.util.RestUtil.projectId;
+import static no.unit.nva.clinicaltrial.rest.util.RestUtil.submissionId;
 import static no.unit.nva.cristin.model.Constants.ORGANIZATION_PATH;
 import static no.unit.nva.cristin.model.Constants.PROJECT_LOOKUP_CONTEXT_URL;
-import static no.unit.nva.cristin.model.Constants.PROJECT_PATH_NVA;
 import static no.unit.nva.utils.UriUtils.getNvaApiId;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -14,7 +15,6 @@ import java.util.List;
 import no.unit.nva.clinicaltrial.model.Inclusion;
 import no.unit.nva.clinicaltrial.model.Submission;
 import no.unit.nva.clinicaltrial.model.SubmissionStatus;
-import nva.commons.core.paths.UriWrapper;
 
 @JsonTypeInfo(use = Id.NAME, property = "type")
 @JsonTypeName("Submission")
@@ -26,24 +26,14 @@ public record SubmissionResponse(
     SubmissionStatus status,
     List<InclusionResponse> inclusions) {
 
-  private static final String CLINICAL_TRIAL_PATH = "clinical-trial";
-
   public static SubmissionResponse from(Submission submission) {
-    var project = getNvaApiId(submission.projectIdentifier(), PROJECT_PATH_NVA);
     return new SubmissionResponse(
         URI.create(PROJECT_LOOKUP_CONTEXT_URL),
-        submissionId(project, submission.periodIdentifier()),
-        project,
+        submissionId(submission.projectIdentifier(), submission.periodIdentifier()),
+        projectId(submission.projectIdentifier()),
         submission.periodIdentifier(),
         submission.status(),
         inclusionsOf(submission));
-  }
-
-  private static URI submissionId(URI project, String periodIdentifier) {
-    return UriWrapper.fromUri(project)
-        .addChild(CLINICAL_TRIAL_PATH)
-        .addChild(periodIdentifier)
-        .getUri();
   }
 
   private static List<InclusionResponse> inclusionsOf(Submission submission) {

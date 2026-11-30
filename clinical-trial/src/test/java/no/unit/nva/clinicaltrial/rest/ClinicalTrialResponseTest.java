@@ -16,6 +16,7 @@ import no.unit.nva.clinicaltrial.model.ClinicalTrialWithSubmissions;
 import no.unit.nva.clinicaltrial.model.Reportable;
 import no.unit.nva.clinicaltrial.model.Submission;
 import no.unit.nva.clinicaltrial.model.SubmissionStatus;
+import no.unit.nva.clinicaltrial.rest.model.ClinicalTrialResponse;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;
 

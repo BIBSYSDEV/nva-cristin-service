@@ -1,12 +1,16 @@
 package no.unit.nva.clinicaltrial.rest;
 
-import static no.unit.nva.clinicaltrial.rest.RequestUtils.getPeriodIdentifier;
-import static no.unit.nva.clinicaltrial.rest.RequestUtils.getProjectIdentifier;
-import static no.unit.nva.clinicaltrial.rest.RequestUtils.userFrom;
+import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getPeriodIdentifier;
+import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getProjectIdentifier;
+import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.userFrom;
+import static org.apache.hc.core5.http.HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS;
+import static org.apache.hc.core5.http.HttpHeaders.ETAG;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.net.HttpURLConnection;
 import java.util.Map;
+import no.unit.nva.clinicaltrial.model.Submission;
+import no.unit.nva.clinicaltrial.rest.model.SubmissionResponse;
 import no.unit.nva.clinicaltrial.service.SubmissionService;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
@@ -42,9 +46,17 @@ public class FetchSubmissionHandler extends ApiGatewayHandler<Void, SubmissionRe
             getProjectIdentifier(requestInfo),
             getPeriodIdentifier(requestInfo),
             userFrom(requestInfo));
-    addAdditionalHeaders(() ->
-        Map.of(EntityTag.ETAG_HEADER, EntityTag.fromVersion(submission.version()).headerValue()));
+    addHeaders(submission);
     return SubmissionResponse.from(submission);
+  }
+
+  private void addHeaders(Submission submission) {
+    addAdditionalHeaders(() ->
+        Map.of(
+            ETAG,
+            EntityTag.fromVersion(submission.version()).headerValue(),
+            ACCESS_CONTROL_EXPOSE_HEADERS,
+            ETAG));
   }
 
   @Override

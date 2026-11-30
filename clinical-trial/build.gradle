@@ -12,6 +12,7 @@ dependencies {
     api(project(":cristin-project"))
     api(nvaCatalog.aws.sdk2.dynamodbenhanced)
     implementation(nvaCatalog.aws.sdk2.sdk.core)
+    implementation(nvaCatalog.httpcore5)
     runtimeOnly(nvaCatalog.jackson.core)
     implementation(nvaCatalog.jackson.databind)
     api(nvaLibs.core)

@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import no.unit.nva.clinicaltrial.model.Action;
 import no.unit.nva.clinicaltrial.model.Period;
-import no.unit.nva.clinicaltrial.model.write.System;
+import no.unit.nva.clinicaltrial.model.actor.System;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
