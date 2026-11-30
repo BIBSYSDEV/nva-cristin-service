@@ -1,6 +1,7 @@
 package no.unit.nva.cristin.projects.model.cristin;
 
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
+import static no.unit.nva.cristin.model.JsonPropertyNames.LINKED_APPROVALS;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.IGNORE_LIST;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.randomNvaProject;
 import static no.unit.nva.cristin.projects.model.nva.Funding.UNCONFIRMED_FUNDING;
@@ -8,7 +9,9 @@ import static no.unit.nva.hamcrest.DoesNotHaveEmptyValues.doesNotHaveEmptyValues
 import static nva.commons.core.attempt.Try.attempt;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -41,6 +44,15 @@ class CristinProjectBuilderTest {
 
     assertThat(actual, doesNotHaveEmptyValuesIgnoringFields(IGNORE_LIST));
     assertEquals(expected, actual);
+  }
+
+  @Test
+  void shouldNotCarryLinkedApprovalsIntoCristinProject() {
+    var nvaProject = randomNvaProject();
+
+    var cristinProject = nvaProject.toCristinProject();
+
+    assertThat(cristinProject.toJsonString(), not(containsString(LINKED_APPROVALS)));
   }
 
   @Test

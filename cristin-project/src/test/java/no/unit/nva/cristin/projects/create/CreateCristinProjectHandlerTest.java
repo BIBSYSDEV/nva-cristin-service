@@ -7,7 +7,6 @@ import static java.util.Objects.isNull;
 import static no.unit.nva.common.IdCreatedLogger.CLIENT_CREATED_RESOURCE_TEMPLATE;
 import static no.unit.nva.cristin.common.ErrorMessages.LINKED_APPROVALS_NOT_VALID;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
-import static no.unit.nva.cristin.model.JsonPropertyNames.LINKED_APPROVALS;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.SOME_UNIT_IDENTIFIER;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.randomApprovals;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.randomContributorWithUnitAffiliation;
@@ -29,7 +28,6 @@ import static nva.commons.apigateway.AccessRight.MANAGE_OWN_RESOURCES;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -368,21 +366,6 @@ class CreateCristinProjectHandlerTest {
     assertThat(
         cristinHealthType, equalTo(CristinHealthProjectTypeBuilder.reverseLookup(nvaHealthType)));
     assertThat(cristinPhase, equalTo(CristinClinicalTrialPhaseBuilder.reverseLookup(nvaPhase)));
-  }
-
-  @Test
-  void shouldNotSendLinkedApprovalsToCristinWhenCreatingProject() throws Exception {
-    var apiClient = createApiClientAndConnectToHandler();
-    var nvaProject = randomNvaProject();
-    nvaProject.setId(null);
-    nvaProject.setLinkedApprovals(List.of(new LinkedApproval(randomUri())));
-
-    mockUpstreamUsingRequest(nvaProject);
-    executeRequest(nvaProject);
-
-    var captor = ArgumentCaptor.forClass(String.class);
-    verify(apiClient).post(any(), captor.capture());
-    assertThat(captor.getValue(), not(containsString(LINKED_APPROVALS)));
   }
 
   @Test

@@ -53,7 +53,6 @@ import static nva.commons.apigateway.MediaTypes.APPLICATION_PROBLEM_JSON;
 import static nva.commons.core.StringUtils.EMPTY_STRING;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.equalTo;
-import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -67,13 +66,11 @@ import static org.mockito.Mockito.when;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.util.List;
@@ -184,18 +181,6 @@ class UpdateCristinProjectHandlerTest {
 
     assertThat(gatewayResponse.getStatusCode(), equalTo(HTTP_BAD_REQUEST));
     assertThat(gatewayResponse.getBody(), containsString(exceptionMessage));
-  }
-
-  @Test
-  void shouldNotSendLinkedApprovalsToCristin() throws Exception {
-    handler = spy(handler);
-    doReturn(true).when(handler).hasResourceAccess(any());
-
-    var input = OBJECT_MAPPER.createObjectNode().put(START_DATE, randomInstant().toString());
-    input.set(LINKED_APPROVALS, approvals(randomUri()));
-    sendQuery(input.toString());
-
-    assertThat(captureCristinPayload(updateApiClient), not(containsString(LINKED_APPROVALS)));
   }
 
   @Test
@@ -518,12 +503,6 @@ class UpdateCristinProjectHandlerTest {
 
   private static String payloadWithApprovals(ObjectNode approval) {
     return linkedApprovals(approval).toString();
-  }
-
-  private static ArrayNode approvals(URI id) {
-    var array = OBJECT_MAPPER.createArrayNode();
-    array.add(approval(id.toString()));
-    return array;
   }
 
   private static ObjectNode approval(String id) {
