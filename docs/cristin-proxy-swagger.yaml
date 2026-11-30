@@ -558,6 +558,48 @@ paths:
         "502":
           $ref: "#/components/responses/502"
   /project/{identifier}/clinical-trial:
+    get:
+      x-amazon-apigateway-integration:
+        uri:
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaFetchClinicalTrialFunction.Arn}/invocations
+        httpMethod: POST
+        type: "AWS_PROXY"
+      tags:
+        - Clinical trial
+      summary: Fetch clinical trial
+      description: Returns the clinical trial of the project with its submissions
+      operationId: FetchClinicalTrial
+      security:
+        - CognitoUserPool:
+            [
+              "https://api.nva.unit.no/scopes/backend",
+              "https://api.nva.unit.no/scopes/frontend",
+              "aws.cognito.signin.user.admin",
+            ]
+      parameters:
+        - $ref: "#/components/parameters/ProjectIdentifier"
+      responses:
+        "200":
+          description: Clinical trial of the project
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClinicalTrialResponse"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "500":
+          $ref: "#/components/responses/500"
+        "502":
+          $ref: "#/components/responses/502"
     post:
       x-amazon-apigateway-integration:
         uri:
@@ -650,6 +692,49 @@ paths:
         "502":
           $ref: "#/components/responses/502"
   /project/{identifier}/clinical-trial/{periodIdentifier}:
+    get:
+      x-amazon-apigateway-integration:
+        uri:
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaFetchSubmissionFunction.Arn}/invocations
+        httpMethod: POST
+        type: "AWS_PROXY"
+      tags:
+        - Clinical trial
+      summary: Fetch submission
+      description: Returns the participants included at each institution in one period
+      operationId: FetchSubmission
+      security:
+        - CognitoUserPool:
+            [
+              "https://api.nva.unit.no/scopes/backend",
+              "https://api.nva.unit.no/scopes/frontend",
+              "aws.cognito.signin.user.admin",
+            ]
+      parameters:
+        - $ref: "#/components/parameters/ProjectIdentifier"
+        - $ref: "#/components/parameters/PeriodIdentifier"
+      responses:
+        "200":
+          description: Submission of the period
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmissionResponse"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "500":
+          $ref: "#/components/responses/500"
+        "502":
+          $ref: "#/components/responses/502"
     post:
       x-amazon-apigateway-integration:
         uri:
@@ -2647,6 +2732,11 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
+  headers:
+    ETag:
+      description: Version to send in If-Match
+      schema:
+        type: string
   parameters:
     ProjectIdentifier:
       name: identifier
@@ -2670,6 +2760,78 @@ components:
       schema:
         type: string
   schemas:
+    ClinicalTrialResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        "@context":
+          type: string
+          format: uri
+        id:
+          type: string
+          format: uri
+        project:
+          type: string
+          format: uri
+        reportable:
+          type: string
+          enum:
+            - "Yes"
+            - "No"
+        submissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubmissionSummary"
+    SubmissionSummary:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+          format: uri
+        period:
+          type: string
+        status:
+          $ref: "#/components/schemas/SubmissionStatus"
+    SubmissionResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        "@context":
+          type: string
+          format: uri
+        id:
+          type: string
+          format: uri
+        project:
+          type: string
+          format: uri
+        period:
+          type: string
+        status:
+          $ref: "#/components/schemas/SubmissionStatus"
+        inclusions:
+          type: array
+          items:
+            $ref: "#/components/schemas/InclusionResponse"
+    InclusionResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        institution:
+          type: string
+          format: uri
+        count:
+          type: integer
+    SubmissionStatus:
+      type: string
+      enum:
+        - SUBMITTED
+        - REPORTED
     ClinicalTrialRequest:
       type: object
       required:
