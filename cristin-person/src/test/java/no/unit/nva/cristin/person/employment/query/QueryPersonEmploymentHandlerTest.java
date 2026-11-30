@@ -64,7 +64,7 @@ public class QueryPersonEmploymentHandlerTest {
   private static final String ONE_EMPTY_RESULT = "[{}]";
   private static final String BACKEND_SCOPE = "https://api.nva.unit.no/scopes/backend";
   private static final String THIRD_PARTY_SCOPE =
-      "https://api.nva.unit.no/scopes/third-party/person-upsert";
+      "https://api.nva.unit.no/scopes/third-party/employment-upsert";
   private static final String THIRD_PARTY_CLIENT_ID = "some-third-party-client-id";
   private static final URI INSTITUTION_WITH_EXPECTED_HIT_IN_DUMMY_CRISTIN_RESPONSE =
       UriWrapper.fromUri(randomUri()).addChild("185.90.0.0").getUri();

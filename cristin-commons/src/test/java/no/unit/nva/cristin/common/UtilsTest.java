@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
 
 class UtilsTest {
 
-  private static final String THIRD_PARTY_SCOPE_PERSON_UPSERT =
-      "https://api.nva.unit.no/scopes/third-party/person-upsert";
+  private static final String THIRD_PARTY_SCOPE_EMPLOYMENT_UPSERT =
+      "https://api.nva.unit.no/scopes/third-party/employment-upsert";
   private static final String BACKEND_SCOPE = "https://api.nva.unit.no/scopes/backend";
   private static final String FRONTEND_SCOPE = "https://api.nva.unit.no/scopes/frontend";
   private static final URI TOP_ORG =
@@ -55,8 +55,8 @@ class UtilsTest {
   @Test
   void shouldThrowBadRequestWhenThirdPartyHasNoTopLevelOrganization() throws Exception {
     var requestInfo =
-        request(
-            builder -> builder.withScope(THIRD_PARTY_SCOPE_PERSON_UPSERT).withClientId(CLIENT_ID));
+        request(builder ->
+            builder.withScope(THIRD_PARTY_SCOPE_EMPLOYMENT_UPSERT).withClientId(CLIENT_ID));
 
     assertThatThrownBy(() -> extractCristinInstitutionIdentifier(requestInfo))
         .isInstanceOf(BadRequestException.class);
@@ -112,7 +112,7 @@ class UtilsTest {
   private static RequestInfo thirdPartyRequest(URI topLevelOrganization) throws Exception {
     return request(builder ->
         builder
-            .withScope(THIRD_PARTY_SCOPE_PERSON_UPSERT)
+            .withScope(THIRD_PARTY_SCOPE_EMPLOYMENT_UPSERT)
             .withClientId(CLIENT_ID)
             .withTopLevelCristinOrgId(topLevelOrganization));
   }

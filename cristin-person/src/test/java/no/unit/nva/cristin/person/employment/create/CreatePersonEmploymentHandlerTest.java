@@ -61,7 +61,7 @@ public class CreatePersonEmploymentHandlerTest {
       IoUtils.stringFromResources(Path.of("nvaApiCreateEmploymentRequest.json"));
   private static final String INVALID_URI = "https://example.org/hello";
   private static final String THIRD_PARTY_SCOPE =
-      "https://api.nva.unit.no/scopes/third-party/person-upsert";
+      "https://api.nva.unit.no/scopes/third-party/employment-upsert";
   private static final String THIRD_PARTY_CLIENT_ID = "some-third-party-client-id";
   private static final URI INSTITUTION_OF_ORGANIZATION_IN_SAMPLE_EMPLOYMENT =
       UriWrapper.fromUri(randomUri()).addChild("185.90.0.0").getUri();
