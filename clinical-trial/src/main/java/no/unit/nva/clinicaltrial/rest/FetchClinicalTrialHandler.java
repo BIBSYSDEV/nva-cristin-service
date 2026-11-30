@@ -11,10 +11,16 @@ import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.core.Environment;
+import nva.commons.core.JacocoGenerated;
 
 public class FetchClinicalTrialHandler extends ApiGatewayHandler<Void, ClinicalTrialResponse> {
 
   private final transient ClinicalTrialService service;
+
+  @JacocoGenerated
+  public FetchClinicalTrialHandler() {
+    this(ClinicalTrialService.defaultService(), new Environment());
+  }
 
   public FetchClinicalTrialHandler(ClinicalTrialService service, Environment environment) {
     super(Void.class, environment);

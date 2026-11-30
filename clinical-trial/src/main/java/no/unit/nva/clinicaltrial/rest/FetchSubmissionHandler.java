@@ -12,10 +12,16 @@ import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.core.Environment;
+import nva.commons.core.JacocoGenerated;
 
 public class FetchSubmissionHandler extends ApiGatewayHandler<Void, SubmissionResponse> {
 
   private final transient SubmissionService service;
+
+  @JacocoGenerated
+  public FetchSubmissionHandler() {
+    this(SubmissionService.defaultService(), new Environment());
+  }
 
   public FetchSubmissionHandler(SubmissionService service, Environment environment) {
     super(Void.class, environment);
