@@ -1918,7 +1918,7 @@ paths:
             [
               "https://api.nva.unit.no/scopes/backend",
               "https://api.nva.unit.no/scopes/frontend",
-              "https://api.nva.unit.no/scopes/third-party/person-upsert",
+              "https://api.nva.unit.no/scopes/third-party/employment-upsert",
             ]
       responses:
         "200":
@@ -1957,7 +1957,9 @@ paths:
       tags:
         - Person
       summary: Create one person employment
-      description: Creates one person employment matching supplied payload
+      description: >
+        Creates one person employment matching supplied payload.
+        Third-party clients can only create employments at their own institution.
       operationId: PostPersonEmployment
       security:
         - CognitoUserPool:
@@ -4416,7 +4418,10 @@ components:
         endDate:
           type: string
           format: date-time
-          description: Optional employment end date
+          nullable: true
+          description: >
+            Optional employment end date. In PATCH, send null to remove the end date, which
+            extends the employment indefinitely.
         fullTimeEquivalentPercentage:
           type: number
           format: double
