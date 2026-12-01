@@ -19,7 +19,12 @@ import software.amazon.awssdk.enhanced.dynamodb.document.DocumentTableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.document.EnhancedDocument;
 
 @JsonTypeInfo(use = Id.NAME, property = TableAttributes.TYPE_ATTRIBUTE)
-@JsonSubTypes({@Type(ClinicalTrialDao.class), @Type(PeriodDao.class), @Type(SubmissionDao.class)})
+@JsonSubTypes({
+  @Type(ClinicalTrialDao.class),
+  @Type(PeriodDao.class),
+  @Type(ProjectApprovalsDao.class),
+  @Type(SubmissionDao.class)
+})
 public sealed interface Dao permits VersionDao, VersionedDao {
 
   String PROJECT_KEY_PREFIX = "PROJECT" + KEY_SEPARATOR;
