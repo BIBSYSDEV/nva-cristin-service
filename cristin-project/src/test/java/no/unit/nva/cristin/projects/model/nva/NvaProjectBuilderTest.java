@@ -12,6 +12,7 @@ import static no.unit.nva.model.ApprovalStatus.APPROVED;
 import static no.unit.nva.testutils.RandomDataGenerator.randomElement;
 import static no.unit.nva.testutils.RandomDataGenerator.randomInstant;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
+import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static nva.commons.core.attempt.Try.attempt;
 import static nva.commons.core.ioutils.IoUtils.stringFromResources;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -95,6 +96,14 @@ public class NvaProjectBuilderTest {
   @Test
   void shouldBeClinicalTrialEligibleWhenProjectIsOtherClinicalStudyHavingApprovedApproval() {
     var nvaProject = projectWith(OTHERCLIN, approvalsWithStatus(APPROVED));
+
+    assertThat(nvaProject.isClinicalTrialEligible(), is(true));
+  }
+
+  @Test
+  void shouldBeClinicalTrialEligibleWhenProjectHasLinkedApprovalButNoApprovedApproval() {
+    var nvaProject = projectWith(DRUGSTUDY, approvalsWithStatus(APPLIED));
+    nvaProject.setLinkedApprovals(List.of(new LinkedApproval(randomUri())));
 
     assertThat(nvaProject.isClinicalTrialEligible(), is(true));
   }

@@ -147,9 +147,11 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
 
 ## Rules
 
-- Eligible = the project has an approval with status `Approved` and `healthProjectData.type` is
-  `Drugstudy` or `Otherclin`. Calculated on read, never stored. On the single project GET and on
-  the hits of the project search.
+- Eligible = `healthProjectData.type` is `Drugstudy` or `Otherclin`, and the project either has an
+  approval with status `Approved` or at least one linked approval. Calculated on read, never
+  stored. On the single project GET and on the hits of the project search. Linked approvals are
+  read from the table only on the single project GET, so search hits judge eligibility on Cristin
+  approvals alone.
 - Inclusions: each organization takes part in the project, at most once, `count` >= 0; all in one
   call, replacing the inclusions already saved for the period. An organization left out of the call
   has reported nothing, which is not the same as a `count` of 0. Persisted organization is
