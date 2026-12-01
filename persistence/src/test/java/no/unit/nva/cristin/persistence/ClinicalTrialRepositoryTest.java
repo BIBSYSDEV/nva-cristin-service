@@ -2,6 +2,7 @@ package no.unit.nva.cristin.persistence;
 
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrial;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrialAdmin;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomClient;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
@@ -148,7 +149,48 @@ class ClinicalTrialRepositoryTest {
         is(Set.of("PK", "SK", "type", "entityType", "entity", "actor", "action", "modifiedDate")));
     assertThat(
         item.get("actor").m().keySet(),
-        is(Set.of("kind", "username", "personIdentifier", "customerIdentifier", "grants")));
+        is(
+            Set.of(
+                "type",
+                "username",
+                "personIdentifier",
+                "customerIdentifier",
+                "organizationIdentifier",
+                "grants")));
+  }
+
+  @Test
+  void shouldReadClientActorBackFromStoredVersion() throws Exception {
+    var clinicalTrial = clinicalTrial(null);
+    var client = randomClient();
+
+    repository.save(client, clinicalTrial);
+
+    var version =
+        repository.findClinicalTrialVersions(clinicalTrial.projectIdentifier()).getFirst();
+    assertThat(version.actor(), is(client));
+  }
+
+  @Test
+  void shouldStoreActorTypeAsTheActorTypeName() throws Exception {
+    var clinicalTrial = clinicalTrial(null);
+
+    repository.save(randomClient(), clinicalTrial);
+
+    var item = persistedVersion(clinicalTrial.projectIdentifier());
+    assertThat(item.get("actor").m().get("type").s(), is("Client"));
+  }
+
+  @Test
+  void shouldPersistClientActorWithExpectedAttributeNames() throws Exception {
+    var clinicalTrial = clinicalTrial(null);
+
+    repository.save(randomClient(), clinicalTrial);
+
+    var item = persistedVersion(clinicalTrial.projectIdentifier());
+    assertThat(
+        item.get("actor").m().keySet(),
+        is(Set.of("type", "clientIdentifier", "customerIdentifier", "organizationIdentifier")));
   }
 
   @Test

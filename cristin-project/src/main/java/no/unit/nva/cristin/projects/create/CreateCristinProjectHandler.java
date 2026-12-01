@@ -3,7 +3,7 @@ package no.unit.nva.cristin.projects.create;
 import static java.util.Objects.isNull;
 import static java.util.stream.Collectors.toSet;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
-import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.actorFrom;
 import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
@@ -22,7 +22,7 @@ import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
-import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.validation.Validator;
@@ -107,7 +107,7 @@ public class CreateCristinProjectHandler extends ApiGatewayHandler<NvaProject, N
       return apiClient.createProjectInCristin(input);
     }
 
-    var actor = userFrom(requestInfo);
+    var actor = actorFrom(requestInfo);
     var approvals = approvalIdentifiersOf(linkedApprovals);
     var created = apiClient.createProjectInCristin(input);
     saveApprovals(actor, identifierOf(created), approvals);
@@ -116,7 +116,7 @@ public class CreateCristinProjectHandler extends ApiGatewayHandler<NvaProject, N
   }
 
   private void saveApprovals(
-      User actor, String projectIdentifier, Set<ApprovalIdentifier> approvals)
+      Actor actor, String projectIdentifier, Set<ApprovalIdentifier> approvals)
       throws ApiGatewayException {
     try {
       repository.save(actor, new ProjectApprovals(projectIdentifier, approvals, null));
