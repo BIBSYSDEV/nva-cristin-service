@@ -1,10 +1,10 @@
 package no.unit.nva.clinicaltrial.service;
 
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.applicationAdmin;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.clinicalTrialAdmin;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.projectManagedBy;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.randomPersonIdentifier;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.randomUser;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.applicationAdmin;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrialAdmin;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Set;
 import java.util.UUID;
-import no.unit.nva.clinicaltrial.model.Grant;
-import no.unit.nva.clinicaltrial.model.actor.User;
+import no.unit.nva.cristin.persistence.model.Grant;
+import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import org.junit.jupiter.api.Test;

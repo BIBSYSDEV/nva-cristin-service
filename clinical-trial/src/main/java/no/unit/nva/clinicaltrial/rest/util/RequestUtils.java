@@ -1,9 +1,9 @@
 package no.unit.nva.clinicaltrial.rest.util;
 
 import static java.util.stream.Collectors.toSet;
-import static no.unit.nva.clinicaltrial.model.Grant.APPLICATION_ADMIN;
-import static no.unit.nva.clinicaltrial.model.Grant.CLINICAL_TRIAL_ADMIN;
 import static no.unit.nva.cristin.common.Utils.getValidIdentifier;
+import static no.unit.nva.cristin.persistence.model.Grant.APPLICATION_ADMIN;
+import static no.unit.nva.cristin.persistence.model.Grant.CLINICAL_TRIAL_ADMIN;
 import static nva.commons.apigateway.AccessRight.MANAGE_ALL_PROJECTS;
 import static nva.commons.apigateway.AccessRight.MANAGE_KBS;
 import static nva.commons.core.attempt.Try.attempt;
@@ -13,8 +13,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
-import no.unit.nva.clinicaltrial.model.Grant;
-import no.unit.nva.clinicaltrial.model.actor.User;
+import no.unit.nva.cristin.persistence.model.Grant;
+import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import nva.commons.apigateway.RequestInfo;

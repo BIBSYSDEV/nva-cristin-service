@@ -8,13 +8,13 @@ import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.userFrom;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.util.Optional;
-import no.unit.nva.clinicaltrial.model.ClinicalTrial;
-import no.unit.nva.clinicaltrial.model.Reportable;
-import no.unit.nva.clinicaltrial.model.actor.User;
-import no.unit.nva.clinicaltrial.persistence.exceptions.ConditionFailedException;
-import no.unit.nva.clinicaltrial.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.clinicaltrial.rest.model.ClinicalTrialRequest;
 import no.unit.nva.clinicaltrial.service.ClinicalTrialService;
+import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
+import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
+import no.unit.nva.cristin.persistence.model.ClinicalTrial;
+import no.unit.nva.cristin.persistence.model.Reportable;
+import no.unit.nva.cristin.persistence.model.actor.User;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;

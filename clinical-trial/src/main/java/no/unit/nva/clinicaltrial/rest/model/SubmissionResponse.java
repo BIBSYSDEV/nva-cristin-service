@@ -12,9 +12,9 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import java.net.URI;
 import java.util.List;
-import no.unit.nva.clinicaltrial.model.Inclusion;
-import no.unit.nva.clinicaltrial.model.Submission;
-import no.unit.nva.clinicaltrial.model.SubmissionStatus;
+import no.unit.nva.cristin.persistence.model.Inclusion;
+import no.unit.nva.cristin.persistence.model.Submission;
+import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 
 @JsonTypeInfo(use = Id.NAME, property = "type")
 @JsonTypeName("Submission")

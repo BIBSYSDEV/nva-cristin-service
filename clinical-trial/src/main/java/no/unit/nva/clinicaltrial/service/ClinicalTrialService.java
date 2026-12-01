@@ -1,12 +1,12 @@
 package no.unit.nva.clinicaltrial.service;
 
 import no.unit.nva.client.FetchApiClient;
-import no.unit.nva.clinicaltrial.model.ClinicalTrial;
-import no.unit.nva.clinicaltrial.model.ClinicalTrialWithSubmissions;
-import no.unit.nva.clinicaltrial.model.actor.User;
-import no.unit.nva.clinicaltrial.persistence.ClinicalTrialRepository;
-import no.unit.nva.clinicaltrial.persistence.exceptions.ConditionFailedException;
-import no.unit.nva.clinicaltrial.persistence.exceptions.ItemNotFoundException;
+import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
+import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
+import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
+import no.unit.nva.cristin.persistence.model.ClinicalTrial;
+import no.unit.nva.cristin.persistence.model.ClinicalTrialWithSubmissions;
+import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import nva.commons.apigateway.exceptions.ApiGatewayException;

@@ -1,20 +1,20 @@
 package no.unit.nva.clinicaltrial.rest.model;
 
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.organizationId;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.projectId;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.randomPeriodIdentifier;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
 import static no.unit.nva.cristin.model.Constants.PROJECT_LOOKUP_CONTEXT_URL;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.organizationId;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.projectId;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
 import java.net.URI;
 import java.util.List;
-import no.unit.nva.clinicaltrial.model.Inclusion;
-import no.unit.nva.clinicaltrial.model.Submission;
-import no.unit.nva.clinicaltrial.model.SubmissionStatus;
+import no.unit.nva.cristin.persistence.model.Inclusion;
+import no.unit.nva.cristin.persistence.model.Submission;
+import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;

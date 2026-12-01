@@ -6,7 +6,7 @@ as clinical trials, and how many participants each organization has included in 
 ## Terms
 
 | Term          | Meaning                                                                                           |
-| ------------- |---------------------------------------------------------------------------------------------------|
+| ------------- | ------------------------------------------------------------------------------------------------- |
 | ClinicalTrial | The project as a clinical trial. One per project.                                                 |
 | Submission    | Inclusions per organization for one period, with a status. One per project per period.            |
 | Inclusion     | Number of participants included at one organization during one period.                            |
