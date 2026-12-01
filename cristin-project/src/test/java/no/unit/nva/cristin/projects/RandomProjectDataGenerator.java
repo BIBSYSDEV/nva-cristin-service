@@ -1,11 +1,13 @@
 package no.unit.nva.cristin.projects;
 
 import static no.unit.nva.cristin.model.Constants.CRISTIN_IDENTIFIER_TYPE;
+import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.model.Constants.ORGANIZATION_PATH;
 import static no.unit.nva.cristin.model.Constants.PERSON_PATH_NVA;
 import static no.unit.nva.cristin.model.Constants.PROJECT_PATH_NVA;
 import static no.unit.nva.cristin.model.Constants.TYPE;
 import static no.unit.nva.cristin.model.Constants.VALUE;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
 import static no.unit.nva.cristin.projects.model.cristin.adapter.CristinFundingSourceToFunding.FUNDING_SOURCES;
 import static no.unit.nva.cristin.projects.model.nva.Funding.UNCONFIRMED_FUNDING;
 import static no.unit.nva.cristin.projects.model.nva.NvaProject.PROJECT_TYPE;
@@ -38,6 +40,7 @@ import no.unit.nva.cristin.projects.model.nva.Funding;
 import no.unit.nva.cristin.projects.model.nva.FundingAmount;
 import no.unit.nva.cristin.projects.model.nva.HealthProjectData;
 import no.unit.nva.cristin.projects.model.nva.HealthProjectType;
+import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.Person;
@@ -124,6 +127,7 @@ public class RandomProjectDataGenerator {
             .withInstitutionsResponsibleForResearch(List.of(randomOrganization()))
             .withHealthProjectData(randomHealthProjectData())
             .withApprovals(randomApprovals())
+            .withLinkedApprovals(randomLinkedApprovals())
             .withExemptFromPublicDisclosure(randomBoolean())
             .withWebPage(randomUri())
             .build();
@@ -141,6 +145,10 @@ public class RandomProjectDataGenerator {
             randomElement(ApplicationCode.values()),
             randomString(),
             randomNamesMap()));
+  }
+
+  public static List<LinkedApproval> randomLinkedApprovals() {
+    return List.of(new LinkedApproval(randomApprovalIdentifier().toId(DOMAIN_NAME)));
   }
 
   private static HealthProjectData randomHealthProjectData() {

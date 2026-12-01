@@ -9,8 +9,10 @@ import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_INVALID_PAT
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_SERVER_ERROR;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_UNSUPPORTED_CONTENT_TYPE;
 import static no.unit.nva.cristin.common.client.ApiClient.RETURNED_403_FORBIDDEN_TRY_AGAIN_LATER;
+import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
 import static no.unit.nva.cristin.model.JsonPropertyNames.IDENTIFIER;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
 import static no.unit.nva.cristin.projects.fetch.FetchCristinProjectClientStub.CRISTIN_GET_PROJECT_RESPONSE_JSON_FILE;
 import static no.unit.nva.cristin.projects.fetch.FetchCristinProjectHandler.ERROR_MESSAGE_CLIENT_SENT_UNSUPPORTED_QUERY_PARAM;
 import static no.unit.nva.cristin.projects.model.cristin.CristinProject.CRISTIN_ACADEMIC_SUMMARY;
@@ -30,6 +32,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -43,10 +46,16 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import no.unit.nva.cristin.model.CristinOrganization;
 import no.unit.nva.cristin.model.CristinPerson;
+import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
+import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.projects.model.cristin.CristinProject;
+import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.ProjectStatus;
 import no.unit.nva.cristin.testing.HttpResponseFaker;
@@ -76,6 +85,10 @@ public class FetchCristinProjectHandlerTest {
       "cristinProjectWithoutInstitutionAndParticipants.json";
   private static final String NOT_AN_ID = "Not an ID";
   private static final String DEFAULT_IDENTIFIER = "9999";
+
+  private static final Long STORED_VERSION = 1L;
+
+  private ClinicalTrialRepository repository;
   private static final String JSON_WITH_MISSING_REQUIRED_DATA =
       "{\"cristin_project_id\": \"456789\"}";
   private static final String DEFAULT_ACCEPT_HEADER = "*/*";
@@ -100,7 +113,8 @@ public class FetchCristinProjectHandlerTest {
     doReturn(fakeOkResponse()).when(mockHttpClient).<String>send(any(), any());
     var fakeAuthorizedClient = new FetchCristinProjectApiClient(mockHttpClient);
 
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     handler = spy(handler);
     doReturn(fakeAuthorizedClient).when(handler).authorizedApiClient();
   }
@@ -114,7 +128,8 @@ public class FetchCristinProjectHandlerTest {
         .when(cristinApiClientStub)
         .fetchGetResult(any(URI.class));
 
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
     assertEquals(HttpURLConnection.HTTP_NOT_FOUND, gatewayResponse.getStatusCode());
@@ -127,7 +142,8 @@ public class FetchCristinProjectHandlerTest {
         .when(cristinApiClientStub)
         .fetchGetResult(any(URI.class));
 
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
     assertEquals(HttpURLConnection.HTTP_BAD_GATEWAY, gatewayResponse.getStatusCode());
@@ -159,7 +175,8 @@ public class FetchCristinProjectHandlerTest {
     doThrow(new BadGatewayException(ERROR_MESSAGE_BACKEND_FETCH_FAILED))
         .when(cristinApiClientStub)
         .getProject(any());
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
     assertEquals(HttpURLConnection.HTTP_BAD_GATEWAY, gatewayResponse.getStatusCode());
@@ -174,7 +191,8 @@ public class FetchCristinProjectHandlerTest {
     cristinApiClientStub = spy(cristinApiClientStub);
 
     doThrow(RuntimeException.class).when(cristinApiClientStub).getProject(any());
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
     assertEquals(HttpURLConnection.HTTP_INTERNAL_ERROR, gatewayResponse.getStatusCode());
@@ -191,7 +209,8 @@ public class FetchCristinProjectHandlerTest {
         .when(cristinApiClientStub)
         .fetchGetResult(any(URI.class));
 
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
     assertEquals(HttpURLConnection.HTTP_BAD_GATEWAY, gatewayResponse.getStatusCode());
@@ -210,7 +229,8 @@ public class FetchCristinProjectHandlerTest {
     doReturn(new HttpResponseFaker(EMPTY_STRING))
         .when(cristinApiClientStub)
         .fetchGetResult(any(URI.class));
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
     assertEquals(HttpURLConnection.HTTP_BAD_GATEWAY, gatewayResponse.getStatusCode());
@@ -227,7 +247,8 @@ public class FetchCristinProjectHandlerTest {
     doReturn(new HttpResponseFaker(EMPTY_STRING, 418))
         .when(cristinApiClientStub)
         .fetchGetResult(any(URI.class));
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
     assertEquals(HttpURLConnection.HTTP_INTERNAL_ERROR, gatewayResponse.getStatusCode());
@@ -339,7 +360,7 @@ public class FetchCristinProjectHandlerTest {
         createCristinApiClientWithAcademicSummary(summaryLanguage, summary);
     try (InputStream input = requestWithIdentifier(Map.of(IDENTIFIER, DEFAULT_IDENTIFIER))) {
       var outputStream = new ByteArrayOutputStream();
-      new FetchCristinProjectHandler(cristinApiClient, environment)
+      new FetchCristinProjectHandler(cristinApiClient, repository, environment)
           .handleRequest(input, outputStream, mock(Context.class));
       final var gatewayResponse = GatewayResponse.fromOutputStream(outputStream, NvaProject.class);
       final var actualNvaProject =
@@ -357,7 +378,8 @@ public class FetchCristinProjectHandlerTest {
         .when(cristinApiClientStub)
         .fetchGetResult(any(URI.class));
 
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
     assertThat(gatewayResponse.getStatusCode(), equalTo(HttpURLConnection.HTTP_BAD_GATEWAY));
@@ -376,7 +398,8 @@ public class FetchCristinProjectHandlerTest {
     doReturn(fakeOkResponse()).when(mockHttpClient).<String>send(any(), any());
     var fakeAuthorizedClient = new FetchCristinProjectApiClient(mockHttpClient);
 
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     handler = spy(handler);
     doReturn(fakeAuthorizedClient).when(handler).authorizedApiClient();
 
@@ -395,7 +418,8 @@ public class FetchCristinProjectHandlerTest {
     doReturn(fakeOkResponseWithCreatorSameAsUser()).when(mockHttpClient).<String>send(any(), any());
     var fakeAuthorizedClient = new FetchCristinProjectApiClient(mockHttpClient);
 
-    handler = new FetchCristinProjectHandler(cristinApiClientStub, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new FetchCristinProjectHandler(cristinApiClientStub, repository, environment);
     handler = spy(handler);
     doReturn(fakeAuthorizedClient).when(handler).authorizedApiClient();
 
@@ -428,6 +452,30 @@ public class FetchCristinProjectHandlerTest {
     ((ObjectNode) cristinProjectSource).set(CRISTIN_ACADEMIC_SUMMARY, summaryNode);
     return new FetchCristinProjectClientStub(
         OBJECT_MAPPER.writeValueAsString(cristinProjectSource));
+  }
+
+  @Test
+  void shouldReturnLinkedApprovalsWhenProjectHasThem() throws Exception {
+    var approval = randomApprovalIdentifier();
+    when(repository.findProjectApprovals(DEFAULT_IDENTIFIER))
+        .thenReturn(
+            Optional.of(
+                new ProjectApprovals(DEFAULT_IDENTIFIER, Set.of(approval), STORED_VERSION)));
+
+    var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
+
+    assertThat(
+        gatewayResponse.getBodyObject(NvaProject.class).getLinkedApprovals(),
+        equalTo(List.of(new LinkedApproval(approval.toId(DOMAIN_NAME)))));
+  }
+
+  @Test
+  void shouldReturnProjectWithoutLinkedApprovalsWhenNoneAreStored() throws Exception {
+    when(repository.findProjectApprovals(DEFAULT_IDENTIFIER)).thenReturn(Optional.empty());
+
+    var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
+
+    assertThat(gatewayResponse.getBodyObject(NvaProject.class).getLinkedApprovals(), equalTo(null));
   }
 
   private GatewayResponse<NvaProject> sendQueryWithId(String identifier) throws IOException {

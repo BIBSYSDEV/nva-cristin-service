@@ -22,9 +22,15 @@
    write, served as `ETag` and required back in `If-Match`. A separate revision or timestamp token
    would be a second thing to keep in step with the condition expression.
 6. **`status` is server-controlled.** The request carries inclusions only. A client that could send
-   `REPORTED` could mark its own numbers delivered before the admin output ran.
+   `Reported` could mark its own numbers delivered before the admin output ran.
 7. **A write is a command carrying the caller, not the entity.**
    `save(SubmissionWrite)`: the expected version is a
    precondition, not state of the entity, and the caller has to reach the Version item for the audit
    to answer "who". `action` field - create and update are the two factories on the command, so
-   the condition expression decides. `User` is a record of this module, built from `RequestInfo` in the handler.
+   the condition expression decides. `User` is a record of the persistence module, built from
+   `RequestInfo` by `RequestActor` and passed in by the handler.
+8. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
+   `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
+   does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
+   library once it has settled; it cannot implement `UriIdentifier` here, because that interface is
+   sealed to the three identifiers the library already ships.

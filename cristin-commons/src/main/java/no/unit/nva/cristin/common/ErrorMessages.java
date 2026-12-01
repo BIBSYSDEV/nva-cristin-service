@@ -6,6 +6,9 @@ import nva.commons.core.JacocoGenerated;
 
 @JacocoGenerated
 public class ErrorMessages {
+  public static final String LINKED_APPROVALS_NOT_VALID =
+      "linkedApprovals must each have an approval id";
+
   public static final String ERROR_MESSAGE_BACKEND_FETCH_FAILED =
       "The request failed because of a problem with the upstream server";
   public static final String ERROR_MESSAGE_CRISTIN_PROJECT_MATCHING_ID_IS_NOT_VALID =

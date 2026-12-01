@@ -5,13 +5,13 @@ import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_OK;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.personId;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.projectManagedBy;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.randomCustomer;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.randomPersonIdentifier;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.randomProjectIdentifier;
-import static no.unit.nva.clinicaltrial.model.ClinicalTrialFixtures.randomUser;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.personId;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomCustomer;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -20,11 +20,12 @@ import com.amazonaws.services.lambda.runtime.Context;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.Map;
-import no.unit.nva.clinicaltrial.model.ClinicalTrial;
-import no.unit.nva.clinicaltrial.model.Reportable;
-import no.unit.nva.clinicaltrial.persistence.ClinicalTrialRepository;
-import no.unit.nva.clinicaltrial.persistence.LocalDynamoDbTable;
+import no.unit.nva.clinicaltrial.rest.model.ClinicalTrialResponse;
 import no.unit.nva.clinicaltrial.service.ClinicalTrialService;
+import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
+import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
+import no.unit.nva.cristin.persistence.model.ClinicalTrial;
+import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.stubs.FakeContext;
 import no.unit.nva.testutils.HandlerRequestBuilder;
@@ -40,6 +41,7 @@ class FetchClinicalTrialHandlerTest {
   private static final String TABLE_NAME = "clinical-trial";
   private static final String PROJECT_IDENTIFIER = "identifier";
   private static final String ETAG = "ETag";
+  private static final String ACCESS_CONTROL_EXPOSE_HEADERS = "Access-Control-Expose-Headers";
 
   private PersonIdentifier projectManagerIdentifier;
   private String projectIdentifier;
@@ -80,6 +82,19 @@ class FetchClinicalTrialHandlerTest {
             .getHeaders()
             .get(ETAG),
         is("\"1\""));
+  }
+
+  @Test
+  void shouldExposeEntityTagHeader() throws Exception {
+    persistClinicalTrial();
+
+    handler.handleRequest(request(projectIdentifier, projectManagerIdentifier), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, ClinicalTrialResponse.class)
+            .getHeaders()
+            .get(ACCESS_CONTROL_EXPOSE_HEADERS),
+        is(ETAG));
   }
 
   @Test

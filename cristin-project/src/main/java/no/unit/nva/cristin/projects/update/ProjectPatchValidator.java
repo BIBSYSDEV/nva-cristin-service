@@ -1,6 +1,7 @@
 package no.unit.nva.cristin.projects.update;
 
 import static java.lang.String.format;
+import static no.unit.nva.cristin.common.ErrorMessages.LINKED_APPROVALS_NOT_VALID;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ACADEMIC_SUMMARY;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ALTERNATIVE_TITLES;
@@ -10,6 +11,7 @@ import static no.unit.nva.cristin.model.JsonPropertyNames.END_DATE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.FUNDING;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ID;
 import static no.unit.nva.cristin.model.JsonPropertyNames.LANGUAGE;
+import static no.unit.nva.cristin.model.JsonPropertyNames.LINKED_APPROVALS;
 import static no.unit.nva.cristin.model.JsonPropertyNames.NVA_INSTITUTIONS_RESPONSIBLE_FOR_RESEARCH;
 import static no.unit.nva.cristin.model.JsonPropertyNames.POPULAR_SCIENTIFIC_SUMMARY;
 import static no.unit.nva.cristin.model.JsonPropertyNames.PROJECT_CATEGORIES;
@@ -31,6 +33,9 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.util.List;
+import java.util.Optional;
+import no.unit.nva.cristin.model.ApprovalIdentifier;
+import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.model.Organization;
 import no.unit.nva.validation.PatchValidator;
@@ -80,6 +85,34 @@ public class ProjectPatchValidator extends PatchValidator implements Validator<O
     validateResearchResponsibleOrganizationsIfPresent(input);
     validateExtraLanguages(input);
     validateWebPage(input);
+    validateLinkedApprovals(input);
+  }
+
+  private static void validateLinkedApprovals(ObjectNode input) throws BadRequestException {
+    if (!input.has(LINKED_APPROVALS) || input.get(LINKED_APPROVALS).isNull()) {
+      return;
+    }
+    if (!input.get(LINKED_APPROVALS).isArray()) {
+      throw new BadRequestException(format(MUST_BE_A_LIST, LINKED_APPROVALS));
+    }
+    for (JsonNode linkedApproval : input.get(LINKED_APPROVALS)) {
+      validateLinkedApproval(linkedApproval);
+    }
+  }
+
+  private static void validateLinkedApproval(JsonNode linkedApproval) throws BadRequestException {
+    var approval =
+        attempt(() -> OBJECT_MAPPER.treeToValue(linkedApproval, LinkedApproval.class))
+            .toOptional()
+            .map(LinkedApproval::id)
+            .flatMap(ProjectPatchValidator::approvalIdentifierOf);
+    if (approval.isEmpty()) {
+      throw new BadRequestException(LINKED_APPROVALS_NOT_VALID);
+    }
+  }
+
+  private static Optional<ApprovalIdentifier> approvalIdentifierOf(URI id) {
+    return attempt(() -> ApprovalIdentifier.fromUri(id)).toOptional();
   }
 
   private static void validateTitleAndLanguage(ObjectNode input) throws BadRequestException {

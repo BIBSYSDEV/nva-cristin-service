@@ -32,6 +32,7 @@ import no.unit.nva.model.UriId;
   "PMD.ExcessivePublicCount",
   "PMD.TooManyFields",
   "PMD.GodClass",
+  "PMD.CouplingBetweenObjects",
   "PMD" + ".ClassWithOnlyPrivateConstructorsShouldBeFinal"
 })
 @JsonInclude(ALWAYS)
@@ -107,6 +108,10 @@ public class NvaProject implements JsonSerializable, UriId {
   private HealthProjectData healthProjectData;
 
   @JsonProperty private List<Approval> approvals;
+
+  @JsonProperty
+  @JsonInclude(NON_NULL)
+  private List<LinkedApproval> linkedApprovals;
 
   @JsonProperty
   @JsonInclude(NON_NULL)
@@ -366,6 +371,14 @@ public class NvaProject implements JsonSerializable, UriId {
     this.approvals = approvals;
   }
 
+  public List<LinkedApproval> getLinkedApprovals() {
+    return linkedApprovals;
+  }
+
+  public void setLinkedApprovals(List<LinkedApproval> linkedApprovals) {
+    this.linkedApprovals = linkedApprovals;
+  }
+
   @SuppressWarnings({"PMD.BooleanGetMethodName"})
   public Boolean getExemptFromPublicDisclosure() {
     return exemptFromPublicDisclosure;
@@ -393,7 +406,13 @@ public class NvaProject implements JsonSerializable, UriId {
 
   @JsonProperty
   public boolean isClinicalTrialEligible() {
-    return isClinicalHealthProject() && hasApprovedApproval();
+    return isClinicalHealthProject() && (hasApprovedApproval() || hasLinkedApproval());
+  }
+
+  private boolean hasLinkedApproval() {
+    return Optional.ofNullable(getLinkedApprovals())
+        .filter(linkedApprovals -> !linkedApprovals.isEmpty())
+        .isPresent();
   }
 
   private boolean isClinicalHealthProject() {
@@ -446,6 +465,7 @@ public class NvaProject implements JsonSerializable, UriId {
             getInstitutionsResponsibleForResearch(), that.getInstitutionsResponsibleForResearch())
         && Objects.equals(getHealthProjectData(), that.getHealthProjectData())
         && Objects.equals(getApprovals(), that.getApprovals())
+        && Objects.equals(getLinkedApprovals(), that.getLinkedApprovals())
         && Objects.equals(getExemptFromPublicDisclosure(), that.getExemptFromPublicDisclosure())
         && Objects.equals(getCreator(), that.getCreator())
         && Objects.equals(getWebPage(), that.getWebPage());
@@ -484,6 +504,7 @@ public class NvaProject implements JsonSerializable, UriId {
         getInstitutionsResponsibleForResearch(),
         getHealthProjectData(),
         getApprovals(),
+        getLinkedApprovals(),
         getExemptFromPublicDisclosure(),
         getCreator(),
         getWebPage());
@@ -654,6 +675,11 @@ public class NvaProject implements JsonSerializable, UriId {
 
     public Builder withApprovals(List<Approval> approvals) {
       nvaProject.setApprovals(approvals);
+      return this;
+    }
+
+    public Builder withLinkedApprovals(List<LinkedApproval> linkedApprovals) {
+      nvaProject.setLinkedApprovals(linkedApprovals);
       return this;
     }
 

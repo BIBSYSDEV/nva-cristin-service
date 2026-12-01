@@ -9,6 +9,7 @@ dependencies {
     api(nvaCatalog.resilience4j.retry)
     api(nvaCatalog.slf4j.api)
     api(nvaLibs.apigateway)
+    implementation(nvaLibs.identifiers)
     api(nvaLibs.core)
     api(nvaLibs.json)
     api(nvaLibs.secrets)

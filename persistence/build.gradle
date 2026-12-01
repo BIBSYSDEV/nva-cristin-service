@@ -1,0 +1,28 @@
+plugins {
+    id 'nva.cristin.service.core.java-conventions'
+}
+
+dependencies {
+    api(nvaCatalog.aws.sdk2.dynamo)
+    api(nvaCatalog.aws.sdk2.dynamodbenhanced)
+    api(nvaCatalog.jackson.annotations)
+    api(nvaLibs.identifiers)
+    api(project(":cristin-commons"))
+    implementation(nvaCatalog.aws.sdk2.sdk.core)
+    implementation(nvaCatalog.jackson.databind)
+    implementation(nvaLibs.core)
+    implementation(nvaLibs.json)
+    runtimeOnly(nvaCatalog.jackson.core)
+    testFixturesApi(nvaCatalog.aws.sdk2.dynamo)
+    testFixturesApi(nvaLibs.identifiers)
+    testFixturesImplementation(nvaCatalog.aws.sdk2.dynamodblocal)
+    testFixturesApi(project(":cristin-commons"))
+    testFixturesImplementation(nvaLibs.testutils)
+    testFixturesRuntimeOnly('org.jetbrains.kotlin:kotlin-stdlib:2.3.21')
+    testImplementation(nvaCatalog.hamcrest)
+    testImplementation(nvaCatalog.junit.jupiter.api)
+    testImplementation(nvaLibs.testutils)
+    testImplementation(testFixtures(project(":persistence")))
+    testRuntimeOnly('org.jetbrains.kotlin:kotlin-stdlib:2.3.21')
+    testRuntimeOnly(nvaCatalog.junit.jupiter.engine)
+}

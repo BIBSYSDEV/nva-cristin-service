@@ -399,12 +399,7 @@ paths:
       description: Create and persist project in Cristin
       operationId: CreateProject
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       requestBody:
         description: Payload containing valid project data
         required: true
@@ -515,12 +510,7 @@ paths:
             pattern: "^[0-9]+$"
           example: "495216"
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       requestBody:
         description: Payload containing modifiable data for project
         required: true
@@ -558,17 +548,17 @@ paths:
         "502":
           $ref: "#/components/responses/502"
   /project/{identifier}/clinical-trial:
-    post:
+    get:
       x-amazon-apigateway-integration:
         uri:
-          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaSaveClinicalTrialFunction.Arn}/invocations
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaFetchClinicalTrialFunction.Arn}/invocations
         httpMethod: POST
         type: "AWS_PROXY"
       tags:
-        - Clinical trial
-      summary: Create clinical trial
-      description: Registers whether the project reports as a clinical trial
-      operationId: CreateClinicalTrial
+        - Project
+      summary: Fetch clinical trial
+      description: Returns the clinical trial of the project with its submissions
+      operationId: FetchClinicalTrial
       security:
         - CognitoUserPool:
             [
@@ -576,6 +566,43 @@ paths:
               "https://api.nva.unit.no/scopes/frontend",
               "aws.cognito.signin.user.admin",
             ]
+      parameters:
+        - $ref: "#/components/parameters/ProjectIdentifier"
+      responses:
+        "200":
+          description: Clinical trial of the project
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClinicalTrialResponse"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "500":
+          $ref: "#/components/responses/500"
+        "502":
+          $ref: "#/components/responses/502"
+    post:
+      x-amazon-apigateway-integration:
+        uri:
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaSaveClinicalTrialFunction.Arn}/invocations
+        httpMethod: POST
+        type: "AWS_PROXY"
+      tags:
+        - Project
+      summary: Create clinical trial
+      description: Registers whether the project reports as a clinical trial
+      operationId: CreateClinicalTrial
+      security:
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       parameters:
         - $ref: "#/components/parameters/ProjectIdentifier"
       requestBody:
@@ -609,17 +636,12 @@ paths:
         httpMethod: POST
         type: "AWS_PROXY"
       tags:
-        - Clinical trial
+        - Project
       summary: Update clinical trial
       description: Updates the clinical trial of the project
       operationId: UpdateClinicalTrial
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       parameters:
         - $ref: "#/components/parameters/ProjectIdentifier"
         - $ref: "#/components/parameters/IfMatch"
@@ -650,17 +672,17 @@ paths:
         "502":
           $ref: "#/components/responses/502"
   /project/{identifier}/clinical-trial/{periodIdentifier}:
-    post:
+    get:
       x-amazon-apigateway-integration:
         uri:
-          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaSaveSubmissionFunction.Arn}/invocations
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaFetchSubmissionFunction.Arn}/invocations
         httpMethod: POST
         type: "AWS_PROXY"
       tags:
-        - Clinical trial
-      summary: Create submission
-      description: Reports the participants included at each institution in one period
-      operationId: CreateSubmission
+        - Project
+      summary: Fetch submission
+      description: Returns the participants included at each institution in one period
+      operationId: FetchSubmission
       security:
         - CognitoUserPool:
             [
@@ -668,6 +690,44 @@ paths:
               "https://api.nva.unit.no/scopes/frontend",
               "aws.cognito.signin.user.admin",
             ]
+      parameters:
+        - $ref: "#/components/parameters/ProjectIdentifier"
+        - $ref: "#/components/parameters/PeriodIdentifier"
+      responses:
+        "200":
+          description: Submission of the period
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmissionResponse"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "500":
+          $ref: "#/components/responses/500"
+        "502":
+          $ref: "#/components/responses/502"
+    post:
+      x-amazon-apigateway-integration:
+        uri:
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaSaveSubmissionFunction.Arn}/invocations
+        httpMethod: POST
+        type: "AWS_PROXY"
+      tags:
+        - Project
+      summary: Create submission
+      description: Reports the participants included at each institution in one period
+      operationId: CreateSubmission
+      security:
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       parameters:
         - $ref: "#/components/parameters/ProjectIdentifier"
         - $ref: "#/components/parameters/PeriodIdentifier"
@@ -702,17 +762,12 @@ paths:
         httpMethod: POST
         type: "AWS_PROXY"
       tags:
-        - Clinical trial
+        - Project
       summary: Update submission
       description: Replaces the inclusions reported for the period
       operationId: UpdateSubmission
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       parameters:
         - $ref: "#/components/parameters/ProjectIdentifier"
         - $ref: "#/components/parameters/PeriodIdentifier"
@@ -1495,12 +1550,7 @@ paths:
       description: Creates one person matching supplied payload
       operationId: PostPerson
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       requestBody:
         description: Payload containing names and identifier
         required: true
@@ -1621,12 +1671,7 @@ paths:
       description: Updates person data
       operationId: UpdatePerson
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       requestBody:
         description: Payload containing modifiable data for person
         required: true
@@ -1686,7 +1731,6 @@ paths:
             [
               "https://api.nva.unit.no/scopes/backend",
               "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
               "https://api.nva.unit.no/scopes/third-party/person-lookup-by-nin",
             ]
       requestBody:
@@ -1766,12 +1810,7 @@ paths:
       description: Returns person information at organization matching identifier parameters
       operationId: GetPersonOrganizationInfoByIdentifiers
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       responses:
         "200":
           description: successful operation
@@ -1812,12 +1851,7 @@ paths:
       description: Updates person email and phone information at given organization
       operationId: UpdatePersonInstitutionInfo
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       requestBody:
         description: Payload containing one or more optional fields email and phone. Fields can be set to null to erase content
         required: true
@@ -1884,7 +1918,6 @@ paths:
             [
               "https://api.nva.unit.no/scopes/backend",
               "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
               "https://api.nva.unit.no/scopes/third-party/employment-upsert",
             ]
       responses:
@@ -1933,7 +1966,6 @@ paths:
             [
               "https://api.nva.unit.no/scopes/backend",
               "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
               "https://api.nva.unit.no/scopes/third-party/employment-upsert",
             ]
       requestBody:
@@ -2008,12 +2040,7 @@ paths:
       description: Delete person employment by identifier
       operationId: DeletePersonEmploymentsByIdentifier
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       responses:
         "204":
           description: successful operation
@@ -2048,7 +2075,6 @@ paths:
             [
               "https://api.nva.unit.no/scopes/backend",
               "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
               "https://api.nva.unit.no/scopes/third-party/employment-upsert",
             ]
       requestBody:
@@ -2103,12 +2129,7 @@ paths:
       description: Updates person profile picture
       operationId: UpdatePersonPicture
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       requestBody:
         description: Payload containing base64 encoded binary image. Max size of image is currently 1024kb and must be a jpeg image
         required: true
@@ -2474,12 +2495,7 @@ paths:
       description: Creates one keyword matching supplied payload
       operationId: PostKeyword
       security:
-        - CognitoUserPool:
-            [
-              "https://api.nva.unit.no/scopes/backend",
-              "https://api.nva.unit.no/scopes/frontend",
-              "aws.cognito.signin.user.admin",
-            ]
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
       requestBody:
         description: Payload containing labels
         required: true
@@ -2656,6 +2672,11 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
+  headers:
+    ETag:
+      description: Version to send in If-Match
+      schema:
+        type: string
   parameters:
     ProjectIdentifier:
       name: identifier
@@ -2679,6 +2700,78 @@ components:
       schema:
         type: string
   schemas:
+    ClinicalTrialResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        "@context":
+          type: string
+          format: uri
+        id:
+          type: string
+          format: uri
+        project:
+          type: string
+          format: uri
+        reportable:
+          type: string
+          enum:
+            - "Yes"
+            - "No"
+        submissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubmissionSummary"
+    SubmissionSummary:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+          format: uri
+        period:
+          type: string
+        status:
+          $ref: "#/components/schemas/SubmissionStatus"
+    SubmissionResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        "@context":
+          type: string
+          format: uri
+        id:
+          type: string
+          format: uri
+        project:
+          type: string
+          format: uri
+        period:
+          type: string
+        status:
+          $ref: "#/components/schemas/SubmissionStatus"
+        inclusions:
+          type: array
+          items:
+            $ref: "#/components/schemas/InclusionResponse"
+    InclusionResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        organization:
+          type: string
+          format: uri
+        count:
+          type: integer
+    SubmissionStatus:
+      type: string
+      enum:
+        - Submitted
+        - Reported
     ClinicalTrialRequest:
       type: object
       required:
@@ -2704,13 +2797,13 @@ components:
     Inclusion:
       type: object
       required:
-        - institution
+        - organization
         - count
       properties:
-        institution:
+        organization:
           type: string
           format: uri
-          description: Organization that included the participants
+          description: Organization that included the participants, must be top level
         count:
           type: integer
           description: Number of participants included
