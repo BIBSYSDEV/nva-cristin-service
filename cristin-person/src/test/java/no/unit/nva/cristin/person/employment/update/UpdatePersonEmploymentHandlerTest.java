@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -79,9 +80,7 @@ public class UpdatePersonEmploymentHandlerTest {
 
   private static final String PAGE_PARAM = "page";
   private static final String PER_PAGE_PARAM = "per_page";
-  private static final int CRISTIN_MAX_PAGE_SIZE = 1000;
-  private static final String FIRST_PAGE = "1";
-  private static final String SECOND_PAGE = "2";
+  private static final int MAX_EMPLOYMENTS_FETCHED = 500;
 
   private final HttpClient httpClientMock = mock(HttpClient.class);
   private final HttpClient queryHttpClientMock = mock(HttpClient.class);
@@ -347,14 +346,10 @@ public class UpdatePersonEmploymentHandlerTest {
   }
 
   @Test
-  void shouldReturnNoContentWhenThirdPartyUpdatesOwnEmploymentOnLaterPageInCristin()
+  void shouldFetchEmploymentsFromCristinOnceWithoutPagingWhenThirdPartyUpdates()
       throws IOException, InterruptedException {
-    when(queryHttpClientMock.<String>send(argThat(isRequestForPage(FIRST_PAGE)), any()))
-        .thenReturn(new HttpResponseFaker(fullPageOfEmploymentsAtOtherInstitution(), 200));
-    when(queryHttpClientMock.<String>send(argThat(isRequestForPage(SECOND_PAGE)), any()))
-        .thenReturn(
-            new HttpResponseFaker(
-                IoUtils.stringFromResources(Path.of(CRISTIN_QUERY_RESPONSE_JSON)), 200));
+    when(queryHttpClientMock.<String>send(any(), any()))
+        .thenReturn(new HttpResponseFaker(maxNumberOfEmploymentsAtOtherInstitution(), 200));
     var input = OBJECT_MAPPER.createObjectNode();
     input.put(END_DATE, END_DATE_VALUE);
 
@@ -362,20 +357,22 @@ public class UpdatePersonEmploymentHandlerTest {
         sendQueryAsThirdParty(
             input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
 
-    assertEquals(HttpURLConnection.HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
-    verify(httpClientMock).send(any(), any());
+    assertEquals(HttpURLConnection.HTTP_NOT_FOUND, gatewayResponse.getStatusCode());
+    verify(queryHttpClientMock, times(1)).send(any(), any());
+    verify(queryHttpClientMock).send(argThat(isSinglePageRequestOfMaxSize()), any());
+    verify(httpClientMock, never()).send(any(), any());
   }
 
-  private static ArgumentMatcher<HttpRequest> isRequestForPage(String page) {
+  private static ArgumentMatcher<HttpRequest> isSinglePageRequestOfMaxSize() {
     return request ->
         nonNull(request)
-            && request.uri().getQuery().contains(PAGE_PARAM + "=" + page)
-            && request.uri().getQuery().contains(PER_PAGE_PARAM + "=" + CRISTIN_MAX_PAGE_SIZE);
+            && request.uri().getQuery().contains(PER_PAGE_PARAM + "=" + MAX_EMPLOYMENTS_FETCHED)
+            && !request.uri().getQuery().contains(PAGE_PARAM + "=");
   }
 
-  private static String fullPageOfEmploymentsAtOtherInstitution() {
+  private static String maxNumberOfEmploymentsAtOtherInstitution() {
     var employments = OBJECT_MAPPER.createArrayNode();
-    for (int i = 0; i < CRISTIN_MAX_PAGE_SIZE; i++) {
+    for (int i = 0; i < MAX_EMPLOYMENTS_FETCHED; i++) {
       var employment = employments.addObject();
       employment.put("id", String.valueOf(100_000 + i));
       employment.putObject("affiliation").putObject("unit").put("cristin_unit_id", "20202.0.0.0");
