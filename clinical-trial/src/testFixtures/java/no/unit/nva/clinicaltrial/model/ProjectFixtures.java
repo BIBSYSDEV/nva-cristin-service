@@ -32,6 +32,13 @@ public final class ProjectFixtures {
         .build();
   }
 
+  public static NvaProject clinicalProjectWithoutApprovalManagedBy(
+      PersonIdentifier personIdentifier) {
+    return projectWithManager(personIdentifier)
+        .withHealthProjectData(new HealthProjectData(HealthProjectType.DRUGSTUDY, null, null))
+        .build();
+  }
+
   private static NvaProject.Builder projectWithManager(PersonIdentifier personIdentifier) {
     return new NvaProject.Builder()
         .withContributors(

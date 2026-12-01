@@ -1,7 +1,6 @@
 package no.unit.nva.cristin.projects.fetch;
 
 import static no.unit.nva.cristin.common.Utils.getValidIdentifier;
-import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.projects.update.UpdateProjectResourceAccessCheck.USER_IDENTIFIER;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 
@@ -100,9 +99,7 @@ public class FetchCristinProjectHandler extends CristinHandler<Void, NvaProject>
   }
 
   private static List<LinkedApproval> linkedApprovalsOf(Set<ApprovalIdentifier> approvals) {
-    return approvals.stream()
-        .map(approval -> new LinkedApproval(approval.toId(DOMAIN_NAME)))
-        .toList();
+    return approvals.stream().map(LinkedApproval::from).toList();
   }
 
   private boolean doesNotHaveResourceAccess(RequestInfo requestInfo, NvaProject requestedProject)

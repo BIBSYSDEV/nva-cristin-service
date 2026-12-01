@@ -1,13 +1,17 @@
 package no.unit.nva.clinicaltrial.service;
 
+import java.util.List;
+import java.util.Set;
 import no.unit.nva.client.FetchApiClient;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
 import no.unit.nva.cristin.persistence.model.ClinicalTrialWithSubmissions;
+import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
+import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.ConflictException;
@@ -39,7 +43,7 @@ public class ClinicalTrialService {
       throws ApiGatewayException, ConditionFailedException, ItemNotFoundException {
     var project = projectsApi.executeFetch(clinicalTrial.projectIdentifier());
     var writer = ProjectAccess.granted(project, user);
-    verifyEligible(project);
+    verifyEligible(project, clinicalTrial.projectIdentifier());
     repository.save(writer, clinicalTrial);
   }
 
@@ -51,9 +55,21 @@ public class ClinicalTrialService {
         .orElseThrow(() -> new NotFoundException(CLINICAL_TRIAL_DOES_NOT_EXIST));
   }
 
-  private static void verifyEligible(NvaProject project) throws ConflictException {
+  private void verifyEligible(NvaProject project, String projectIdentifier)
+      throws ConflictException {
+    project.setLinkedApprovals(linkedApprovalsOf(projectIdentifier));
     if (!project.isClinicalTrialEligible()) {
       throw new ConflictException(PROJECT_NOT_ELIGIBLE);
     }
+  }
+
+  private List<LinkedApproval> linkedApprovalsOf(String projectIdentifier) {
+    return repository
+        .findProjectApprovals(projectIdentifier)
+        .map(ProjectApprovals::approvals)
+        .orElseGet(Set::of)
+        .stream()
+        .map(LinkedApproval::from)
+        .toList();
   }
 }

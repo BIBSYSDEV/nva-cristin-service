@@ -1,8 +1,10 @@
 package no.unit.nva.clinicaltrial.service;
 
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.clinicalProjectWithoutApprovalManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.eligibleProjectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrial;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
@@ -15,10 +17,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import no.unit.nva.client.FetchApiClient;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
 import no.unit.nva.cristin.persistence.model.Grant;
+import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
@@ -141,6 +145,24 @@ class ClinicalTrialServiceTest {
         new ClinicalTrialService(_ -> projectManagedBy(user.personIdentifier()), repository);
 
     assertThrows(ConflictException.class, () -> service.save(clinicalTrial(null), user));
+  }
+
+  @Test
+  void shouldSaveClinicalTrialWhenProjectIsEligibleThroughLinkedApproval() throws Exception {
+    var user = randomUser();
+    var clinicalTrial = clinicalTrial(null);
+    repository.save(
+        user,
+        new ProjectApprovals(
+            clinicalTrial.projectIdentifier(), Set.of(randomApprovalIdentifier()), null));
+    var service =
+        new ClinicalTrialService(
+            _ -> clinicalProjectWithoutApprovalManagedBy(user.personIdentifier()), repository);
+
+    service.save(clinicalTrial, user);
+
+    assertThat(
+        repository.findClinicalTrial(clinicalTrial.projectIdentifier()).isPresent(), is(true));
   }
 
   @Test
