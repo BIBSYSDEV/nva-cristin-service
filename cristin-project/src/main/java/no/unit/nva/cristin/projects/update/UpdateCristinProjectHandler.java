@@ -3,6 +3,7 @@ package no.unit.nva.cristin.projects.update;
 import static no.unit.nva.cristin.common.Utils.getValidIdentifier;
 import static no.unit.nva.cristin.common.Utils.readJsonFromInput;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
+import static no.unit.nva.cristin.model.JsonPropertyNames.LINKED_APPROVALS;
 import static no.unit.nva.cristin.projects.update.UpdateProjectResourceAccessCheck.USER_IDENTIFIER;
 import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
@@ -80,6 +81,9 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
     var cristinJson = new CristinProjectPatchJsonCreator(objectNode).create().getOutput();
 
     if (noSupportedValuesPresent(cristinJson)) {
+      if (objectNode.has(LINKED_APPROVALS)) {
+        return null;
+      }
       throw new BadRequestException(ERROR_MESSAGE_NO_SUPPORTED_FIELDS_IN_PAYLOAD);
     }
 
