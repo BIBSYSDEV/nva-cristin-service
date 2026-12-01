@@ -9,7 +9,6 @@ import static no.unit.nva.cristin.model.Constants.PERSON_ID;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ORGANIZATION;
 import static no.unit.nva.cristin.model.JsonPropertyNames.START_DATE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.TYPE;
-import static no.unit.nva.cristin.person.model.nva.JsonPropertyNames.FULL_TIME_PERCENTAGE;
 import static no.unit.nva.testutils.RandomDataGenerator.randomInteger;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static nva.commons.apigateway.AccessRight.MANAGE_OWN_AFFILIATION;
@@ -59,7 +58,8 @@ public class UpdatePersonEmploymentHandlerTest {
       IoUtils.stringFromResources(Path.of("nvaApiCreateEmploymentRequest.json"));
   private static final String INVALID_URI = "https://example.org/hello";
   private static final String INVALID_VALUE = "hello";
-  private static final String END_DATE = "endDate";
+  private static final String FIELD_END_DATE = "endDate";
+  private static final String FIELD_FULL_TIME_PERCENTAGE = "fullTimeEquivalentPercentage";
   private static final URI TOP_ORG_ID =
       UriWrapper.fromUri(randomUri()).addChild("185.90.0.0").getUri();
 
@@ -165,7 +165,7 @@ public class UpdatePersonEmploymentHandlerTest {
   @Test
   void shouldReturnNoContentWhenEndDateIsNull() throws IOException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.putNull(END_DATE);
+    input.putNull(FIELD_END_DATE);
     var gatewayResponse = sendQuery(input.toString());
 
     assertEquals(HttpURLConnection.HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
@@ -174,13 +174,13 @@ public class UpdatePersonEmploymentHandlerTest {
   @Test
   void shouldThrowBadRequestWhenInvalidFullTimePercentage() throws IOException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.put(FULL_TIME_PERCENTAGE, INVALID_VALUE);
+    input.put(FIELD_FULL_TIME_PERCENTAGE, INVALID_VALUE);
     var gatewayResponse = sendQuery(input.toString());
 
     assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     assertThat(
         gatewayResponse.getBody(),
-        containsString(invalidFieldParameterMessage(FULL_TIME_PERCENTAGE)));
+        containsString(invalidFieldParameterMessage(FIELD_FULL_TIME_PERCENTAGE)));
   }
 
   @Test
@@ -197,7 +197,7 @@ public class UpdatePersonEmploymentHandlerTest {
   @Test
   void shouldAllowNullFullTimePercentageWhenClientIsUserAdministrator() throws IOException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.putNull(FULL_TIME_PERCENTAGE);
+    input.putNull(FIELD_FULL_TIME_PERCENTAGE);
     var gatewayResponse = sendQuery(input.toString());
 
     assertEquals(HttpURLConnection.HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
@@ -207,7 +207,7 @@ public class UpdatePersonEmploymentHandlerTest {
   void shouldReturnNoContentWhenThirdPartyUpdatesEmploymentAtOwnInstitution()
       throws IOException, InterruptedException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.put(END_DATE, END_DATE_VALUE);
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
     input.put(ORGANIZATION, ORGANIZATION_AT_INSTITUTION_OF_TOP_ORG_ID.toString());
 
     var gatewayResponse =
@@ -221,7 +221,7 @@ public class UpdatePersonEmploymentHandlerTest {
   @Test
   void shouldReturnNoContentWhenThirdPartyRemovesEndDate() throws IOException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.putNull(END_DATE);
+    input.putNull(FIELD_END_DATE);
 
     var gatewayResponse =
         sendQueryAsThirdParty(
@@ -230,23 +230,8 @@ public class UpdatePersonEmploymentHandlerTest {
     assertEquals(HttpURLConnection.HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
   }
 
-  @Test
-  void shouldReturnBadRequestWhenThirdPartySendsNullForOtherFieldThanEndDate()
-      throws IOException, InterruptedException {
-    var input = OBJECT_MAPPER.createObjectNode();
-    input.putNull(FULL_TIME_PERCENTAGE);
-
-    var gatewayResponse =
-        sendQueryAsThirdParty(
-            input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
-
-    assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
-    assertThat(gatewayResponse.getBody(), containsString(THIRD_PARTY_CAN_NOT_REMOVE_DATA));
-    verify(httpClientMock, never()).send(any(), any());
-  }
-
   @ParameterizedTest
-  @ValueSource(strings = {"startDate", "type", "organization"})
+  @ValueSource(strings = {"startDate", "type", "organization", "fullTimeEquivalentPercentage"})
   void shouldReturnThirdPartyErrorWhenThirdPartySendsNullForFieldWithOwnValidation(String field)
       throws IOException, InterruptedException {
     var input = OBJECT_MAPPER.createObjectNode();
@@ -267,7 +252,7 @@ public class UpdatePersonEmploymentHandlerTest {
     when(queryHttpClientMock.<String>send(any(), any()))
         .thenReturn(new HttpResponseFaker(EMPTY_JSON, HttpURLConnection.HTTP_BAD_REQUEST));
     var input = OBJECT_MAPPER.createObjectNode();
-    input.put(END_DATE, END_DATE_VALUE);
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
 
     var gatewayResponse =
         sendQueryAsThirdParty(
@@ -281,7 +266,7 @@ public class UpdatePersonEmploymentHandlerTest {
   void shouldReturnForbiddenWhenThirdPartyUpdatesEmploymentAtOtherInstitution()
       throws IOException, InterruptedException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.put(END_DATE, END_DATE_VALUE);
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
 
     var gatewayResponse =
         sendQueryAsThirdParty(
@@ -309,7 +294,7 @@ public class UpdatePersonEmploymentHandlerTest {
   void shouldReturnNotFoundWhenThirdPartyUpdatesEmploymentThatDoesNotExist()
       throws IOException, InterruptedException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.put(END_DATE, END_DATE_VALUE);
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
 
     var gatewayResponse =
         sendQueryAsThirdParty(input.toString(), EMPLOYMENT_NOT_IN_CRISTIN_RESPONSE, TOP_ORG_ID);
@@ -336,7 +321,7 @@ public class UpdatePersonEmploymentHandlerTest {
   void shouldReturnBadRequestWhenThirdPartyHasNoTopLevelOrganization()
       throws IOException, InterruptedException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.put(END_DATE, END_DATE_VALUE);
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
 
     var gatewayResponse =
         sendQueryAsThirdParty(input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, null);
@@ -351,7 +336,7 @@ public class UpdatePersonEmploymentHandlerTest {
     when(queryHttpClientMock.<String>send(any(), any()))
         .thenReturn(new HttpResponseFaker(maxNumberOfEmploymentsAtOtherInstitution(), 200));
     var input = OBJECT_MAPPER.createObjectNode();
-    input.put(END_DATE, END_DATE_VALUE);
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
 
     var gatewayResponse =
         sendQueryAsThirdParty(
