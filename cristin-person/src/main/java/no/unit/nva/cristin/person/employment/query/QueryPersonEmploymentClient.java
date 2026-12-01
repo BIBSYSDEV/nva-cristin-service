@@ -34,6 +34,7 @@ public class QueryPersonEmploymentClient extends ApiClient {
   public static final String BAD_REQUEST_FROM_UPSTREAM =
       "Upstream returned Bad Request. This might occur if "
           + "person identifier is not found in upstream";
+
   /**
    * Maximum number of employments fetched for a person. Fetched in one request without paging, as
    * no person is expected to have more employments than this.

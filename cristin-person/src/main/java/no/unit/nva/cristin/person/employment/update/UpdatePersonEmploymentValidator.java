@@ -34,8 +34,8 @@ public class UpdatePersonEmploymentValidator {
   }
 
   /**
-   * Validate that no field is null, except endDate which can be null to remove the end date.
-   * Used for third parties, which are not allowed to remove data.
+   * Validate that no field is null, except endDate which can be null to remove the end date. Used
+   * for third parties, which are not allowed to remove data.
    */
   public static void validateNullFieldsForThirdParty(ObjectNode input) throws BadRequestException {
     var hasNullOtherThanEndDate =

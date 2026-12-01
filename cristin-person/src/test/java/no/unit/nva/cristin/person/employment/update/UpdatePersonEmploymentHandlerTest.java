@@ -1,5 +1,6 @@
 package no.unit.nva.cristin.person.employment.update;
 
+import static java.util.Objects.nonNull;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_NO_SUPPORTED_FIELDS_IN_PAYLOAD;
 import static no.unit.nva.cristin.common.ErrorMessages.invalidFieldParameterMessage;
 import static no.unit.nva.cristin.common.client.PatchApiClient.EMPTY_JSON;
@@ -16,7 +17,6 @@ import static nva.commons.apigateway.MediaTypes.APPLICATION_PROBLEM_JSON;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static java.util.Objects.nonNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -35,6 +35,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import no.unit.nva.cristin.person.employment.query.QueryPersonEmploymentClient;
 import no.unit.nva.cristin.testing.HttpResponseFaker;
@@ -349,10 +350,14 @@ public class UpdatePersonEmploymentHandlerTest {
   }
 
   private static ArgumentMatcher<HttpRequest> isSinglePageRequestOfMaxSize() {
-    return request ->
-        nonNull(request)
-            && request.uri().getQuery().contains(PER_PAGE_PARAM + "=" + MAX_EMPLOYMENTS_FETCHED)
-            && !request.uri().getQuery().contains(PAGE_PARAM + "=");
+    return request -> {
+      if (!nonNull(request)) {
+        return false;
+      }
+      var queryParams = List.of(request.uri().getQuery().split("&"));
+      return queryParams.contains(PER_PAGE_PARAM + "=" + MAX_EMPLOYMENTS_FETCHED)
+          && queryParams.stream().noneMatch(param -> param.startsWith(PAGE_PARAM + "="));
+    };
   }
 
   private static String maxNumberOfEmploymentsAtOtherInstitution() {

@@ -8,7 +8,10 @@ import static nva.commons.apigateway.AccessRight.MANAGE_OWN_AFFILIATION;
 import static nva.commons.apigateway.MediaTypes.APPLICATION_PROBLEM_JSON;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.equalTo;
+import static org.hamcrest.CoreMatchers.everyItem;
+import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.not;
+import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -127,9 +130,9 @@ public class QueryPersonEmploymentHandlerTest {
 
     var requestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
     verify(clientMock, times(1)).send(requestCaptor.capture(), any());
-    var query = requestCaptor.getValue().uri().getQuery();
-    assertThat(query, containsString(PER_PAGE_PARAM + "=" + MAX_EMPLOYMENTS_FETCHED));
-    assertThat(query, not(containsString(PAGE_PARAM + "=")));
+    var queryParams = List.of(requestCaptor.getValue().uri().getQuery().split("&"));
+    assertThat(queryParams, hasItem(PER_PAGE_PARAM + "=" + MAX_EMPLOYMENTS_FETCHED));
+    assertThat(queryParams, everyItem(not(startsWith(PAGE_PARAM + "="))));
   }
 
   @Test
