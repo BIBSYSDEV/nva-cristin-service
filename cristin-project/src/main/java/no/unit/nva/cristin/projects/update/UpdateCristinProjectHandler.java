@@ -108,28 +108,37 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
       throw new BadRequestException(ERROR_MESSAGE_NO_SUPPORTED_FIELDS_IN_PAYLOAD);
     }
 
+    if (!objectNode.has(LINKED_APPROVALS)) {
+      patchCristin(hasCristinFields, requestInfo, cristinJson);
+      return null;
+    }
+
+    var caller = userFrom(requestInfo);
+    var approvals = approvalIdentifiersOf(objectNode.get(LINKED_APPROVALS));
+    patchCristin(hasCristinFields, requestInfo, cristinJson);
+    persistLinkedApprovals(getValidIdentifier(requestInfo), approvals, caller);
+
+    return null;
+  }
+
+  private void patchCristin(
+      boolean hasCristinFields, RequestInfo requestInfo, ObjectNode cristinJson)
+      throws ApiGatewayException {
     if (hasCristinFields) {
       logger.info(BOTH_ACCESS_RIGHT_AND_PROJECT_OWNERSHIP_ALLOWING_UPDATE);
       cristinApiClient.updateProjectInCristin(getValidIdentifier(requestInfo), cristinJson);
     }
-
-    persistLinkedApprovals(objectNode, requestInfo);
-    return null;
   }
 
-  private void persistLinkedApprovals(ObjectNode input, RequestInfo requestInfo)
+  private void persistLinkedApprovals(
+      String projectIdentifier, Set<ApprovalIdentifier> approvals, User caller)
       throws ApiGatewayException {
-    if (!input.has(LINKED_APPROVALS)) {
-      return;
-    }
-    var projectIdentifier = getValidIdentifier(requestInfo);
-    var approvals = approvalIdentifiersOf(input.get(LINKED_APPROVALS));
     var persistedApprovals = findApproval(projectIdentifier);
     if (persistedApprovals.approvals().equals(approvals)) {
       return;
     }
     saveApprovals(
-        new ProjectApprovals(projectIdentifier, approvals, persistedApprovals.version()), userFrom(requestInfo));
+        new ProjectApprovals(projectIdentifier, approvals, persistedApprovals.version()), caller);
   }
 
   private ProjectApprovals findApproval(String projectIdentifier) {
@@ -138,8 +147,7 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
         .orElseGet(() -> new ProjectApprovals(projectIdentifier, Set.of(), null));
   }
 
-  private void saveApprovals(ProjectApprovals approvals, User user)
-      throws ApiGatewayException {
+  private void saveApprovals(ProjectApprovals approvals, User user) throws ApiGatewayException {
     try {
       repository.save(user, approvals);
     } catch (ConditionFailedException | ItemNotFoundException changed) {

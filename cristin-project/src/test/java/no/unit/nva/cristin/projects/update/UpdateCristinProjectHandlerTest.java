@@ -300,6 +300,19 @@ class UpdateCristinProjectHandlerTest {
   }
 
   @Test
+  void shouldNotPatchCristinWhenCallerOfApprovalsPatchCannotBeIdentified() throws Exception {
+    handler = spy(handler);
+    doReturn(true).when(handler).hasResourceAccess(any());
+    var input = linkedApprovals(approval(randomApprovalIdentifier().toId(DOMAIN_NAME).toString()));
+    input.put(TITLE, randomString());
+
+    var gatewayResponse = sendQuery(input.toString());
+
+    assertEquals(HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
+    verify(updateApiClient, never()).patch(any(), any());
+  }
+
+  @Test
   void shouldReturnConflictWhenApprovalsWereChangedByAnotherRequest() throws Exception {
     handler = spy(handler);
     doReturn(true).when(handler).hasResourceAccess(any());
