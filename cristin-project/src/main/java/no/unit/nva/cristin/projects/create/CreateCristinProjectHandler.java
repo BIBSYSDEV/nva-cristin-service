@@ -115,7 +115,8 @@ public class CreateCristinProjectHandler extends ApiGatewayHandler<NvaProject, N
     return created;
   }
 
-  private void saveApprovals(User actor, String projectIdentifier, Set<ApprovalIdentifier> approvals)
+  private void saveApprovals(
+      User actor, String projectIdentifier, Set<ApprovalIdentifier> approvals)
       throws ApiGatewayException {
     try {
       repository.save(actor, new ProjectApprovals(projectIdentifier, approvals, null));

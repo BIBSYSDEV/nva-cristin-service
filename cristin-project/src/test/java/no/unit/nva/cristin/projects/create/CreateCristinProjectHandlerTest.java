@@ -716,6 +716,7 @@ class CreateCristinProjectHandlerTest {
     var customer = CALLER_CUSTOMER.toId(DOMAIN_NAME);
     return new HandlerRequestBuilder<NvaProject>(OBJECT_MAPPER)
         .withBody(nvaProject)
+        .withUserName(CALLER_USERNAME)
         .withCurrentCustomer(customer)
         .withPersonCristinId(CRISTIN_PERSON_ID)
         .withTopLevelCristinOrgId(CRISTIN_ORG_ID)
@@ -729,6 +730,7 @@ class CreateCristinProjectHandlerTest {
     var customer = CALLER_CUSTOMER.toId(DOMAIN_NAME);
     return new HandlerRequestBuilder<NvaProject>(OBJECT_MAPPER)
         .withBody(nvaProject)
+        .withUserName(CALLER_USERNAME)
         .withCurrentCustomer(customer)
         .withPersonCristinId(CRISTIN_PERSON_ID)
         .withAccessRights(customer, MANAGE_OWN_RESOURCES)
@@ -845,6 +847,8 @@ class CreateCristinProjectHandlerTest {
     var customerId = CALLER_CUSTOMER.toId(DOMAIN_NAME);
     return new HandlerRequestBuilder<String>(OBJECT_MAPPER)
         .withBody(expected)
+        .withUserName(CALLER_USERNAME)
+        .withPersonCristinId(personId(CALLER_PERSON_IDENTIFIER))
         .withCurrentCustomer(customerId)
         .withAccessRights(customerId, MANAGE_OWN_RESOURCES)
         .build();
