@@ -1,19 +1,27 @@
 package no.unit.nva.cristin.person.employment.update;
 
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_NO_SUPPORTED_FIELDS_IN_PAYLOAD;
+import static java.util.Objects.isNull;
+import static java.util.Objects.nonNull;
 import static no.unit.nva.cristin.common.Utils.extractCristinInstitutionIdentifier;
+import static no.unit.nva.cristin.common.Utils.extractInstitution;
 import static no.unit.nva.cristin.common.Utils.getValidEmploymentId;
 import static no.unit.nva.cristin.common.Utils.getValidPersonId;
 import static no.unit.nva.cristin.common.Utils.readJsonFromInput;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
+import static no.unit.nva.cristin.model.JsonPropertyNames.ORGANIZATION;
 import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
 
 import com.amazonaws.services.lambda.runtime.Context;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.util.List;
 import no.unit.nva.cristin.common.client.CristinAuthenticator;
+import no.unit.nva.cristin.person.employment.query.QueryPersonEmploymentClient;
+import no.unit.nva.cristin.person.model.nva.Employment;
 import no.unit.nva.utils.AccessUtils;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.MediaType;
@@ -21,25 +29,35 @@ import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
+import nva.commons.apigateway.exceptions.NotFoundException;
 import nva.commons.core.Environment;
+import nva.commons.core.paths.UriWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class UpdatePersonEmploymentHandler extends ApiGatewayHandler<String, Void> {
 
+  public static final String EMPLOYMENT_NOT_FOUND = "Employment not found";
   private static final Logger logger = LoggerFactory.getLogger(UpdatePersonEmploymentHandler.class);
 
   private final transient UpdatePersonEmploymentClient apiClient;
+  private final transient QueryPersonEmploymentClient queryClient;
 
   @SuppressWarnings("unused")
   public UpdatePersonEmploymentHandler() {
-    this(new UpdatePersonEmploymentClient(CristinAuthenticator.getHttpClient()), new Environment());
+    this(
+        new UpdatePersonEmploymentClient(CristinAuthenticator.getHttpClient()),
+        new QueryPersonEmploymentClient(CristinAuthenticator.getHttpClient()),
+        new Environment());
   }
 
   public UpdatePersonEmploymentHandler(
-      UpdatePersonEmploymentClient apiClient, Environment environment) {
+      UpdatePersonEmploymentClient apiClient,
+      QueryPersonEmploymentClient queryClient,
+      Environment environment) {
     super(String.class, environment);
     this.apiClient = apiClient;
+    this.queryClient = queryClient;
   }
 
   @Override
@@ -55,6 +73,10 @@ public class UpdatePersonEmploymentHandler extends ApiGatewayHandler<String, Voi
 
     var personId = getValidPersonId(requestInfo);
     var employmentId = getValidEmploymentId(requestInfo);
+
+    if (AccessUtils.isRestrictedToOwnInstitution(requestInfo)) {
+      validateThirdPartyUpdate(objectNode, personId, employmentId, requestInfo);
+    }
 
     logger.info(
         LOG_IDENTIFIERS, extractCristinIdentifier(requestInfo), extractOrgIdentifier(requestInfo));
@@ -80,7 +102,44 @@ public class UpdatePersonEmploymentHandler extends ApiGatewayHandler<String, Voi
   }
 
   private void validateHasAccessRights(RequestInfo requestInfo) throws ForbiddenException {
-    if (!AccessUtils.requesterIsUserAdministrator(requestInfo)) {
+    if (!AccessUtils.requesterIsUserAdministrator(requestInfo)
+        && !requestInfo.clientIsThirdParty()) {
+      throw new ForbiddenException();
+    }
+  }
+
+  /**
+   * Third parties can not remove data, can only update employments at their own institution, and
+   * can not move an employment to another institution.
+   */
+  private void validateThirdPartyUpdate(
+      ObjectNode input, String personId, String employmentId, RequestInfo requestInfo)
+      throws ApiGatewayException {
+    UpdatePersonEmploymentValidator.validateNoNullsExceptEndDate(input);
+    var ownInstitution = extractCristinInstitutionIdentifier(requestInfo);
+    if (input.has(ORGANIZATION)) {
+      validateIsAtInstitution(URI.create(input.get(ORGANIZATION).asText()), ownInstitution);
+    }
+    var employment = findEmployment(personId, employmentId);
+    validateIsAtInstitution(employment.getOrganization(), ownInstitution);
+  }
+
+  private Employment findEmployment(String personId, String employmentId)
+      throws ApiGatewayException {
+    return queryClient.generateQueryResponse(personId).getHits().stream()
+        .filter(employment -> hasIdentifier(employment, employmentId))
+        .findFirst()
+        .orElseThrow(() -> new NotFoundException(EMPLOYMENT_NOT_FOUND));
+  }
+
+  private static boolean hasIdentifier(Employment employment, String employmentId) {
+    return nonNull(employment.getId())
+        && employmentId.equals(UriWrapper.fromUri(employment.getId()).getLastPathElement());
+  }
+
+  private static void validateIsAtInstitution(URI organization, String institution)
+      throws ForbiddenException {
+    if (isNull(organization) || !institution.equals(extractInstitution(organization))) {
       throw new ForbiddenException();
     }
   }

@@ -20,6 +20,9 @@ import nva.commons.apigateway.exceptions.BadRequestException;
 
 public class UpdatePersonEmploymentValidator {
 
+  public static final String THIRD_PARTY_CAN_NOT_REMOVE_DATA =
+      "Third parties can not remove data. Only endDate can be null";
+
   /** Validate according to rules of upstream json schema. */
   public static void validate(ObjectNode input) throws BadRequestException {
     validateNotNull(input);
@@ -28,6 +31,19 @@ public class UpdatePersonEmploymentValidator {
     validateStartDate(input);
     validateDate(input, END_DATE);
     validateFullTimePercentage(input);
+  }
+
+  /**
+   * Validate that no field is null, except endDate which can be null to remove the end date.
+   * Used for third parties, which are not allowed to remove data.
+   */
+  public static void validateNoNullsExceptEndDate(ObjectNode input) throws BadRequestException {
+    var hasNullOtherThanEndDate =
+        input.properties().stream()
+            .anyMatch(field -> field.getValue().isNull() && !END_DATE.equals(field.getKey()));
+    if (hasNullOtherThanEndDate) {
+      throw new BadRequestException(THIRD_PARTY_CAN_NOT_REMOVE_DATA);
+    }
   }
 
   private static void validateNotNull(ObjectNode input) throws BadRequestException {

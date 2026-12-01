@@ -3,16 +3,19 @@ package no.unit.nva.cristin.person.employment.query;
 import static java.util.Arrays.asList;
 import static no.unit.nva.cristin.model.Constants.BASE_PATH;
 import static no.unit.nva.cristin.model.Constants.CRISTIN_API_URL;
+import static no.unit.nva.cristin.model.Constants.CRISTIN_PER_PAGE_PARAM;
 import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.model.Constants.HTTPS;
 import static no.unit.nva.cristin.model.Constants.PERSON_PATH;
 import static no.unit.nva.cristin.model.Constants.PERSON_PATH_NVA;
+import static no.unit.nva.cristin.model.JsonPropertyNames.PAGE;
 import static no.unit.nva.cristin.person.employment.Constants.EMPLOYMENT_PATH;
 import static no.unit.nva.cristin.person.employment.Constants.EMPLOYMENT_PATH_CRISTIN;
 
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -33,6 +36,7 @@ public class QueryPersonEmploymentClient extends ApiClient {
   public static final String BAD_REQUEST_FROM_UPSTREAM =
       "Upstream returned Bad Request. This might occur if "
           + "person identifier is not found in upstream";
+  public static final int MAX_PAGE_SIZE = 1000;
 
   public QueryPersonEmploymentClient(HttpClient client) {
     super(client);
@@ -57,14 +61,9 @@ public class QueryPersonEmploymentClient extends ApiClient {
   private SearchResponse<Employment> generateQueryResponse(
       String identifier, Predicate<Employment> filter) throws ApiGatewayException {
     var startRequestTime = System.currentTimeMillis();
-    var cristinUri = generateCristinUri(identifier);
-    var response = fetchQueryResults(cristinUri);
     var idUri = generateIdUri(identifier);
-    checkResponseForBadRequestIndicatingNotFoundIdentifier(response.statusCode());
-    checkHttpStatusCode(idUri, response.statusCode(), response.body());
+    var cristinEmployments = fetchAllPages(identifier, idUri);
     var requestTime = calculateProcessingTime(startRequestTime, System.currentTimeMillis());
-    var cristinEmployments =
-        asList(getDeserializedResponse(response, CristinPersonEmployment[].class));
     var employments =
         mapEmploymentsToNvaFormat(identifier, cristinEmployments).stream().filter(filter).toList();
 
@@ -73,6 +72,30 @@ public class QueryPersonEmploymentClient extends ApiClient {
         .withProcessingTime(requestTime)
         .withSize(employments.size())
         .withHits(employments);
+  }
+
+  /**
+   * Cristin pages the employments of a person, so all pages are fetched. Stops at the first page
+   * that is not full.
+   */
+  private List<CristinPersonEmployment> fetchAllPages(String identifier, URI idUri)
+      throws ApiGatewayException {
+    var cristinEmployments = new ArrayList<CristinPersonEmployment>();
+    var page = 1;
+    List<CristinPersonEmployment> currentPage;
+    do {
+      currentPage = fetchPage(identifier, idUri, page++);
+      cristinEmployments.addAll(currentPage);
+    } while (currentPage.size() >= MAX_PAGE_SIZE);
+    return cristinEmployments;
+  }
+
+  private List<CristinPersonEmployment> fetchPage(String identifier, URI idUri, int page)
+      throws ApiGatewayException {
+    var response = fetchQueryResults(generateCristinUri(identifier, page));
+    checkResponseForBadRequestIndicatingNotFoundIdentifier(response.statusCode());
+    checkHttpStatusCode(idUri, response.statusCode(), response.body());
+    return asList(getDeserializedResponse(response, CristinPersonEmployment[].class));
   }
 
   private static List<Employment> mapEmploymentsToNvaFormat(
@@ -96,11 +119,13 @@ public class QueryPersonEmploymentClient extends ApiClient {
     }
   }
 
-  private URI generateCristinUri(String personId) {
+  private URI generateCristinUri(String personId, int page) {
     return UriWrapper.fromUri(CRISTIN_API_URL)
         .addChild(PERSON_PATH)
         .addChild(personId)
         .addChild(EMPLOYMENT_PATH_CRISTIN)
+        .addQueryParameter(PAGE, String.valueOf(page))
+        .addQueryParameter(CRISTIN_PER_PAGE_PARAM, String.valueOf(MAX_PAGE_SIZE))
         .getUri();
   }
 
