@@ -1,5 +1,6 @@
 package no.unit.nva.cristin.persistence;
 
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -9,7 +10,7 @@ import static org.hamcrest.Matchers.is;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
+import no.unit.nva.cristin.model.ApprovalIdentifier;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class ProjectApprovalsPersistenceTest {
 
   @Test
   void shouldFindPersistedProjectApprovals() throws Exception {
-    var projectApprovals = projectApprovals(UUID.randomUUID());
+    var projectApprovals = projectApprovals(randomApprovalIdentifier());
 
     repository.save(randomUser(), projectApprovals);
 
@@ -42,7 +43,7 @@ class ProjectApprovalsPersistenceTest {
 
   @Test
   void shouldPersistProjectApprovalsWithExpectedAttributeNames() throws Exception {
-    var projectApprovals = projectApprovals(UUID.randomUUID());
+    var projectApprovals = projectApprovals(randomApprovalIdentifier());
 
     repository.save(randomUser(), projectApprovals);
 
@@ -61,7 +62,18 @@ class ProjectApprovalsPersistenceTest {
     assertThat(persisted.orElseThrow().approvals(), is(empty()));
   }
 
-  private ProjectApprovals projectApprovals(UUID approval) {
+  @Test
+  void shouldPersistApprovalAsBareUuidString() throws Exception {
+    var approval = randomApprovalIdentifier();
+    var projectApprovals = projectApprovals(approval);
+
+    repository.save(randomUser(), projectApprovals);
+
+    var stored = persistedItem(projectApprovals).get("approvals").l();
+    assertThat(stored.getFirst().s(), is(approval.value().toString()));
+  }
+
+  private ProjectApprovals projectApprovals(ApprovalIdentifier approval) {
     return new ProjectApprovals(randomProjectIdentifier(), List.of(approval), null);
   }
 
