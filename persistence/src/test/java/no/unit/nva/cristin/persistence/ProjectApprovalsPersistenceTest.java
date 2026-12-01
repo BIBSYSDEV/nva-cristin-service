@@ -7,7 +7,6 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import no.unit.nva.cristin.model.ApprovalIdentifier;
@@ -74,7 +73,7 @@ class ProjectApprovalsPersistenceTest {
   }
 
   private ProjectApprovals projectApprovals(ApprovalIdentifier approval) {
-    return new ProjectApprovals(randomProjectIdentifier(), List.of(approval), null);
+    return new ProjectApprovals(randomProjectIdentifier(), Set.of(approval), null);
   }
 
   private Map<String, AttributeValue> persistedItem(ProjectApprovals projectApprovals) {

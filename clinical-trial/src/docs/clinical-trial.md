@@ -124,12 +124,13 @@ Submissions are listed without their inclusions; a submission is read in full th
 
 ## Storage
 
-| Type          | PK                                | SK                     | Attributes                                                        |
-| ------------- | --------------------------------- | ---------------------- | ----------------------------------------------------------------- |
-| ClinicalTrial | `PROJECT#987654`                  | `CLINICAL_TRIAL`       | `type`, `reportable`, `version`, `modifiedDate`                   |
-| Submission    | `PROJECT#987654`                  | `SUBMISSION#2026-H1`   | `type`, `status`, `inclusions[]`, `version`, `modifiedDate`       |
-| Period        | `PERIOD`                          | `2026-H1`              | `type`, `version`, `modifiedDate`                                 |
-| Version       | `HISTORY#<entity PK>#<entity SK>` | `<version, 19 digits>` | `type`, `entityType`, `entity`, `actor`, `action`, `modifiedDate` |
+| Type             | PK                                | SK                     | Attributes                                                        |
+| ---------------- | --------------------------------- | ---------------------- | ----------------------------------------------------------------- |
+| ClinicalTrial    | `PROJECT#987654`                  | `CLINICAL_TRIAL`       | `type`, `reportable`, `version`, `modifiedDate`                   |
+| Submission       | `PROJECT#987654`                  | `SUBMISSION#2026-H1`   | `type`, `status`, `inclusions[]`, `version`, `modifiedDate`       |
+| ProjectApprovals | `PROJECT#987654`                  | `APPROVALS`            | `type`, `approvals[]`, `version`, `modifiedDate`                  |
+| Period           | `PERIOD`                          | `2026-H1`              | `type`, `version`, `modifiedDate`                                 |
+| Version          | `HISTORY#<entity PK>#<entity SK>` | `<version, 19 digits>` | `type`, `entityType`, `entity`, `actor`, `action`, `modifiedDate` |
 
 An entity row is written whole: the table owns `version` and `modifiedDate`, and an attribute the
 entity does not carry is removed. A period has no status yet, so a submission is accepted whether or

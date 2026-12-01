@@ -2,7 +2,7 @@ package no.unit.nva.clinicaltrial.rest;
 
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getPeriodIdentifier;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getProjectIdentifier;
-import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.userFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
 import static org.apache.hc.core5.http.HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS;
 import static org.apache.hc.core5.http.HttpHeaders.ETAG;
 

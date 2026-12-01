@@ -430,7 +430,10 @@ Resources:
     Properties:
       CodeUri: cristin-project
       Handler: no.unit.nva.cristin.projects.update.UpdateCristinProjectHandler::handleRequest
-      Role: !GetAtt ReadCristinAuthenticationRole.Arn
+      Role: !GetAtt WriteClinicalTrialTableRole.Arn
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ClinicalTrialTable
       Events:
         NvaCristinUpdateProjectEvent:
           Type: Api

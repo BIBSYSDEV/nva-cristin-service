@@ -1,11 +1,13 @@
 package no.unit.nva.cristin.projects;
 
 import static no.unit.nva.cristin.model.Constants.CRISTIN_IDENTIFIER_TYPE;
+import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.model.Constants.ORGANIZATION_PATH;
 import static no.unit.nva.cristin.model.Constants.PERSON_PATH_NVA;
 import static no.unit.nva.cristin.model.Constants.PROJECT_PATH_NVA;
 import static no.unit.nva.cristin.model.Constants.TYPE;
 import static no.unit.nva.cristin.model.Constants.VALUE;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
 import static no.unit.nva.cristin.projects.model.cristin.adapter.CristinFundingSourceToFunding.FUNDING_SOURCES;
 import static no.unit.nva.cristin.projects.model.nva.Funding.UNCONFIRMED_FUNDING;
 import static no.unit.nva.cristin.projects.model.nva.NvaProject.PROJECT_TYPE;
@@ -146,7 +148,7 @@ public class RandomProjectDataGenerator {
   }
 
   public static List<LinkedApproval> randomLinkedApprovals() {
-    return List.of(new LinkedApproval(randomUri()));
+    return List.of(new LinkedApproval(randomApprovalIdentifier().toId(DOMAIN_NAME)));
   }
 
   private static HealthProjectData randomHealthProjectData() {
