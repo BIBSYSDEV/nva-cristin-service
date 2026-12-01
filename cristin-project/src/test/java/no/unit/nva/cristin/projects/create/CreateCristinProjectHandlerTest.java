@@ -6,7 +6,11 @@ import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.util.Objects.isNull;
 import static no.unit.nva.common.IdCreatedLogger.CLIENT_CREATED_RESOURCE_TEMPLATE;
 import static no.unit.nva.cristin.common.ErrorMessages.LINKED_APPROVALS_NOT_VALID;
+import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.personId;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.SOME_UNIT_IDENTIFIER;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.randomApprovals;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.randomContributorWithUnitAffiliation;
@@ -31,6 +35,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -46,8 +51,13 @@ import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import no.unit.nva.common.IdCreatedLogger;
 import no.unit.nva.cristin.model.CristinDateInfo;
+import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
+import no.unit.nva.cristin.persistence.model.ProjectApprovals;
+import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.create.CreateCristinProjectValidator.ValidatedResult;
 import no.unit.nva.cristin.projects.model.cristin.CristinClinicalTrialPhaseBuilder;
 import no.unit.nva.cristin.projects.model.cristin.CristinHealthProjectTypeBuilder;
@@ -61,6 +71,8 @@ import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.Role;
 import no.unit.nva.cristin.testing.HttpResponseFaker;
+import no.unit.nva.identifiers.CustomerIdentifier;
+import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.model.DateInfo;
 import no.unit.nva.model.Organization;
 import no.unit.nva.testutils.HandlerRequestBuilder;
@@ -94,6 +106,13 @@ class CreateCristinProjectHandlerTest {
       URI.create("https://api.dev.nva.aws.unit.no/cristin/organization/20754.0.0.0");
 
   private final Environment environment = new Environment();
+  private static final String CREATED_PROJECT_IDENTIFIER = "111222";
+  private static final String CALLER_USERNAME = randomString();
+  private static final PersonIdentifier CALLER_PERSON_IDENTIFIER = randomPersonIdentifier();
+  private static final CustomerIdentifier CALLER_CUSTOMER =
+      new CustomerIdentifier(UUID.randomUUID());
+
+  private ClinicalTrialRepository repository;
   private Context context;
   private ByteArrayOutputStream output;
   private HttpClient mockHttpClient;
@@ -105,7 +124,8 @@ class CreateCristinProjectHandlerTest {
     output = new ByteArrayOutputStream();
     mockHttpClient = mock(HttpClient.class);
     CreateCristinProjectApiClient apiClient = new CreateCristinProjectApiClient(mockHttpClient);
-    handler = new CreateCristinProjectHandler(apiClient, environment);
+    repository = mock(ClinicalTrialRepository.class);
+    handler = new CreateCristinProjectHandler(apiClient, repository, environment);
   }
 
   @Test
@@ -421,7 +441,7 @@ class CreateCristinProjectHandlerTest {
   void shouldHaveApprovalsInProjectPayloadWhenSendingToUpstream() throws Exception {
     var apiClient = new CreateCristinProjectApiClient(mockHttpClient);
     apiClient = spy(apiClient);
-    handler = new CreateCristinProjectHandler(apiClient, environment);
+    handler = new CreateCristinProjectHandler(apiClient, repository, environment);
 
     var nvaProject = randomNvaProject();
     nvaProject.setId(null);
@@ -456,7 +476,7 @@ class CreateCristinProjectHandlerTest {
   void shouldRemoveNameFieldsNotSupportedByPostToUpstream() throws Exception {
     var apiClient = new CreateCristinProjectApiClient(mockHttpClient);
     apiClient = spy(apiClient);
-    handler = new CreateCristinProjectHandler(apiClient, environment);
+    handler = new CreateCristinProjectHandler(apiClient, repository, environment);
 
     var nvaProject = randomNvaProject();
     nvaProject.setId(null);
@@ -479,7 +499,7 @@ class CreateCristinProjectHandlerTest {
   void shouldAddCreatorDataToInput() throws Exception {
     var apiClient = new CreateCristinProjectApiClient(mockHttpClient);
     apiClient = spy(apiClient);
-    handler = new CreateCristinProjectHandler(apiClient, environment);
+    handler = new CreateCristinProjectHandler(apiClient, repository, environment);
 
     var nvaProject = randomNvaProject();
     nvaProject.setId(null);
@@ -500,7 +520,7 @@ class CreateCristinProjectHandlerTest {
   void shouldAddCreatorDataToOutputPayload() throws Exception {
     var apiClient = new CreateCristinProjectApiClient(mockHttpClient);
     apiClient = spy(apiClient);
-    handler = new CreateCristinProjectHandler(apiClient, environment);
+    handler = new CreateCristinProjectHandler(apiClient, repository, environment);
 
     var nvaProject = randomNvaProject();
     nvaProject.setId(null);
@@ -525,7 +545,7 @@ class CreateCristinProjectHandlerTest {
   void shouldAddCreatorDataToOutputPayloadEvenWithMissingOrganization() throws Exception {
     var apiClient = new CreateCristinProjectApiClient(mockHttpClient);
     apiClient = spy(apiClient);
-    handler = new CreateCristinProjectHandler(apiClient, environment);
+    handler = new CreateCristinProjectHandler(apiClient, repository, environment);
 
     var nvaProject = randomNvaProject();
     nvaProject.setId(null);
@@ -550,12 +570,13 @@ class CreateCristinProjectHandlerTest {
   void shouldNotAddCreatorDataToOutputWhenPersonIdentifierIsMissing() throws Exception {
     var apiClient = new CreateCristinProjectApiClient(mockHttpClient);
     apiClient = spy(apiClient);
-    handler = new CreateCristinProjectHandler(apiClient, environment);
+    handler = new CreateCristinProjectHandler(apiClient, repository, environment);
 
     var nvaProject = randomNvaProject();
     nvaProject.setId(null);
+    nvaProject.setLinkedApprovals(null);
     mockUpstreamUsingRequest(nvaProject);
-    var input = requestWithBodyAndRole(nvaProject);
+    var input = requestWithoutPersonIdentifier(nvaProject);
 
     handler.handleRequest(input, output, context);
 
@@ -572,7 +593,7 @@ class CreateCristinProjectHandlerTest {
   void shouldAddContributorRolesToOutputPayload() throws Exception {
     var apiClient = new CreateCristinProjectApiClient(mockHttpClient);
     apiClient = spy(apiClient);
-    handler = new CreateCristinProjectHandler(apiClient, environment);
+    handler = new CreateCristinProjectHandler(apiClient, repository, environment);
 
     var nvaProject = randomNvaProject();
     nvaProject.setId(null);
@@ -651,6 +672,33 @@ class CreateCristinProjectHandlerTest {
         .contains(String.format(CLIENT_CREATED_RESOURCE_TEMPLATE, identifier));
   }
 
+  @Test
+  void shouldPersistLinkedApprovalsWhenProjectIsCreated() throws Exception {
+    var approval = randomApprovalIdentifier();
+    var created = projectCreatedAs(CREATED_PROJECT_IDENTIFIER);
+    mockUpstreamUsingRequest(created);
+    var request = created.toCristinProject().toNvaProject();
+    request.setId(null);
+    request.setLinkedApprovals(List.of(new LinkedApproval(approval.toId(DOMAIN_NAME))));
+
+    executeRequest(request);
+
+    verify(repository)
+        .save(caller(), new ProjectApprovals(CREATED_PROJECT_IDENTIFIER, Set.of(approval), null));
+  }
+
+  @Test
+  void shouldNotWriteApprovalsWhenProjectCarriesNone() throws Exception {
+    var created = projectCreatedAs(CREATED_PROJECT_IDENTIFIER);
+    mockUpstreamUsingRequest(created);
+    var request = created.toCristinProject().toNvaProject();
+    request.setId(null);
+
+    executeRequest(request);
+
+    verify(repository, never()).save(any(), any());
+  }
+
   private NvaContributor nvaContributorWithRole(String roleCode) {
     var identity = randomPerson();
     var roles = List.of(new Role(roleCode, randomOrganization()));
@@ -665,7 +713,7 @@ class CreateCristinProjectHandlerTest {
 
   private InputStream inputWithClientIdentifiers(NvaProject nvaProject)
       throws JsonProcessingException {
-    var customer = randomUri();
+    var customer = CALLER_CUSTOMER.toId(DOMAIN_NAME);
     return new HandlerRequestBuilder<NvaProject>(OBJECT_MAPPER)
         .withBody(nvaProject)
         .withCurrentCustomer(customer)
@@ -678,7 +726,7 @@ class CreateCristinProjectHandlerTest {
   private InputStream inputWithClientIdentifierButNoClientOrganization(NvaProject nvaProject)
       throws JsonProcessingException {
 
-    var customer = randomUri();
+    var customer = CALLER_CUSTOMER.toId(DOMAIN_NAME);
     return new HandlerRequestBuilder<NvaProject>(OBJECT_MAPPER)
         .withBody(nvaProject)
         .withCurrentCustomer(customer)
@@ -700,12 +748,18 @@ class CreateCristinProjectHandlerTest {
   private CreateCristinProjectApiClient createApiClientAndConnectToHandler() {
     var apiClient = new CreateCristinProjectApiClient(mockHttpClient);
     apiClient = spy(apiClient);
-    handler = new CreateCristinProjectHandler(apiClient, environment);
+    handler = new CreateCristinProjectHandler(apiClient, repository, environment);
     return apiClient;
   }
 
   private String actualIdentifierFromOrganization(Organization organization) {
     return extractLastPathElement(organization.getId());
+  }
+
+  private NvaProject projectCreatedAs(String identifier) {
+    var created = randomMinimalNvaProject();
+    created.setId(UriUtils.createNvaProjectId(identifier));
+    return created;
   }
 
   private void mockUpstreamUsingRequest(NvaProject request)
@@ -752,12 +806,29 @@ class CreateCristinProjectHandlerTest {
   }
 
   private InputStream requestWithBodyAndRole(NvaProject body) throws JsonProcessingException {
-    var customerId = randomUri();
+    var customerId = CALLER_CUSTOMER.toId(DOMAIN_NAME);
     return new HandlerRequestBuilder<NvaProject>(OBJECT_MAPPER)
         .withBody(body)
+        .withUserName(CALLER_USERNAME)
+        .withPersonCristinId(personId(CALLER_PERSON_IDENTIFIER))
         .withCurrentCustomer(customerId)
         .withAccessRights(customerId, MANAGE_OWN_RESOURCES)
         .build();
+  }
+
+  private InputStream requestWithoutPersonIdentifier(NvaProject body)
+      throws JsonProcessingException {
+    var customerId = CALLER_CUSTOMER.toId(DOMAIN_NAME);
+    return new HandlerRequestBuilder<NvaProject>(OBJECT_MAPPER)
+        .withBody(body)
+        .withUserName(CALLER_USERNAME)
+        .withCurrentCustomer(customerId)
+        .withAccessRights(customerId, MANAGE_OWN_RESOURCES)
+        .build();
+  }
+
+  private static User caller() {
+    return new User(CALLER_USERNAME, CALLER_PERSON_IDENTIFIER, CALLER_CUSTOMER, Set.of());
   }
 
   private void removeFieldsNotSupportedByPost(NvaProject expected) {
@@ -771,7 +842,7 @@ class CreateCristinProjectHandlerTest {
 
   private static InputStream getInputStreamFromString(String expected)
       throws JsonProcessingException {
-    var customerId = randomUri();
+    var customerId = CALLER_CUSTOMER.toId(DOMAIN_NAME);
     return new HandlerRequestBuilder<String>(OBJECT_MAPPER)
         .withBody(expected)
         .withCurrentCustomer(customerId)
