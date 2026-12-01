@@ -406,7 +406,13 @@ public class NvaProject implements JsonSerializable, UriId {
 
   @JsonProperty
   public boolean isClinicalTrialEligible() {
-    return isClinicalHealthProject() && hasApprovedApproval();
+    return isClinicalHealthProject() && (hasApprovedApproval() || hasLinkedApproval());
+  }
+
+  private boolean hasLinkedApproval() {
+    return Optional.ofNullable(getLinkedApprovals())
+        .filter(linkedApprovals -> !linkedApprovals.isEmpty())
+        .isPresent();
   }
 
   private boolean isClinicalHealthProject() {
