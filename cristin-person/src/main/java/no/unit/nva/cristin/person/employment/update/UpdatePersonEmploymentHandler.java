@@ -64,6 +64,10 @@ public class UpdatePersonEmploymentHandler extends ApiGatewayHandler<String, Voi
   protected Void processInput(String input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
     var objectNode = readJsonFromInput(input);
+    var isThirdParty = AccessUtils.isRestrictedToOwnInstitution(requestInfo);
+    if (isThirdParty) {
+      UpdatePersonEmploymentValidator.validateNullFieldsForThirdParty(objectNode);
+    }
     UpdatePersonEmploymentValidator.validate(objectNode);
     var cristinJson = new UpdateCristinEmploymentJsonCreator(objectNode).create().getOutput();
 
@@ -74,7 +78,7 @@ public class UpdatePersonEmploymentHandler extends ApiGatewayHandler<String, Voi
     var personId = getValidPersonId(requestInfo);
     var employmentId = getValidEmploymentId(requestInfo);
 
-    if (AccessUtils.isRestrictedToOwnInstitution(requestInfo)) {
+    if (isThirdParty) {
       validateThirdPartyUpdate(objectNode, personId, employmentId, requestInfo);
     }
 
@@ -109,13 +113,13 @@ public class UpdatePersonEmploymentHandler extends ApiGatewayHandler<String, Voi
   }
 
   /**
-   * Third parties can not remove data, can only update employments at their own institution, and
-   * can not move an employment to another institution.
+   * Third parties can only update employments at their own institution, and can not move an
+   * employment to another institution. That they can not remove data is checked before the general
+   * validation, so they get the third-party error message.
    */
   private void validateThirdPartyUpdate(
       ObjectNode input, String personId, String employmentId, RequestInfo requestInfo)
       throws ApiGatewayException {
-    UpdatePersonEmploymentValidator.validateNoNullsExceptEndDate(input);
     var ownInstitution = extractCristinInstitutionIdentifier(requestInfo);
     if (input.has(ORGANIZATION)) {
       validateIsAtInstitution(URI.create(input.get(ORGANIZATION).asText()), ownInstitution);
@@ -124,12 +128,24 @@ public class UpdatePersonEmploymentHandler extends ApiGatewayHandler<String, Voi
     validateIsAtInstitution(employment.getOrganization(), ownInstitution);
   }
 
+  /**
+   * Cristin answers 400 when the person does not exist, which the query client turns into a
+   * BadRequestException. Here that means the employment does not exist either.
+   */
   private Employment findEmployment(String personId, String employmentId)
       throws ApiGatewayException {
-    return queryClient.generateQueryResponse(personId).getHits().stream()
+    return fetchEmployments(personId).stream()
         .filter(employment -> hasIdentifier(employment, employmentId))
         .findFirst()
         .orElseThrow(() -> new NotFoundException(EMPLOYMENT_NOT_FOUND));
+  }
+
+  private List<Employment> fetchEmployments(String personId) throws ApiGatewayException {
+    try {
+      return queryClient.generateQueryResponse(personId).getHits();
+    } catch (BadRequestException _) {
+      throw new NotFoundException(EMPLOYMENT_NOT_FOUND);
+    }
   }
 
   private static boolean hasIdentifier(Employment employment, String employmentId) {

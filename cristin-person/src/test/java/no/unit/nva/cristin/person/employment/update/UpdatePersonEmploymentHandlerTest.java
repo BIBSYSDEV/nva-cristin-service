@@ -46,6 +46,8 @@ import nva.commons.core.paths.UriWrapper;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatcher;
 
 public class UpdatePersonEmploymentHandlerTest {
@@ -241,6 +243,38 @@ public class UpdatePersonEmploymentHandlerTest {
 
     assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     assertThat(gatewayResponse.getBody(), containsString(THIRD_PARTY_CAN_NOT_REMOVE_DATA));
+    verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"startDate", "type", "organization"})
+  void shouldReturnThirdPartyErrorWhenThirdPartySendsNullForFieldWithOwnValidation(String field)
+      throws IOException, InterruptedException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.putNull(field);
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(
+            input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
+    assertThat(gatewayResponse.getBody(), containsString(THIRD_PARTY_CAN_NOT_REMOVE_DATA));
+    verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @Test
+  void shouldReturnNotFoundWhenThirdPartyUpdatesEmploymentOfPersonThatDoesNotExist()
+      throws IOException, InterruptedException {
+    when(queryHttpClientMock.<String>send(any(), any()))
+        .thenReturn(new HttpResponseFaker(EMPTY_JSON, HttpURLConnection.HTTP_BAD_REQUEST));
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.put(END_DATE, END_DATE_VALUE);
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(
+            input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_NOT_FOUND, gatewayResponse.getStatusCode());
     verify(httpClientMock, never()).send(any(), any());
   }
 
