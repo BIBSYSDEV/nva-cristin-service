@@ -1,6 +1,5 @@
 package no.unit.nva.cristin.person.employment.update;
 
-import static java.util.Objects.nonNull;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_NO_SUPPORTED_FIELDS_IN_PAYLOAD;
 import static no.unit.nva.cristin.common.ErrorMessages.invalidFieldParameterMessage;
 import static no.unit.nva.cristin.common.client.PatchApiClient.EMPTY_JSON;
@@ -18,10 +17,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,9 +30,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 import no.unit.nva.cristin.person.employment.query.QueryPersonEmploymentClient;
 import no.unit.nva.cristin.testing.HttpResponseFaker;
@@ -49,7 +44,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.ArgumentMatcher;
 
 public class UpdatePersonEmploymentHandlerTest {
 
@@ -78,10 +72,6 @@ public class UpdatePersonEmploymentHandlerTest {
   private static final String END_DATE_VALUE = "2030-01-01T00:00:00Z";
   private static final String THIRD_PARTY_CAN_NOT_REMOVE_DATA =
       "Third parties can not remove data. Only endDate can be null";
-
-  private static final String PAGE_PARAM = "page";
-  private static final String PER_PAGE_PARAM = "per_page";
-  private static final int MAX_EMPLOYMENTS_FETCHED = 500;
 
   private final HttpClient httpClientMock = mock(HttpClient.class);
   private final HttpClient queryHttpClientMock = mock(HttpClient.class);
@@ -329,45 +319,6 @@ public class UpdatePersonEmploymentHandlerTest {
 
     assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     verify(httpClientMock, never()).send(any(), any());
-  }
-
-  @Test
-  void shouldFetchEmploymentsFromCristinOnceWithoutPagingWhenThirdPartyUpdates()
-      throws IOException, InterruptedException {
-    when(queryHttpClientMock.<String>send(any(), any()))
-        .thenReturn(new HttpResponseFaker(maxNumberOfEmploymentsAtOtherInstitution(), 200));
-    var input = OBJECT_MAPPER.createObjectNode();
-    input.put(FIELD_END_DATE, END_DATE_VALUE);
-
-    var gatewayResponse =
-        sendQueryAsThirdParty(
-            input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
-
-    assertEquals(HttpURLConnection.HTTP_NOT_FOUND, gatewayResponse.getStatusCode());
-    verify(queryHttpClientMock, times(1)).send(any(), any());
-    verify(queryHttpClientMock).send(argThat(isSinglePageRequestOfMaxSize()), any());
-    verify(httpClientMock, never()).send(any(), any());
-  }
-
-  private static ArgumentMatcher<HttpRequest> isSinglePageRequestOfMaxSize() {
-    return request -> {
-      if (!nonNull(request)) {
-        return false;
-      }
-      var queryParams = List.of(request.uri().getQuery().split("&"));
-      return queryParams.contains(PER_PAGE_PARAM + "=" + MAX_EMPLOYMENTS_FETCHED)
-          && queryParams.stream().noneMatch(param -> param.startsWith(PAGE_PARAM + "="));
-    };
-  }
-
-  private static String maxNumberOfEmploymentsAtOtherInstitution() {
-    var employments = OBJECT_MAPPER.createArrayNode();
-    for (int i = 0; i < MAX_EMPLOYMENTS_FETCHED; i++) {
-      var employment = employments.addObject();
-      employment.put("id", String.valueOf(100_000 + i));
-      employment.putObject("affiliation").putObject("unit").put("cristin_unit_id", "20202.0.0.0");
-    }
-    return employments.toString();
   }
 
   private GatewayResponse<Void> sendQueryAsThirdParty(

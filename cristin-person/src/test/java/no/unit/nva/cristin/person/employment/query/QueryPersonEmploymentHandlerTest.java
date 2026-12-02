@@ -8,16 +8,10 @@ import static nva.commons.apigateway.AccessRight.MANAGE_OWN_AFFILIATION;
 import static nva.commons.apigateway.MediaTypes.APPLICATION_PROBLEM_JSON;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.equalTo;
-import static org.hamcrest.CoreMatchers.everyItem;
-import static org.hamcrest.CoreMatchers.hasItem;
-import static org.hamcrest.CoreMatchers.not;
-import static org.hamcrest.CoreMatchers.startsWith;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.amazonaws.services.lambda.runtime.Context;
@@ -29,7 +23,6 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
@@ -45,7 +38,6 @@ import nva.commons.core.paths.UriWrapper;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 public class QueryPersonEmploymentHandlerTest {
 
@@ -79,10 +71,6 @@ public class QueryPersonEmploymentHandlerTest {
   private static final String UNIT_IN_DUMMY_CRISTIN_RESPONSE = "185.39.55.20";
   private static final URI INSTITUTION_WITHOUT_EXPECTED_HIT_IN_DUMMY_CRISTIN_RESPONSE =
       UriWrapper.fromUri(randomUri()).addChild("194.0.0.0").getUri();
-
-  private static final String PAGE_PARAM = "page";
-  private static final String PER_PAGE_PARAM = "per_page";
-  private static final int MAX_EMPLOYMENTS_FETCHED = 500;
 
   private final HttpClient clientMock = mock(HttpClient.class);
   private final Environment environment = new Environment();
@@ -121,18 +109,6 @@ public class QueryPersonEmploymentHandlerTest {
     assertEquals(HttpURLConnection.HTTP_OK, gatewayResponse.getStatusCode());
     assertEquals(actualEmployments.getHits().size(), 2);
     assertThat(actualEmployments.getHits().containsAll(expectedEmployments), equalTo(true));
-  }
-
-  @Test
-  void shouldFetchAtMostMaxEmploymentsFromCristinInOneRequestWithoutPaging()
-      throws IOException, InterruptedException {
-    sendQuery(Map.of(PARAM_FIELD_ID, VALID_PERSON_ID));
-
-    var requestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
-    verify(clientMock, times(1)).send(requestCaptor.capture(), any());
-    var queryParams = List.of(requestCaptor.getValue().uri().getQuery().split("&"));
-    assertThat(queryParams, hasItem(PER_PAGE_PARAM + "=" + MAX_EMPLOYMENTS_FETCHED));
-    assertThat(queryParams, everyItem(not(startsWith(PAGE_PARAM + "="))));
   }
 
   @Test

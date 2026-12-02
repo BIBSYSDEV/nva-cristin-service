@@ -3,7 +3,6 @@ package no.unit.nva.cristin.person.employment.query;
 import static java.util.Arrays.asList;
 import static no.unit.nva.cristin.model.Constants.BASE_PATH;
 import static no.unit.nva.cristin.model.Constants.CRISTIN_API_URL;
-import static no.unit.nva.cristin.model.Constants.CRISTIN_PER_PAGE_PARAM;
 import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.model.Constants.HTTPS;
 import static no.unit.nva.cristin.model.Constants.PERSON_PATH;
@@ -35,12 +34,6 @@ public class QueryPersonEmploymentClient extends ApiClient {
       "Upstream returned Bad Request. This might occur if "
           + "person identifier is not found in upstream";
 
-  /**
-   * Maximum number of employments fetched for a person. Fetched in one request without paging, as
-   * no person is expected to have more employments than this.
-   */
-  public static final int MAX_EMPLOYMENTS = 500;
-
   public QueryPersonEmploymentClient(HttpClient client) {
     super(client);
   }
@@ -64,9 +57,14 @@ public class QueryPersonEmploymentClient extends ApiClient {
   private SearchResponse<Employment> generateQueryResponse(
       String identifier, Predicate<Employment> filter) throws ApiGatewayException {
     var startRequestTime = System.currentTimeMillis();
+    var cristinUri = generateCristinUri(identifier);
+    var response = fetchQueryResults(cristinUri);
     var idUri = generateIdUri(identifier);
-    var cristinEmployments = fetchEmployments(identifier, idUri);
+    checkResponseForBadRequestIndicatingNotFoundIdentifier(response.statusCode());
+    checkHttpStatusCode(idUri, response.statusCode(), response.body());
     var requestTime = calculateProcessingTime(startRequestTime, System.currentTimeMillis());
+    var cristinEmployments =
+        asList(getDeserializedResponse(response, CristinPersonEmployment[].class));
     var employments =
         mapEmploymentsToNvaFormat(identifier, cristinEmployments).stream().filter(filter).toList();
 
@@ -75,14 +73,6 @@ public class QueryPersonEmploymentClient extends ApiClient {
         .withProcessingTime(requestTime)
         .withSize(employments.size())
         .withHits(employments);
-  }
-
-  private List<CristinPersonEmployment> fetchEmployments(String identifier, URI idUri)
-      throws ApiGatewayException {
-    var response = fetchQueryResults(generateCristinUri(identifier));
-    checkResponseForBadRequestIndicatingNotFoundIdentifier(response.statusCode());
-    checkHttpStatusCode(idUri, response.statusCode(), response.body());
-    return asList(getDeserializedResponse(response, CristinPersonEmployment[].class));
   }
 
   private static List<Employment> mapEmploymentsToNvaFormat(
@@ -111,7 +101,6 @@ public class QueryPersonEmploymentClient extends ApiClient {
         .addChild(PERSON_PATH)
         .addChild(personId)
         .addChild(EMPLOYMENT_PATH_CRISTIN)
-        .addQueryParameter(CRISTIN_PER_PAGE_PARAM, String.valueOf(MAX_EMPLOYMENTS))
         .getUri();
   }
 
