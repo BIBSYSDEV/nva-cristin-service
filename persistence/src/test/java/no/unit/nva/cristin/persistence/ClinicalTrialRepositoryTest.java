@@ -93,6 +93,16 @@ class ClinicalTrialRepositoryTest {
   }
 
   @Test
+  void shouldPersistPostponedReportableUnderItsStoredName() throws Exception {
+    var clinicalTrial = clinicalTrial(Reportable.POSTPONED, null);
+
+    repository.save(randomUser(), clinicalTrial);
+
+    assertThat(
+        persistedItem(clinicalTrial.projectIdentifier()).get("reportable").s(), is("Postponed"));
+  }
+
+  @Test
   void shouldThrowConditionFailedExceptionWhenCreatingClinicalTrialForProjectThatAlreadyHasOne()
       throws Exception {
     var clinicalTrial = clinicalTrial(null);

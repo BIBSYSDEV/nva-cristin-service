@@ -4,7 +4,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 public enum Reportable {
   YES("Yes"),
-  NO("No");
+  NO("No"),
+  POSTPONED("Postponed");
 
   private final String value;
 
