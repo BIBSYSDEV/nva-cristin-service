@@ -7,6 +7,7 @@ import no.unit.nva.identifiers.OrganizationIdentifier;
 @JsonTypeName("Client")
 public record Client(
     String clientIdentifier,
+    ClientType clientType,
     CustomerIdentifier customerIdentifier,
     OrganizationIdentifier organizationIdentifier)
     implements Actor {}

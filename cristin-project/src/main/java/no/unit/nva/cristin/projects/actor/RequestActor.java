@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import no.unit.nva.cristin.persistence.model.Grant;
 import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.persistence.model.actor.Client;
+import no.unit.nva.cristin.persistence.model.actor.ClientType;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
@@ -41,12 +42,22 @@ public final class RequestActor {
   }
 
   private static Client clientFrom(RequestInfo requestInfo) throws ApiGatewayException {
+    var clientType = clientTypeOf(requestInfo);
     var customerIdentifier = customerIdentifierOf(requestInfo);
     var organization = organizationOf(requestInfo);
     return requestInfo
         .getClientId()
-        .map(clientId -> new Client(clientId, customerIdentifier, organization))
+        .map(clientId -> new Client(clientId, clientType, customerIdentifier, organization))
         .orElseThrow(() -> new BadRequestException(MISSING_CLIENT_IDENTIFIER));
+  }
+
+  private static ClientType clientTypeOf(RequestInfo requestInfo) {
+    if (requestInfo.clientIsInternalBackend()) {
+      return ClientType.BACKEND;
+    } else if (requestInfo.clientIsThirdParty()) {
+      return ClientType.THIRD_PARTY;
+    }
+    return null;
   }
 
   public static User userFrom(RequestInfo requestInfo) throws ApiGatewayException {

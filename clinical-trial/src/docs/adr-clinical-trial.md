@@ -27,8 +27,11 @@
    `save(SubmissionWrite)`: the expected version is a
    precondition, not state of the entity, and the caller has to reach the Version item for the audit
    to answer "who". `action` field - create and update are the two factories on the command, so
-   the condition expression decides. `User` is a record of the persistence module, built from
-   `RequestInfo` by `RequestActor` and passed in by the handler.
+   the condition expression decides. The caller is an `Actor` of the persistence module, built
+   from `RequestInfo` by `RequestActor` and passed in by the handler. Jackson discriminates
+   `User`, `Client` and `System` on a `type` attribute, so a stored actor reads back as the kind
+   that wrote it. A `Client` carries `clientType`, `Backend` or `ThirdParty`: one token can hold
+   both scopes, so the audit records which kind of machine called rather than the raw scope.
 8. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
    `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
    does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers

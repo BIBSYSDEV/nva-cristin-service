@@ -95,6 +95,7 @@ import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.persistence.model.actor.Client;
+import no.unit.nva.cristin.persistence.model.actor.ClientType;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.cristin.CristinProject;
@@ -331,7 +332,7 @@ class UpdateCristinProjectHandlerTest {
 
     verify(repository)
         .save(
-            new Client(CLIENT_ID, CALLER_CUSTOMER, CALLER_ORGANIZATION),
+            new Client(CLIENT_ID, ClientType.BACKEND, CALLER_CUSTOMER, CALLER_ORGANIZATION),
             new ProjectApprovals(projectIdentifier(), Set.of(approval), null));
   }
 

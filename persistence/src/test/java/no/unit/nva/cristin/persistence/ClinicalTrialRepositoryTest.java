@@ -1,5 +1,6 @@
 package no.unit.nva.cristin.persistence;
 
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.client;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrial;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrialAdmin;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomClient;
@@ -22,6 +23,7 @@ import no.unit.nva.cristin.persistence.model.ClinicalTrial;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
+import no.unit.nva.cristin.persistence.model.actor.ClientType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -190,7 +192,23 @@ class ClinicalTrialRepositoryTest {
     var item = persistedVersion(clinicalTrial.projectIdentifier());
     assertThat(
         item.get("actor").m().keySet(),
-        is(Set.of("type", "clientIdentifier", "customerIdentifier", "organizationIdentifier")));
+        is(
+            Set.of(
+                "type",
+                "clientIdentifier",
+                "clientType",
+                "customerIdentifier",
+                "organizationIdentifier")));
+  }
+
+  @Test
+  void shouldStoreClientTypeAsItsCamelCaseName() throws Exception {
+    var clinicalTrial = clinicalTrial(null);
+
+    repository.save(client(ClientType.THIRD_PARTY), clinicalTrial);
+
+    var item = persistedVersion(clinicalTrial.projectIdentifier());
+    assertThat(item.get("actor").m().get("clientType").s(), is("ThirdParty"));
   }
 
   @Test

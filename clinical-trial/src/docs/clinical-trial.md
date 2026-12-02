@@ -134,7 +134,8 @@ Submissions are listed without their inclusions; a submission is read in full th
 
 An entity row is written whole: the table owns `version` and `modifiedDate`, and an attribute the
 entity does not carry is removed. A period has no status yet, so a submission is accepted whether or
-not its period is open. The caller of a write is stored as a nested `actor` object.
+not its period is open. The caller of a write is stored as a nested `actor` object, whose `type` says whether it was
+a `User`, a `Client` or the `System`.
 
 Every write raises `version` on the entity and writes one Version item in the same transaction.
 Version items live in their own partition, keyed by the version, so a query on the entity's

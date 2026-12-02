@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import no.unit.nva.cristin.persistence.model.actor.Client;
+import no.unit.nva.cristin.persistence.model.actor.ClientType;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
@@ -24,23 +25,40 @@ import org.junit.jupiter.api.Test;
 class RequestActorTest {
 
   private static final String BACKEND_SCOPE = "https://api.nva.unit.no/scopes/backend";
+  private static final String THIRD_PARTY_SCOPE =
+      "https://api.nva.unit.no/scopes/third-party/project-upsert";
   private static final String CLIENT_ID = "some-client-id";
   private static final String USERNAME = randomString();
   private static final OrganizationIdentifier ORGANIZATION = randomInstitutionIdentifier();
 
   @Test
-  void shouldBuildClientActorNamedAfterTheClientWhenCallerIsAMachineClient() throws Exception {
+  void shouldBuildBackendClientWhenCallerUsesBackendScope() throws Exception {
     var customer = new CustomerIdentifier(UUID.randomUUID());
-    var requestInfo =
-        request(builder ->
-            builder
-                .withScope(BACKEND_SCOPE)
-                .withClientId(CLIENT_ID)
-                .withCurrentCustomer(customer.toId(DOMAIN_NAME))
-                .withTopLevelCristinOrgId(organizationId(ORGANIZATION)));
+    var requestInfo = machineClient(BACKEND_SCOPE, customer);
 
     assertThat(
-        RequestActor.actorFrom(requestInfo), is(new Client(CLIENT_ID, customer, ORGANIZATION)));
+        RequestActor.actorFrom(requestInfo),
+        is(new Client(CLIENT_ID, ClientType.BACKEND, customer, ORGANIZATION)));
+  }
+
+  @Test
+  void shouldBuildThirdPartyClientWhenCallerUsesThirdPartyScope() throws Exception {
+    var customer = new CustomerIdentifier(UUID.randomUUID());
+    var requestInfo = machineClient(THIRD_PARTY_SCOPE, customer);
+
+    assertThat(
+        RequestActor.actorFrom(requestInfo),
+        is(new Client(CLIENT_ID, ClientType.THIRD_PARTY, customer, ORGANIZATION)));
+  }
+
+  @Test
+  void shouldBuildBackendClientWhenCallerUsesBothBackendAndThirdPartyScopes() throws Exception {
+    var customer = new CustomerIdentifier(UUID.randomUUID());
+    var requestInfo = machineClient(THIRD_PARTY_SCOPE + "," + BACKEND_SCOPE, customer);
+
+    assertThat(
+        RequestActor.actorFrom(requestInfo),
+        is(new Client(CLIENT_ID, ClientType.BACKEND, customer, ORGANIZATION)));
   }
 
   @Test
@@ -58,6 +76,16 @@ class RequestActorTest {
     assertThat(
         RequestActor.actorFrom(requestInfo),
         is(new User(USERNAME, personIdentifier, customer, ORGANIZATION, Set.of())));
+  }
+
+  private static RequestInfo machineClient(String scope, CustomerIdentifier customer)
+      throws Exception {
+    return request(builder ->
+        builder
+            .withScope(scope)
+            .withClientId(CLIENT_ID)
+            .withCurrentCustomer(customer.toId(DOMAIN_NAME))
+            .withTopLevelCristinOrgId(organizationId(ORGANIZATION)));
   }
 
   private static RequestInfo request(UnaryOperator<HandlerRequestBuilder<Void>> customizer)

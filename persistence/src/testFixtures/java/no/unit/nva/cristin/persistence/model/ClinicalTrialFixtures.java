@@ -3,6 +3,7 @@ package no.unit.nva.cristin.persistence.model;
 import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.model.Constants.ORGANIZATION_PATH;
 import static no.unit.nva.cristin.model.Constants.PROJECT_PATH_NVA;
+import static no.unit.nva.testutils.RandomDataGenerator.randomElement;
 import static no.unit.nva.testutils.RandomDataGenerator.randomInteger;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.utils.UriUtils.getNvaApiId;
@@ -13,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import no.unit.nva.cristin.model.ApprovalIdentifier;
 import no.unit.nva.cristin.persistence.model.actor.Client;
+import no.unit.nva.cristin.persistence.model.actor.ClientType;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
@@ -52,8 +54,15 @@ public final class ClinicalTrialFixtures {
   }
 
   public static Client randomClient() {
+    return client(randomElement(ClientType.values()));
+  }
+
+  public static Client client(ClientType clientType) {
     return new Client(
-        randomString(), new CustomerIdentifier(UUID.randomUUID()), randomInstitutionIdentifier());
+        randomString(),
+        clientType,
+        new CustomerIdentifier(UUID.randomUUID()),
+        randomInstitutionIdentifier());
   }
 
   public static User randomUser() {
