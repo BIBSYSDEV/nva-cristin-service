@@ -12,6 +12,7 @@ dependencies {
     implementation(nvaCatalog.jackson.core)
     implementation(nvaCatalog.jackson.databind)
     implementation(nvaCatalog.slf4j.api)
+    implementation(nvaLibs.identifiers)
     testImplementation(libs.json.assert)
     testImplementation(libs.karate.core)
     testImplementation(libs.karate.junit5)

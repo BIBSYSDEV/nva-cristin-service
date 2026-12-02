@@ -84,6 +84,7 @@ class FetchCristinOrganizationHandlerTest {
   public static final String SOME_IDENTIFIER = "185.15.0.10";
   public static final String MOVED_IDENTIFIER = "185.15.0.99";
   public static final String REDIRECT_DISABLED = "redirect=false";
+  public static final String IDENTIFIER_WITH_LEADING_ZERO = "0185.15.0.10";
   public static final String CRISTIN_GET_RESPONSE_JSON = "cristinGetResponse.json";
   public static final String CRISTIN_GET_RESPONSE_SUB_UNITS_JSON =
       "cristinGetResponseSubUnits.json";
@@ -183,6 +184,18 @@ class FetchCristinOrganizationHandlerTest {
     assertEquals(HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     assertThat(
         actualDetail, containsString(ERROR_MESSAGE_INVALID_PATH_PARAMETER_FOR_ID_FOUR_NUMBERS));
+  }
+
+  @Test
+  void shouldReturnBadRequestResponseWhenIdentifierHasLeadingZero() throws IOException {
+    fetchCristinOrganizationHandler.handleRequest(
+        generateHandlerRequest(IDENTIFIER_WITH_LEADING_ZERO), output, context);
+    var gatewayResponse = parseFailureResponse();
+
+    assertEquals(HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
+    assertThat(
+        getProblemDetail(gatewayResponse),
+        containsString(ERROR_MESSAGE_INVALID_PATH_PARAMETER_FOR_ID_FOUR_NUMBERS));
   }
 
   @Test
@@ -472,6 +485,8 @@ class FetchCristinOrganizationHandlerTest {
 
     var actual = fetchOrganizationWithoutDepth(MOVED_IDENTIFIER);
 
+    verify(fetchOrgClient20230526, times(1))
+        .fetchGetResult(argThat(uri -> !uri.toString().contains(REDIRECT_DISABLED)));
     assertThatOrganizationIsRequestedUnitWithSuccessorTrail(actual);
   }
 
@@ -517,6 +532,7 @@ class FetchCristinOrganizationHandlerTest {
     var topLevel = faculty.getPartOf().getFirst();
 
     assertThat(actual.getId(), equalTo(getNvaApiId(MOVED_IDENTIFIER, ORGANIZATION_PATH)));
+    assertThat(actual.getLabels(), equalTo(emptyMap()));
     assertThat(successor.getId(), equalTo(getNvaApiId(SOME_IDENTIFIER, ORGANIZATION_PATH)));
     assertThat(successor.getHasPart().isEmpty(), equalTo(true));
     assertThat(faculty.getId(), equalTo(getNvaApiId("185.15.0.0", ORGANIZATION_PATH)));
