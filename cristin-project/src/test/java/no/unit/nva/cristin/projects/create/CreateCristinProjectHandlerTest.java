@@ -724,7 +724,6 @@ class CreateCristinProjectHandlerTest {
         .withBody(nvaProject)
         .withUserName(CALLER_USERNAME)
         .withCurrentCustomer(customer)
-        .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
         .withPersonCristinId(CRISTIN_PERSON_ID)
         .withTopLevelCristinOrgId(CRISTIN_ORG_ID)
         .withAccessRights(customer, MANAGE_OWN_RESOURCES)
