@@ -995,7 +995,8 @@ paths:
         Returns a single Organization matching identifier parameter. The response always has the
         requested identifier. An Organization that has been moved or merged, and no longer exists
         upstream, is returned with its successor as partOf and with empty labels, no acronym and
-        no hasPart.
+        no hasPart. A moved or merged Organization has active set to false and its successor in
+        replacedBy.
       operationId: GetOrganizationByIdentifier
       parameters:
         - name: identifier
@@ -3497,6 +3498,18 @@ components:
         country:
           type: string
           description: Two letter country code (ISO 3166-1 alpha-2)
+        active:
+          type: boolean
+          description: False when the Organization has been moved or merged. Only present when fetching a single Organization
+        replacedBy:
+          type: object
+          description: The Organization that replaced this Organization. Only present when it has been replaced
+          properties:
+            type:
+              type: string
+              pattern: "Organization"
+            id:
+              $ref: "#/components/schemas/Id"
         partOf:
           description: List of Organizations this organization is part of
           type: array

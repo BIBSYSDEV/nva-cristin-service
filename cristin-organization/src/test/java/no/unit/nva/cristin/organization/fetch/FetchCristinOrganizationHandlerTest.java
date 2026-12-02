@@ -85,6 +85,8 @@ class FetchCristinOrganizationHandlerTest {
   public static final String MOVED_IDENTIFIER = "185.15.0.99";
   public static final String REDIRECT_DISABLED = "redirect=false";
   public static final String IDENTIFIER_WITH_LEADING_ZERO = "0185.15.0.10";
+  public static final String CRISTIN_GET_RESPONSE_REPLACED_UNIT_JSON =
+      "cristinGetResponseReplacedUnit.json";
   public static final String CRISTIN_GET_RESPONSE_JSON = "cristinGetResponse.json";
   public static final String CRISTIN_GET_RESPONSE_SUB_UNITS_JSON =
       "cristinGetResponseSubUnits.json";
@@ -503,6 +505,35 @@ class FetchCristinOrganizationHandlerTest {
   }
 
   @Test
+  void shouldReturnInactiveUnitWithReplacedByWhenUnitIsReplacedUpstream() throws Exception {
+    doReturn(new HttpResponseFaker(getFromResources(CRISTIN_GET_RESPONSE_REPLACED_UNIT_JSON)))
+        .when(fetchOrgClient20230526)
+        .fetchGetResult(any());
+
+    var actual = fetchOrganizationWithoutDepth(MOVED_IDENTIFIER);
+
+    assertThat(actual.getId(), equalTo(getNvaApiId(MOVED_IDENTIFIER, ORGANIZATION_PATH)));
+    assertThat(actual.getLabels().get(ENGLISH_LANGUAGE_KEY), equalTo("Replaced unit"));
+    assertThat(actual.isActive(), equalTo(false));
+    assertThat(
+        actual.getReplacedBy().getId(), equalTo(getNvaApiId(SOME_IDENTIFIER, ORGANIZATION_PATH)));
+  }
+
+  @Test
+  void shouldReturnActiveUnitWithoutReplacedByWhenUpstreamSaysUnitIsActive() throws Exception {
+    var activeUnit =
+        getFromResources(CRISTIN_GET_RESPONSE_REPLACED_UNIT_JSON)
+            .replace("\"active\" : false", "\"active\" : true")
+            .replace("\"replaced_by\"", "\"ignored\"");
+    doReturn(new HttpResponseFaker(activeUnit)).when(fetchOrgClient20230526).fetchGetResult(any());
+
+    var actual = fetchOrganizationWithoutDepth(MOVED_IDENTIFIER);
+
+    assertThat(actual.isActive(), equalTo(true));
+    assertThat(actual.getReplacedBy(), equalTo(null));
+  }
+
+  @Test
   void shouldNotFetchSubUnitsFromUpstreamWhenUnitIsMoved() throws Exception {
     doReturn(new HttpResponseFaker(getFromResources(CRISTIN_GET_RESPONSE_JSON)))
         .when(fetchOrgClient20230526)
@@ -533,6 +564,8 @@ class FetchCristinOrganizationHandlerTest {
 
     assertThat(actual.getId(), equalTo(getNvaApiId(MOVED_IDENTIFIER, ORGANIZATION_PATH)));
     assertThat(actual.getLabels(), equalTo(emptyMap()));
+    assertThat(actual.isActive(), equalTo(false));
+    assertThat(actual.getReplacedBy().getId(), equalTo(successor.getId()));
     assertThat(successor.getId(), equalTo(getNvaApiId(SOME_IDENTIFIER, ORGANIZATION_PATH)));
     assertThat(successor.getHasPart().isEmpty(), equalTo(true));
     assertThat(faculty.getId(), equalTo(getNvaApiId("185.15.0.0", ORGANIZATION_PATH)));

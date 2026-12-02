@@ -112,16 +112,21 @@ public class FetchCristinOrgClient20230526 extends ApiClient
     var parentUnits =
         Stream.concat(Stream.of(successor), successor.getParentUnits().stream()).toList();
 
-    return new UnitDto(
-        identifier,
-        null,
-        successor.getInstitution(),
-        null,
-        successor,
-        parentUnits,
-        null,
-        null,
-        successor.getCountry());
+    var stub =
+        new UnitDto(
+            identifier,
+            null,
+            successor.getInstitution(),
+            null,
+            successor,
+            parentUnits,
+            null,
+            null,
+            successor.getCountry());
+    stub.setActive(false);
+    stub.setReplacedBy(successor);
+
+    return stub;
   }
 
   private URI getCristinUri(String identifier) {

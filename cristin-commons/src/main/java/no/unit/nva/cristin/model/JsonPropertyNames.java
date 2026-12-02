@@ -29,6 +29,8 @@ public final class JsonPropertyNames {
   public static final String FUNDING = "funding";
   public static final String FUNDING_SOURCE = "funding_source";
   public static final String HAS_PART = "hasPart";
+  public static final String ACTIVE = "active";
+  public static final String REPLACED_BY = "replacedBy";
   public static final String HITS = "hits";
   public static final String ID = "id";
   public static final String IDENTIFIER = "identifier";
