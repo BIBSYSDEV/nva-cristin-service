@@ -1,4 +1,4 @@
-package no.unit.nva.cristin.model;
+package no.unit.nva.cristin.persistence.model;
 
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;

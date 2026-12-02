@@ -1,6 +1,8 @@
 package no.unit.nva.cristin.projects.create;
 
+import static java.net.HttpURLConnection.HTTP_BAD_GATEWAY;
 import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
+import static java.net.HttpURLConnection.HTTP_CONFLICT;
 import static java.net.HttpURLConnection.HTTP_CREATED;
 import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.util.Objects.isNull;
@@ -34,6 +36,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -56,6 +59,7 @@ import java.util.UUID;
 import no.unit.nva.common.IdCreatedLogger;
 import no.unit.nva.cristin.model.CristinDateInfo;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
+import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.create.CreateCristinProjectValidator.ValidatedResult;
@@ -356,11 +360,11 @@ class CreateCristinProjectHandlerTest {
   @Test
   void shouldReturnCreatedWhenHealthProjectDataHasPartialData() throws Exception {
     var randomNvaProject = randomNvaProject();
-    randomNvaProject.setId(null);
     var healthProjectData = new HealthProjectData(HealthProjectType.OTHERSTUDY, null, null);
     randomNvaProject.setHealthProjectData(healthProjectData);
-
     mockUpstreamUsingRequest(randomNvaProject);
+    randomNvaProject.setId(null);
+
     var response = executeRequest(randomNvaProject);
 
     assertThat(response.getStatusCode(), equalTo(HTTP_CREATED));
@@ -417,11 +421,11 @@ class CreateCristinProjectHandlerTest {
   @Test
   void shouldReturnCreatedWhenApprovalsHasPartialData() throws Exception {
     var randomNvaProject = randomNvaProject();
-    randomNvaProject.setId(null);
     var approvalWithOnlySomeFieldsPopulated = approvalWithOnlySomeFieldsPopulated();
     randomNvaProject.setApprovals(List.of(approvalWithOnlySomeFieldsPopulated));
-
     mockUpstreamUsingRequest(randomNvaProject);
+    randomNvaProject.setId(null);
+
     var response = executeRequest(randomNvaProject);
 
     assertThat(response.getStatusCode(), equalTo(HTTP_CREATED));
@@ -688,6 +692,35 @@ class CreateCristinProjectHandlerTest {
   }
 
   @Test
+  void shouldReturnConflictWhenApprovalsAlreadyExistForCreatedProject() throws Exception {
+    var approval = randomApprovalIdentifier();
+    var created = projectCreatedAs(CREATED_PROJECT_IDENTIFIER);
+    mockUpstreamUsingRequest(created);
+    var request = created.toCristinProject().toNvaProject();
+    request.setId(null);
+    request.setLinkedApprovals(List.of(new LinkedApproval(approval.toId(DOMAIN_NAME))));
+    doThrow(new ConditionFailedException(1L)).when(repository).save(any(), any());
+
+    var response = executeRequest(request);
+
+    assertThat(response.getStatusCode(), equalTo(HTTP_CONFLICT));
+  }
+
+  @Test
+  void shouldReturnBadGatewayWhenCreatedProjectHasNoIdentifier() throws Exception {
+    var approval = randomApprovalIdentifier();
+    var created = projectCreatedAs(CREATED_PROJECT_IDENTIFIER);
+    mockUpstreamWithoutProjectIdentifier(created);
+    var request = created.toCristinProject().toNvaProject();
+    request.setId(null);
+    request.setLinkedApprovals(List.of(new LinkedApproval(approval.toId(DOMAIN_NAME))));
+
+    var response = executeRequest(request);
+
+    assertThat(response.getStatusCode(), equalTo(HTTP_BAD_GATEWAY));
+  }
+
+  @Test
   void shouldNotWriteApprovalsWhenProjectCarriesNone() throws Exception {
     var created = projectCreatedAs(CREATED_PROJECT_IDENTIFIER);
     mockUpstreamUsingRequest(created);
@@ -764,6 +797,14 @@ class CreateCristinProjectHandlerTest {
     return created;
   }
 
+  private void mockUpstreamWithoutProjectIdentifier(NvaProject request)
+      throws IOException, InterruptedException {
+    var cristinProject = request.toCristinProject();
+    cristinProject.setCristinProjectId(null);
+    var httpResponse = new HttpResponseFaker(OBJECT_MAPPER.writeValueAsString(cristinProject), 201);
+    when(mockHttpClient.send(any(), any())).thenAnswer(response -> httpResponse);
+  }
+
   private void mockUpstreamUsingRequest(NvaProject request)
       throws IOException, InterruptedException {
     var cristinProject = request.toCristinProject();
@@ -835,7 +876,6 @@ class CreateCristinProjectHandlerTest {
 
   private void removeFieldsNotSupportedByPost(NvaProject expected) {
     expected.setFundingAmount(null);
-    expected.setLinkedApprovals(null);
   }
 
   private String getProjectPostRequestJsonSample() {

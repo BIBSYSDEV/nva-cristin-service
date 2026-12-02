@@ -16,11 +16,12 @@ import java.util.Optional;
 import java.util.Set;
 import no.unit.nva.access.HandlerAccessCheck;
 import no.unit.nva.common.IdCreatedLogger;
+import no.unit.nva.cristin.common.Utils;
 import no.unit.nva.cristin.common.client.CristinAuthenticator;
-import no.unit.nva.cristin.model.ApprovalIdentifier;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
+import no.unit.nva.cristin.persistence.model.ApprovalIdentifier;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
@@ -111,6 +112,7 @@ public class CreateCristinProjectHandler extends ApiGatewayHandler<NvaProject, N
     var approvals = approvalIdentifiersOf(linkedApprovals);
     var created = apiClient.createProjectInCristin(input);
     saveApprovals(actor, identifierOf(created), approvals);
+    created.setLinkedApprovals(linkedApprovals);
 
     return created;
   }
@@ -127,6 +129,7 @@ public class CreateCristinProjectHandler extends ApiGatewayHandler<NvaProject, N
 
   private static String identifierOf(NvaProject created) throws ApiGatewayException {
     return Optional.ofNullable(extractLastPathElement(created.getId()))
+        .filter(Utils::isPositiveInteger)
         .orElseThrow(() -> new BadGatewayException(CREATED_PROJECT_HAS_NO_IDENTIFIER));
   }
 
