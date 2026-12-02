@@ -82,6 +82,7 @@ class QueryCristinOrganizationHandlerTest {
   public static final String ACCEPT_HEADER_EXAMPLE = "application/json; version=%s";
   public static final String NVA_QUERY_RESPONSE_20230526_JSON = "nvaQueryResponse20230526.json";
   public static final String CRISTIN_QUERY_RESPONSE_V_2_JSON = "cristinQueryResponse.json";
+  public static final String FETCHED_UNIT_IDENTIFIER = "185.15.0.10";
   public static final String CRISTIN_QUERY_RESPONSE_SORTED_ORDER =
       "cristinQueryResponseSortedOrder.json";
   public static final String CRISTIN_GET_RESPONSE_JSON = "cristinGetResponse.json";
@@ -290,9 +291,7 @@ class QueryCristinOrganizationHandlerTest {
     queryCristinOrgClient20230526 = new QueryCristinOrgClient20230526(httpClient, fetchClient);
     queryCristinOrgClient20230526 = spy(queryCristinOrgClient20230526);
 
-    var fakeQueryResponseResource =
-        IoUtils.stringFromResources(Path.of(CRISTIN_QUERY_RESPONSE_V_2_JSON));
-    doReturn(new HttpResponseFaker(fakeQueryResponseResource))
+    doReturn(new HttpResponseFaker(queryResponseWithHitsMatchingFetchedUnit()))
         .when(queryCristinOrgClient20230526)
         .fetchQueryResults(any());
 
@@ -574,6 +573,12 @@ class QueryCristinOrganizationHandlerTest {
         .fetchGetResult(any());
 
     return fetchOrgClient20230526;
+  }
+
+  private String queryResponseWithHitsMatchingFetchedUnit() {
+    return IoUtils.stringFromResources(Path.of(CRISTIN_QUERY_RESPONSE_V_2_JSON))
+        .replace("185.53.18.14", FETCHED_UNIT_IDENTIFIER)
+        .replace("2012.9.20.0", FETCHED_UNIT_IDENTIFIER);
   }
 
   private InputStream handlerRequestWantingFullTree() throws JsonProcessingException {
