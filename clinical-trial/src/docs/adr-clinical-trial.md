@@ -36,7 +36,7 @@
    project reports nothing, so `SubmissionService` reads the trial it already had to look up and
    answers `409` instead of accepting inclusions that nothing would deliver.
 9. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
-    `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
-    does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
-    library once it has settled; it cannot implement `UriIdentifier` here, because that interface is
-    sealed to the three identifiers the library already ships.
+   `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
+   does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
+   library once it has settled; it cannot implement `UriIdentifier` here, because that interface is
+   sealed to the three identifiers the library already ships.

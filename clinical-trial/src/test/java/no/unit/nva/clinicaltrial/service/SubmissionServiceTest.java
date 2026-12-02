@@ -10,6 +10,7 @@ import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE;
 
 import java.util.List;
 import java.util.Optional;
@@ -165,7 +166,7 @@ class SubmissionServiceTest {
   }
 
   @ParameterizedTest
-  @EnumSource(names = {"NO", "POSTPONED"})
+  @EnumSource(mode = EXCLUDE, names = "YES")
   void shouldThrowConflictWhenClinicalTrialIsNotReportable(Reportable reportable) throws Exception {
     var user = randomUser();
     var submission = submissionOf(List.of(new Inclusion(randomInstitutionIdentifier(), 3)), null);
