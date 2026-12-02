@@ -317,9 +317,7 @@ class QueryCristinOrganizationHandlerTest {
     queryCristinOrgClient20230526 = new QueryCristinOrgClient20230526(httpClient, fetchClient);
     queryCristinOrgClient20230526 = spy(queryCristinOrgClient20230526);
 
-    var fakeQueryResponseResource =
-        IoUtils.stringFromResources(Path.of(CRISTIN_QUERY_RESPONSE_V_2_JSON));
-    doReturn(new HttpResponseFaker(fakeQueryResponseResource))
+    doReturn(new HttpResponseFaker(queryResponseWithHitsMatchingFetchedUnit()))
         .when(queryCristinOrgClient20230526)
         .fetchQueryResults(any());
 
@@ -346,9 +344,7 @@ class QueryCristinOrganizationHandlerTest {
     queryCristinOrgClient20230526 = new QueryCristinOrgClient20230526(httpClient, fetchClient);
     queryCristinOrgClient20230526 = spy(queryCristinOrgClient20230526);
 
-    var fakeQueryResponseResource =
-        IoUtils.stringFromResources(Path.of(CRISTIN_QUERY_RESPONSE_V_2_JSON));
-    doReturn(new HttpResponseFaker(fakeQueryResponseResource))
+    doReturn(new HttpResponseFaker(queryResponseWithHitsMatchingFetchedUnit()))
         .when(queryCristinOrgClient20230526)
         .fetchQueryResults(any());
 

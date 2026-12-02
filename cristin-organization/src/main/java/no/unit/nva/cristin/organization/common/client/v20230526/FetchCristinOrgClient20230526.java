@@ -58,9 +58,11 @@ public class FetchCristinOrgClient20230526 extends ApiClient
   @Override
   public Organization executeFetch(Map<String, String> params) throws ApiGatewayException {
     var identifier = params.get(IDENTIFIER);
-    var unit = fetchUnitWithRequestedIdentifier(identifier);
+    var fetchedUnit = fetchUnit(identifier);
+    var isMoved = !identifier.equals(fetchedUnit.getId());
+    var unit = isMoved ? createStubWithSuccessorAsParent(identifier, fetchedUnit) : fetchedUnit;
 
-    if (wantsDepth(params)) {
+    if (wantsDepth(params) && !isMoved) {
       var fetchSubsUri =
           createCristinQueryUri(translateParamsForSubUnits(identifier, FIRST_PAGE), UNITS_PATH);
       var responseWithSubs = fetchGetResult(fetchSubsUri);
@@ -94,18 +96,15 @@ public class FetchCristinOrgClient20230526 extends ApiClient
     return !NONE.equals(depth);
   }
 
-  private UnitDto fetchUnitWithRequestedIdentifier(String identifier) throws ApiGatewayException {
+  private UnitDto fetchUnit(String identifier) throws ApiGatewayException {
     var response = fetchGetResult(getCristinUriWithoutRedirect(identifier));
     if (response.statusCode() == HTTP_NOT_FOUND) {
       response = fetchGetResult(getCristinUri(identifier));
     }
     checkHttpStatusCode(
         getNvaApiId(identifier, ORGANIZATION_PATH), response.statusCode(), response.body());
-    var unit = getDeserializedResponse(response, UnitDto.class);
 
-    return identifier.equals(unit.getId())
-        ? unit
-        : createStubWithSuccessorAsParent(identifier, unit);
+    return getDeserializedResponse(response, UnitDto.class);
   }
 
   private UnitDto createStubWithSuccessorAsParent(String identifier, UnitDto successor) {

@@ -991,7 +991,11 @@ paths:
         - Organization
         - external
       summary: Fetch Organization by identifier
-      description: Returns a single Organization matching identifier parameter
+      description: >-
+        Returns a single Organization matching identifier parameter. The response always has the
+        requested identifier. An Organization that has been moved or merged, and no longer exists
+        upstream, is returned with its successor as partOf and with empty labels, no acronym and
+        no hasPart.
       operationId: GetOrganizationByIdentifier
       parameters:
         - name: identifier

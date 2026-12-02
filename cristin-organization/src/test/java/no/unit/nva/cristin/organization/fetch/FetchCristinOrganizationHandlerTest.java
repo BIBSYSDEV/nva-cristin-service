@@ -487,6 +487,22 @@ class FetchCristinOrganizationHandlerTest {
     assertThatOrganizationIsRequestedUnitWithSuccessorTrail(actual);
   }
 
+  @Test
+  void shouldNotFetchSubUnitsFromUpstreamWhenUnitIsMoved() throws Exception {
+    doReturn(new HttpResponseFaker(getFromResources(CRISTIN_GET_RESPONSE_JSON)))
+        .when(fetchOrgClient20230526)
+        .fetchGetResult(any());
+
+    fetchCristinOrganizationHandler.handleRequest(
+        generateHandlerRequest(MOVED_IDENTIFIER), output, context);
+    var actual =
+        GatewayResponse.fromOutputStream(output, Organization.class)
+            .getBodyObject(Organization.class);
+
+    verify(fetchOrgClient20230526, times(1)).fetchGetResult(any());
+    assertThatOrganizationIsRequestedUnitWithSuccessorTrail(actual);
+  }
+
   private Organization fetchOrganizationWithoutDepth(String identifier) throws IOException {
     fetchCristinOrganizationHandler.handleRequest(
         generateHandlerRequestWithAdditionalQueryParameters(identifier, NONE), output, context);
