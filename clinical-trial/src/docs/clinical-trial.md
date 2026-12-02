@@ -159,9 +159,9 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
   identifier, not uri.
 - A period is `OPEN` or `CLOSED`. A submission is written only while its period is `OPEN`, `409`
   otherwise. The clinical trial is not period-scoped and is written either way.
-- A submission is `Submitted` or `Reported`, set by the service, never by the request: `Submitted`
-  while its period is `OPEN`, `Reported` once the period is closed and delivered to the admin
-  output.
+- A submission is `Submitted`, `Reported` or `Withdrawn`, set by the service, never by the request:
+  `Submitted` while its period is `OPEN`, `Reported` once the period is closed and delivered to the
+  admin output, `Withdrawn` once the clinical trial stopped being reportable.
 - Writing a clinical trial or a submission requires the caller to be the project's manager: a
   `contributors[]` entry whose `roles[].type` is `ProjectManager` and whose `identity.id` is the
   caller's person. User with access right AccessRight.CLINICAL_TRIAL_ADMIN is allowed to write ClinicalTrial and Submission as well. `UpdateProjectResourceAccessCheck` in `cristin-project` already makes that check
@@ -176,6 +176,14 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
 - The four states the client renders from are: no clinical trial saved (`404`), ask; `Postponed`,
   ask again; `Yes`, offer the submission; `No`, offer nothing.
 - A submission is written only while `reportable` is `Yes`, `409` otherwise.
+- Writing `reportable` as `No` or `Postponed` withdraws the current period's submission, in the same
+  transaction. Inclusions are kept, a `Reported` submission is never touched, and a project with no
+  submission in that period only has its decision changed. Saving the submission again while
+  `reportable` is `Yes` submits it.
+- The current period is the newest period row that `Period.isOpen()` accepts. `isOpen()` answers
+  `true` for every row until the period carries a status, so newest rests on the identifier sorting
+  chronologically, which `2026-H1` does. A submission in an earlier period keeps its status, so a
+  trial that stops reporting can leave a `Submitted` submission behind there.
 
 **Submission transitions when Clinical Trial status changes during open period**
 

@@ -4,7 +4,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 public enum SubmissionStatus {
   SUBMITTED("Submitted"),
-  REPORTED("Reported");
+  REPORTED("Reported"),
+  WITHDRAWN("Withdrawn");
 
   private final String value;
 

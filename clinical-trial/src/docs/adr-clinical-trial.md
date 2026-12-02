@@ -35,8 +35,13 @@
 8. **A submission is written only while `reportable` is `Yes`.** `No` and `Postponed` both mean the
    project reports nothing, so `SubmissionService` reads the trial it already had to look up and
    answers `409` instead of accepting inclusions that nothing would deliver.
-9. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
-   `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
-   does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
-   library once it has settled; it cannot implement `UriIdentifier` here, because that interface is
-   sealed to the three identifiers the library already ships.
+9. **A trial that stops being reportable withdraws its submitted submissions, in the write that
+   stops it.**
+10. **The withdrawal takes one submission, the current period's, which `Period.isOpen()` names.**
+    The clinical-trial write carries no period, so the repository answers with the first open period the
+    method accepts.
+11. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
+    `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
+    does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
+    library once it has settled; it cannot implement `UriIdentifier` here, because that interface is
+    sealed to the three identifiers the library already ships.

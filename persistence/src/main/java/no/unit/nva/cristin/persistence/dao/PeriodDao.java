@@ -27,6 +27,10 @@ public record PeriodDao(
     return Key.builder().partitionValue(PERIOD_PARTITION_KEY).sortValue(identifier).build();
   }
 
+  public static Key partition() {
+    return Key.builder().partitionValue(PERIOD_PARTITION_KEY).build();
+  }
+
   @Override
   public Period toEntity() {
     return new Period(sortKey, version);

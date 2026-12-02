@@ -1,12 +1,15 @@
 package no.unit.nva.clinicaltrial.service;
 
+import java.util.Optional;
 import no.unit.nva.client.FetchApiClient;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
 import no.unit.nva.cristin.persistence.model.ClinicalTrialWithSubmissions;
+import no.unit.nva.cristin.persistence.model.Period;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
+import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
@@ -44,7 +47,28 @@ public class ClinicalTrialService {
         withLinkedApprovals(projectsApi.executeFetch(projectIdentifier), projectIdentifier);
     var writer = ProjectAccess.granted(project, user);
     verifyEligible(project);
-    repository.save(writer, clinicalTrial);
+    saveClinicalTrial(clinicalTrial, writer);
+  }
+
+  private void saveClinicalTrial(ClinicalTrial clinicalTrial, User writer)
+      throws ConditionFailedException, ItemNotFoundException {
+    var submissionToWithdraw = submissionToWithdraw(clinicalTrial);
+    if (submissionToWithdraw.isPresent()) {
+      repository.save(writer, clinicalTrial, submissionToWithdraw.get().withdraw());
+    } else {
+      repository.save(writer, clinicalTrial);
+    }
+  }
+
+  private Optional<Submission> submissionToWithdraw(ClinicalTrial clinicalTrial) {
+    return repository
+        .findCurrentPeriod()
+        .flatMap(period -> findSubmission(clinicalTrial, period))
+        .filter(Submission::isSubmitted);
+  }
+
+  private Optional<Submission> findSubmission(ClinicalTrial clinicalTrial, Period period) {
+    return repository.findSubmission(clinicalTrial.projectIdentifier(), period.identifier());
   }
 
   private NvaProject withLinkedApprovals(NvaProject project, String projectIdentifier) {

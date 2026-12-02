@@ -1,7 +1,9 @@
 package no.unit.nva.cristin.persistence;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import no.unit.nva.cristin.persistence.dao.ClinicalTrialDao;
 import no.unit.nva.cristin.persistence.dao.Dao;
 import no.unit.nva.cristin.persistence.dao.PeriodDao;
@@ -40,9 +42,10 @@ public class ClinicalTrialRepository {
             new Environment().readEnv(TABLE_NAME)));
   }
 
-  public void save(Actor actor, Entity... entities)
+  public void save(Actor actor, Entity entity, Entity... alsoWritten)
       throws ConditionFailedException, ItemNotFoundException {
-    table.save(actor, entities);
+    table.save(
+        actor, Stream.concat(Stream.of(entity), Arrays.stream(alsoWritten)).toArray(Entity[]::new));
   }
 
   public Optional<ProjectApprovals> findProjectApprovals(String projectIdentifier) {
@@ -74,6 +77,16 @@ public class ClinicalTrialRepository {
 
   public List<Version<ClinicalTrial>> findClinicalTrialVersions(String projectIdentifier) {
     return table.versionsOf(ClinicalTrialDao.keyOf(projectIdentifier), ClinicalTrial.class);
+  }
+
+  /** Assumed there is only single open period at a time. */
+  public Optional<Period> findCurrentPeriod() {
+    return table.partition(PeriodDao.partition()).stream()
+        .filter(PeriodDao.class::isInstance)
+        .map(PeriodDao.class::cast)
+        .map(PeriodDao::toEntity)
+        .filter(Period::isOpen)
+        .findFirst();
   }
 
   public Optional<Period> findPeriod(String periodIdentifier) {
