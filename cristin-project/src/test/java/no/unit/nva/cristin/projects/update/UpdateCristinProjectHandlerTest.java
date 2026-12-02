@@ -27,8 +27,10 @@ import static no.unit.nva.cristin.model.JsonPropertyNames.RELATED_PROJECTS;
 import static no.unit.nva.cristin.model.JsonPropertyNames.START_DATE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.TITLE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.TYPE;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.organizationId;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.personId;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.projects.model.cristin.CristinContactInfo.CRISTIN_CONTACT_PERSON;
 import static no.unit.nva.cristin.projects.model.cristin.CristinProject.EQUIPMENT;
@@ -92,6 +94,8 @@ import no.unit.nva.cristin.model.CristinRole;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
+import no.unit.nva.cristin.persistence.model.actor.Client;
+import no.unit.nva.cristin.persistence.model.actor.ClientType;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.cristin.CristinProject;
@@ -99,6 +103,7 @@ import no.unit.nva.cristin.testing.HttpResponseFaker;
 import no.unit.nva.exception.FailedHttpRequestException;
 import no.unit.nva.exception.GatewayTimeoutException;
 import no.unit.nva.identifiers.CustomerIdentifier;
+import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.AccessRight;
@@ -132,9 +137,12 @@ class UpdateCristinProjectHandlerTest {
   public static final String APPROVAL_TYPE = "Approval";
   private static final String CALLER_USERNAME = randomString();
   private static final PersonIdentifier CALLER_PERSON_IDENTIFIER = randomPersonIdentifier();
+  private static final OrganizationIdentifier CALLER_ORGANIZATION = randomInstitutionIdentifier();
   private static final CustomerIdentifier CALLER_CUSTOMER =
       new CustomerIdentifier(UUID.randomUUID());
   private static final Long STORED_VERSION = 3L;
+  private static final String BACKEND_SCOPE = "https://api.nva.unit.no/scopes/backend";
+  private static final String CLIENT_ID = "some-client-id";
 
   private final HttpClient httpClientMock = mock(HttpClient.class);
   private final HttpClient httpClientMockFetch = mock(HttpClient.class);
@@ -313,6 +321,22 @@ class UpdateCristinProjectHandlerTest {
   }
 
   @Test
+  void shouldPersistApprovalsAsClientActorWhenCallerIsAMachineClient() throws Exception {
+    handler = spy(handler);
+    doReturn(true).when(handler).hasResourceAccess(any());
+    var approval = randomApprovalIdentifier();
+    when(repository.findProjectApprovals(projectIdentifier()))
+        .thenReturn(Optional.of(new ProjectApprovals(projectIdentifier(), Set.of(), null)));
+
+    handler.handleRequest(machineClientRequest(approval.toId(DOMAIN_NAME)), output, context);
+
+    verify(repository)
+        .save(
+            new Client(CLIENT_ID, ClientType.BACKEND, CALLER_CUSTOMER, CALLER_ORGANIZATION),
+            new ProjectApprovals(projectIdentifier(), Set.of(approval), null));
+  }
+
+  @Test
   void shouldReturnConflictWhenApprovalsWereChangedByAnotherRequest() throws Exception {
     handler = spy(handler);
     doReturn(true).when(handler).hasResourceAccess(any());
@@ -483,6 +507,7 @@ class UpdateCristinProjectHandlerTest {
     return new HandlerRequestBuilder<String>(OBJECT_MAPPER)
         .withBody(body)
         .withCurrentCustomer(customerId)
+        .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
         .withPersonCristinId(personCristinId)
         .withPathParameters(validPath)
         .build();
@@ -498,6 +523,7 @@ class UpdateCristinProjectHandlerTest {
     return new HandlerRequestBuilder<String>(OBJECT_MAPPER)
         .withBody(body)
         .withCurrentCustomer(customerId)
+        .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
         .withPersonCristinId(personCristinId)
         .withAccessRights(customerId, accessRight)
         .withPathParameters(validPath)
@@ -519,6 +545,19 @@ class UpdateCristinProjectHandlerTest {
     return callerRequest(payloadWithApprovals(approval(approvalId.toString())));
   }
 
+  private InputStream machineClientRequest(URI approvalId) throws JsonProcessingException {
+    var customerId = CALLER_CUSTOMER.toId(DOMAIN_NAME);
+    return new HandlerRequestBuilder<String>(OBJECT_MAPPER)
+        .withBody(payloadWithApprovals(approval(approvalId.toString())))
+        .withScope(BACKEND_SCOPE)
+        .withClientId(CLIENT_ID)
+        .withCurrentCustomer(customerId)
+        .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
+        .withAccessRights(customerId, MANAGE_OWN_RESOURCES)
+        .withPathParameters(validPath)
+        .build();
+  }
+
   private InputStream callerRequest(String body) throws JsonProcessingException {
     var customerId = CALLER_CUSTOMER.toId(DOMAIN_NAME);
     return new HandlerRequestBuilder<String>(OBJECT_MAPPER)
@@ -526,6 +565,7 @@ class UpdateCristinProjectHandlerTest {
         .withUserName(CALLER_USERNAME)
         .withPersonCristinId(personId(CALLER_PERSON_IDENTIFIER))
         .withCurrentCustomer(customerId)
+        .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
         .withAccessRights(customerId, MANAGE_OWN_RESOURCES)
         .withPathParameters(validPath)
         .build();
@@ -536,7 +576,8 @@ class UpdateCristinProjectHandlerTest {
   }
 
   private static User caller() {
-    return new User(CALLER_USERNAME, CALLER_PERSON_IDENTIFIER, CALLER_CUSTOMER, Set.of());
+    return new User(
+        CALLER_USERNAME, CALLER_PERSON_IDENTIFIER, CALLER_CUSTOMER, CALLER_ORGANIZATION, Set.of());
   }
 
   private GatewayResponse<Void> sendQuery(String body) throws IOException {
@@ -555,6 +596,7 @@ class UpdateCristinProjectHandlerTest {
     return new HandlerRequestBuilder<String>(OBJECT_MAPPER)
         .withBody(body)
         .withCurrentCustomer(customerId)
+        .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
         .withAccessRights(customerId, accessRight)
         .withPathParameters(validPath)
         .build();

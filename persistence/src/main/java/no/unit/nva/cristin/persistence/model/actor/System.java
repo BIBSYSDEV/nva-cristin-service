@@ -1,14 +1,6 @@
 package no.unit.nva.cristin.persistence.model.actor;
 
-public record System(String process) implements Actor {
+import com.fasterxml.jackson.annotation.JsonTypeName;
 
-  @Override
-  public String name() {
-    return process;
-  }
-
-  @Override
-  public ActorType kind() {
-    return ActorType.SYSTEM;
-  }
-}
+@JsonTypeName("System")
+public record System(String process) implements Actor {}

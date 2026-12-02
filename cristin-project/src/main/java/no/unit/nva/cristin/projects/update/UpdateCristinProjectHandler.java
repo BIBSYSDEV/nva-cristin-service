@@ -6,7 +6,7 @@ import static no.unit.nva.cristin.common.Utils.readJsonFromInput;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
 import static no.unit.nva.cristin.model.JsonPropertyNames.LINKED_APPROVALS;
-import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.actorFrom;
 import static no.unit.nva.cristin.projects.update.UpdateProjectResourceAccessCheck.USER_IDENTIFIER;
 import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
@@ -30,7 +30,7 @@ import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
-import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
@@ -113,7 +113,7 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
       return null;
     }
 
-    var caller = userFrom(requestInfo);
+    var caller = actorFrom(requestInfo);
     var approvals = approvalIdentifiersOf(objectNode.get(LINKED_APPROVALS));
     patchCristin(hasCristinFields, requestInfo, cristinJson);
     persistLinkedApprovals(getValidIdentifier(requestInfo), approvals, caller);
@@ -131,7 +131,7 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
   }
 
   private void persistLinkedApprovals(
-      String projectIdentifier, Set<ApprovalIdentifier> approvals, User caller)
+      String projectIdentifier, Set<ApprovalIdentifier> approvals, Actor caller)
       throws ApiGatewayException {
     var persistedApprovals = findApproval(projectIdentifier);
     if (persistedApprovals.approvals().equals(approvals)) {
@@ -147,9 +147,9 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
         .orElseGet(() -> new ProjectApprovals(projectIdentifier, Set.of(), null));
   }
 
-  private void saveApprovals(ProjectApprovals approvals, User user) throws ApiGatewayException {
+  private void saveApprovals(ProjectApprovals approvals, Actor actor) throws ApiGatewayException {
     try {
-      repository.save(user, approvals);
+      repository.save(actor, approvals);
     } catch (ConditionFailedException | ItemNotFoundException changed) {
       throw new ConflictException(LINKED_APPROVALS_CHANGED);
     }

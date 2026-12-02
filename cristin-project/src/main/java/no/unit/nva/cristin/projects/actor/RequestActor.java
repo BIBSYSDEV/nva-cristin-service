@@ -11,8 +11,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 import no.unit.nva.cristin.persistence.model.Grant;
+import no.unit.nva.cristin.persistence.model.actor.Actor;
+import no.unit.nva.cristin.persistence.model.actor.Client;
+import no.unit.nva.cristin.persistence.model.actor.ClientType;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.identifiers.CustomerIdentifier;
+import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
@@ -20,6 +24,8 @@ import nva.commons.apigateway.exceptions.BadRequestException;
 
 public final class RequestActor {
 
+  private static final String MISSING_CLIENT_IDENTIFIER =
+      "Caller must be identified by a client identifier";
   private static final String INVALID_PERSON_IDENTIFIER =
       "Caller must be identified by a Cristin person URI";
   private static final String INVALID_CUSTOMER_IDENTIFIER =
@@ -27,11 +33,39 @@ public final class RequestActor {
 
   private RequestActor() {}
 
+  public static Actor actorFrom(RequestInfo requestInfo) throws ApiGatewayException {
+    return isMachineClient(requestInfo) ? clientFrom(requestInfo) : userFrom(requestInfo);
+  }
+
+  private static boolean isMachineClient(RequestInfo requestInfo) {
+    return requestInfo.clientIsInternalBackend() || requestInfo.clientIsThirdParty();
+  }
+
+  private static Client clientFrom(RequestInfo requestInfo) throws ApiGatewayException {
+    var clientType = clientTypeOf(requestInfo);
+    var customerIdentifier = customerIdentifierOf(requestInfo);
+    var organization = organizationOf(requestInfo);
+    return requestInfo
+        .getClientId()
+        .map(clientId -> new Client(clientId, clientType, customerIdentifier, organization))
+        .orElseThrow(() -> new BadRequestException(MISSING_CLIENT_IDENTIFIER));
+  }
+
+  private static ClientType clientTypeOf(RequestInfo requestInfo) {
+    if (requestInfo.clientIsInternalBackend()) {
+      return ClientType.BACKEND;
+    } else if (requestInfo.clientIsThirdParty()) {
+      return ClientType.THIRD_PARTY;
+    }
+    return null;
+  }
+
   public static User userFrom(RequestInfo requestInfo) throws ApiGatewayException {
     return new User(
         requestInfo.getUserName(),
         personIdentifierOf(requestInfo),
         customerIdentifierOf(requestInfo),
+        organizationOf(requestInfo),
         grantsOf(requestInfo));
   }
 
@@ -47,6 +81,13 @@ public final class RequestActor {
     var customer = requestInfo.getCurrentCustomer();
     return attempt(() -> CustomerIdentifier.fromUri(customer))
         .orElseThrow(_ -> new BadRequestException(INVALID_CUSTOMER_IDENTIFIER));
+  }
+
+  private static OrganizationIdentifier organizationOf(RequestInfo requestInfo) {
+    return requestInfo
+        .getTopLevelOrgCristinId()
+        .flatMap(uri -> attempt(() -> OrganizationIdentifier.fromUri(uri)).toOptional())
+        .orElse(null);
   }
 
   private static Set<Grant> grantsOf(RequestInfo requestInfo) {
