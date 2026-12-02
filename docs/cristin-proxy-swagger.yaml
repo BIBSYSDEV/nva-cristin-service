@@ -3500,7 +3500,7 @@ components:
           description: Two letter country code (ISO 3166-1 alpha-2)
         active:
           type: boolean
-          description: False when the Organization has been moved or merged. Only present when fetching a single Organization
+          description: False when the Organization has been moved or merged. Only present when false, an Organization without this field is active
         replacedBy:
           type: object
           description: The Organization that replaced this Organization. Only present when it has been replaced

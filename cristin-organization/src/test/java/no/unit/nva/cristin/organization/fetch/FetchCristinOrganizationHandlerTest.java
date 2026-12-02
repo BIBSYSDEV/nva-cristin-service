@@ -520,7 +520,7 @@ class FetchCristinOrganizationHandlerTest {
   }
 
   @Test
-  void shouldReturnActiveUnitWithoutReplacedByWhenUpstreamSaysUnitIsActive() throws Exception {
+  void shouldNotIncludeActiveOrReplacedByWhenUpstreamSaysUnitIsActive() throws Exception {
     var activeUnit =
         getFromResources(CRISTIN_GET_RESPONSE_REPLACED_UNIT_JSON)
             .replace("\"active\" : false", "\"active\" : true")
@@ -529,7 +529,7 @@ class FetchCristinOrganizationHandlerTest {
 
     var actual = fetchOrganizationWithoutDepth(MOVED_IDENTIFIER);
 
-    assertThat(actual.isActive(), equalTo(true));
+    assertThat(actual.isActive(), equalTo(null));
     assertThat(actual.getReplacedBy(), equalTo(null));
   }
 
