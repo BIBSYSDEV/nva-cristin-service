@@ -4,7 +4,7 @@ import static java.util.stream.Collectors.toSet;
 import static no.unit.nva.cristin.persistence.model.Grant.APPLICATION_ADMIN;
 import static no.unit.nva.cristin.persistence.model.Grant.CLINICAL_TRIAL_ADMIN;
 import static nva.commons.apigateway.AccessRight.MANAGE_ALL_PROJECTS;
-import static nva.commons.apigateway.AccessRight.MANAGE_KBS;
+import static nva.commons.apigateway.AccessRight.MANAGE_CLINICAL_TRIALS_ALL;
 import static nva.commons.core.attempt.Try.attempt;
 
 import java.util.Objects;
@@ -92,7 +92,7 @@ public final class RequestActor {
 
   private static Set<Grant> grantsOf(RequestInfo requestInfo) {
     return Stream.of(
-            requestInfo.userIsAuthorized(MANAGE_KBS) ? CLINICAL_TRIAL_ADMIN : null,
+            requestInfo.userIsAuthorized(MANAGE_CLINICAL_TRIALS_ALL) ? CLINICAL_TRIAL_ADMIN : null,
             requestInfo.userIsAuthorized(MANAGE_ALL_PROJECTS) ? APPLICATION_ADMIN : null)
         .filter(Objects::nonNull)
         .collect(toSet());
