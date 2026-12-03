@@ -992,8 +992,9 @@ paths:
         - external
       summary: Fetch Organization by identifier
       description: >-
-        Returns a single Organization matching identifier parameter. The response always has the
-        requested identifier. An Organization that has been moved or merged, and no longer exists
+        Returns a single Organization matching identifier parameter. The following applies to
+        version 2023-05-26, which is the default. The response always has the requested
+        identifier. An Organization that has been moved or merged, and no longer exists
         upstream, is returned with its successor as partOf and with empty labels, no acronym and
         no hasPart. A moved or merged Organization has active set to false and its successor in
         replacedBy. Both fields are omitted for an active Organization.
@@ -1001,11 +1002,11 @@ paths:
       parameters:
         - name: identifier
           in: path
-          description: Identifier of Organization to return
+          description: Identifier of Organization to return. Four dot separated numbers without leading zeros
           required: true
           schema:
             type: string
-            pattern: '^(?:[0-9]+\.){3}[0-9]{1,3}$'
+            pattern: '^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){3}$'
             example: "20202.0.0.0"
         - name: depth
           in: query

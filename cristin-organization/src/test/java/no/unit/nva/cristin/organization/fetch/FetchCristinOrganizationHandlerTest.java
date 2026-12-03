@@ -11,7 +11,10 @@ import static no.unit.nva.cristin.model.Constants.NONE;
 import static no.unit.nva.cristin.model.Constants.NOT_FOUND_MESSAGE_TEMPLATE;
 import static no.unit.nva.cristin.model.Constants.ORGANIZATION_PATH;
 import static no.unit.nva.cristin.model.Constants.UNITS_PATH;
+import static no.unit.nva.cristin.model.JsonPropertyNames.ACTIVE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.DEPTH;
+import static no.unit.nva.cristin.model.JsonPropertyNames.ID;
+import static no.unit.nva.cristin.model.JsonPropertyNames.REPLACED_BY;
 import static no.unit.nva.cristin.testing.HttpResponseFaker.LINK_EXAMPLE_VALUE;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.utils.UriUtils.getCristinUri;
@@ -527,10 +530,16 @@ class FetchCristinOrganizationHandlerTest {
             .replace("\"replaced_by\"", "\"ignored\"");
     doReturn(new HttpResponseFaker(activeUnit)).when(fetchOrgClient20230526).fetchGetResult(any());
 
-    var actual = fetchOrganizationWithoutDepth(MOVED_IDENTIFIER);
+    fetchCristinOrganizationHandler.handleRequest(
+        generateHandlerRequestWithAdditionalQueryParameters(MOVED_IDENTIFIER, NONE),
+        output,
+        context);
+    var responseBody = GatewayResponse.fromOutputStream(output, Organization.class).getBody();
+    var actual = restApiMapper.readTree(responseBody);
 
-    assertThat(actual.isActive(), equalTo(null));
-    assertThat(actual.getReplacedBy(), equalTo(null));
+    assertThat(actual.has(ID), equalTo(true));
+    assertThat(actual.has(ACTIVE), equalTo(false));
+    assertThat(actual.has(REPLACED_BY), equalTo(false));
   }
 
   @Test
