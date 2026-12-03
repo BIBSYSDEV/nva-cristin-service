@@ -1,21 +1,17 @@
 package no.unit.nva.cristin.projects.fetch;
 
 import static no.unit.nva.cristin.common.Utils.getValidIdentifier;
-import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.projects.update.UpdateProjectResourceAccessCheck.USER_IDENTIFIER;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.net.HttpURLConnection;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import no.unit.nva.access.HandlerAccessCheck;
 import no.unit.nva.access.ResourceAccessCheck;
 import no.unit.nva.cristin.common.client.CristinAuthenticator;
 import no.unit.nva.cristin.common.handler.CristinHandler;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
-import no.unit.nva.cristin.persistence.model.ApprovalIdentifier;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
@@ -94,15 +90,9 @@ public class FetchCristinProjectHandler extends CristinHandler<Void, NvaProject>
     repository
         .findProjectApprovals(projectIdentifier)
         .map(ProjectApprovals::approvals)
-        .map(FetchCristinProjectHandler::linkedApprovalsOf)
+        .map(LinkedApproval::from)
         .ifPresent(project::setLinkedApprovals);
     return project;
-  }
-
-  private static List<LinkedApproval> linkedApprovalsOf(Set<ApprovalIdentifier> approvals) {
-    return approvals.stream()
-        .map(approval -> new LinkedApproval(approval.toId(DOMAIN_NAME)))
-        .toList();
   }
 
   private boolean doesNotHaveResourceAccess(RequestInfo requestInfo, NvaProject requestedProject)

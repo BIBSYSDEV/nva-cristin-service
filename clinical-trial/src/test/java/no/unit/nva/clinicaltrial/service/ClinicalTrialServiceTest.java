@@ -1,8 +1,10 @@
 package no.unit.nva.clinicaltrial.service;
 
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.clinicalHealthProjectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.eligibleProjectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrial;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
@@ -15,12 +17,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import no.unit.nva.client.FetchApiClient;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
 import no.unit.nva.cristin.persistence.model.Grant;
+import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
+import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.PersonIdentifier;
 import nva.commons.apigateway.exceptions.ConflictException;
@@ -144,6 +149,34 @@ class ClinicalTrialServiceTest {
   }
 
   @Test
+  void shouldPersistClinicalTrialWhenApprovalIsLinkedInTheClinicalTrialTable() throws Exception {
+    var user = randomUser();
+    var clinicalTrial = clinicalTrial(null);
+    var service =
+        new ClinicalTrialService(
+            _ -> clinicalHealthProjectManagedBy(user.personIdentifier()), repository);
+    linkApproval(clinicalTrial.projectIdentifier(), user);
+
+    service.save(clinicalTrial, user);
+
+    assertThat(
+        repository.findClinicalTrial(clinicalTrial.projectIdentifier()).orElseThrow().version(),
+        is(1L));
+  }
+
+  @Test
+  void shouldThrowConflictWhenProjectWithLinkedApprovalIsNotClinicalHealthProject()
+      throws Exception {
+    var user = randomUser();
+    var clinicalTrial = clinicalTrial(null);
+    var service =
+        new ClinicalTrialService(_ -> projectManagedBy(user.personIdentifier()), repository);
+    linkApproval(clinicalTrial.projectIdentifier(), user);
+
+    assertThrows(ConflictException.class, () -> service.save(clinicalTrial, user));
+  }
+
+  @Test
   void shouldThrowNotFoundWhenProjectDoesNotExist() {
     var service =
         new ClinicalTrialService(
@@ -153,6 +186,11 @@ class ClinicalTrialServiceTest {
             repository);
 
     assertThrows(NotFoundException.class, () -> service.save(clinicalTrial(null), randomUser()));
+  }
+
+  private void linkApproval(String projectIdentifier, User user) throws Exception {
+    repository.save(
+        user, new ProjectApprovals(projectIdentifier, Set.of(randomApprovalIdentifier()), null));
   }
 
   private ClinicalTrialService serviceReturningProjectManagedBy(PersonIdentifier personIdentifier) {
