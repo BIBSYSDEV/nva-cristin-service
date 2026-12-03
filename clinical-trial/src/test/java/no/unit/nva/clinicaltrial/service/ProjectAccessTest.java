@@ -3,6 +3,7 @@ package no.unit.nva.clinicaltrial.service;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.applicationAdmin;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrialAdmin;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
@@ -66,7 +67,12 @@ class ProjectAccessTest {
   void shouldThrowForbiddenWhenProjectManagerIsUnidentifiedAndCallerHasNoPersonIdentifier() {
     var project = projectManagedBy(null);
     var caller =
-        new User(randomString(), null, new CustomerIdentifier(UUID.randomUUID()), Set.of());
+        new User(
+            randomString(),
+            null,
+            new CustomerIdentifier(UUID.randomUUID()),
+            randomInstitutionIdentifier(),
+            Set.of());
 
     assertThrows(ForbiddenException.class, () -> ProjectAccess.granted(project, caller));
   }

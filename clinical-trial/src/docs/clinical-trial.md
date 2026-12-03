@@ -134,7 +134,8 @@ Submissions are listed without their inclusions; a submission is read in full th
 
 An entity row is written whole: the table owns `version` and `modifiedDate`, and an attribute the
 entity does not carry is removed. A period has no status yet, so a submission is accepted whether or
-not its period is open. The caller of a write is stored as a nested `actor` object.
+not its period is open. The caller of a write is stored as a nested `actor` object, whose `type` says whether it was
+a `User`, a `Client` or the `System`.
 
 Every write raises `version` on the entity and writes one Version item in the same transaction.
 Version items live in their own partition, keyed by the version, so a query on the entity's
@@ -163,7 +164,7 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
   output.
 - Writing a clinical trial or a submission requires the caller to be the project's manager: a
   `contributors[]` entry whose `roles[].type` is `ProjectManager` and whose `identity.id` is the
-  caller's person. User with access right MANAGE_KBS is allowed to write ClinicalTrial and Submission as well. `UpdateProjectResourceAccessCheck` in `cristin-project` already makes that check
+  caller's person. User with access right AccessRight.CLINICAL_TRIAL_ADMIN is allowed to write ClinicalTrial and Submission as well. `UpdateProjectResourceAccessCheck` in `cristin-project` already makes that check
   for project update.
 - Only Norwegian institutions report inclusions
 - Project manager submits 0 if there were no inclusion in period. Count can not be null. Not submitted (empty list) is considered as not reported

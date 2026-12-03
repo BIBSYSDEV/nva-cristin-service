@@ -10,8 +10,10 @@ import static no.unit.nva.common.IdCreatedLogger.CLIENT_CREATED_RESOURCE_TEMPLAT
 import static no.unit.nva.cristin.common.ErrorMessages.LINKED_APPROVALS_NOT_VALID;
 import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.organizationId;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.personId;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.SOME_UNIT_IDENTIFIER;
 import static no.unit.nva.cristin.projects.RandomProjectDataGenerator.randomApprovals;
@@ -76,6 +78,7 @@ import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.Role;
 import no.unit.nva.cristin.testing.HttpResponseFaker;
 import no.unit.nva.identifiers.CustomerIdentifier;
+import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.model.DateInfo;
 import no.unit.nva.model.Organization;
@@ -113,6 +116,7 @@ class CreateCristinProjectHandlerTest {
   private static final String CREATED_PROJECT_IDENTIFIER = "111222";
   private static final String CALLER_USERNAME = randomString();
   private static final PersonIdentifier CALLER_PERSON_IDENTIFIER = randomPersonIdentifier();
+  private static final OrganizationIdentifier CALLER_ORGANIZATION = randomInstitutionIdentifier();
   private static final CustomerIdentifier CALLER_CUSTOMER =
       new CustomerIdentifier(UUID.randomUUID());
 
@@ -632,6 +636,7 @@ class CreateCristinProjectHandlerTest {
         new HandlerRequestBuilder<NvaProject>(OBJECT_MAPPER)
             .withBody(randomNvaProject)
             .withCurrentCustomer(customerId)
+            .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
             .build();
     handler.handleRequest(input, output, context);
     var response = GatewayResponse.fromOutputStream(output, Object.class);
@@ -649,6 +654,7 @@ class CreateCristinProjectHandlerTest {
         new HandlerRequestBuilder<NvaProject>(OBJECT_MAPPER)
             .withBody(randomNvaProject)
             .withCurrentCustomer(customerId)
+            .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
             .withAccessRights(customerId, MANAGE_OWN_AFFILIATION)
             .build();
     handler.handleRequest(input, output, context);
@@ -855,6 +861,7 @@ class CreateCristinProjectHandlerTest {
         .withUserName(CALLER_USERNAME)
         .withPersonCristinId(personId(CALLER_PERSON_IDENTIFIER))
         .withCurrentCustomer(customerId)
+        .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
         .withAccessRights(customerId, MANAGE_OWN_RESOURCES)
         .build();
   }
@@ -866,12 +873,14 @@ class CreateCristinProjectHandlerTest {
         .withBody(body)
         .withUserName(CALLER_USERNAME)
         .withCurrentCustomer(customerId)
+        .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
         .withAccessRights(customerId, MANAGE_OWN_RESOURCES)
         .build();
   }
 
   private static User caller() {
-    return new User(CALLER_USERNAME, CALLER_PERSON_IDENTIFIER, CALLER_CUSTOMER, Set.of());
+    return new User(
+        CALLER_USERNAME, CALLER_PERSON_IDENTIFIER, CALLER_CUSTOMER, CALLER_ORGANIZATION, Set.of());
   }
 
   private void removeFieldsNotSupportedByPost(NvaProject expected) {
@@ -890,6 +899,7 @@ class CreateCristinProjectHandlerTest {
         .withUserName(CALLER_USERNAME)
         .withPersonCristinId(personId(CALLER_PERSON_IDENTIFIER))
         .withCurrentCustomer(customerId)
+        .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
         .withAccessRights(customerId, MANAGE_OWN_RESOURCES)
         .build();
   }

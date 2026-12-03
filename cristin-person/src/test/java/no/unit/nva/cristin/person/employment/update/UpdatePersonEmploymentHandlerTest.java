@@ -9,7 +9,6 @@ import static no.unit.nva.cristin.model.Constants.PERSON_ID;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ORGANIZATION;
 import static no.unit.nva.cristin.model.JsonPropertyNames.START_DATE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.TYPE;
-import static no.unit.nva.cristin.person.model.nva.JsonPropertyNames.FULL_TIME_PERCENTAGE;
 import static no.unit.nva.testutils.RandomDataGenerator.randomInteger;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static nva.commons.apigateway.AccessRight.MANAGE_OWN_AFFILIATION;
@@ -19,6 +18,8 @@ import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.amazonaws.services.lambda.runtime.Context;
@@ -31,6 +32,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.util.Map;
+import no.unit.nva.cristin.person.employment.query.QueryPersonEmploymentClient;
 import no.unit.nva.cristin.testing.HttpResponseFaker;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.GatewayResponse;
@@ -40,6 +42,8 @@ import nva.commons.core.paths.UriWrapper;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 public class UpdatePersonEmploymentHandlerTest {
 
@@ -49,11 +53,28 @@ public class UpdatePersonEmploymentHandlerTest {
       IoUtils.stringFromResources(Path.of("nvaApiCreateEmploymentRequest.json"));
   private static final String INVALID_URI = "https://example.org/hello";
   private static final String INVALID_VALUE = "hello";
-  private static final String END_DATE = "endDate";
+  private static final String FIELD_END_DATE = "endDate";
+  private static final String FIELD_FULL_TIME_PERCENTAGE = "fullTimeEquivalentPercentage";
   private static final URI TOP_ORG_ID =
       UriWrapper.fromUri(randomUri()).addChild("185.90.0.0").getUri();
 
+  private static final String THIRD_PARTY_SCOPE =
+      "https://api.nva.unit.no/scopes/third-party/employment-upsert";
+  private static final String THIRD_PARTY_CLIENT_ID = "some-third-party-client-id";
+  private static final String CRISTIN_QUERY_RESPONSE_JSON = "cristinQueryEmploymentResponse.json";
+  private static final String EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID = "1014";
+  private static final String EMPLOYMENT_NOT_AT_INSTITUTION_OF_TOP_ORG_ID = "1016";
+  private static final String EMPLOYMENT_NOT_IN_CRISTIN_RESPONSE = "9999";
+  private static final URI ORGANIZATION_AT_INSTITUTION_OF_TOP_ORG_ID =
+      UriWrapper.fromUri(randomUri()).addChild("185.15.0.0").getUri();
+  private static final URI ORGANIZATION_NOT_AT_INSTITUTION_OF_TOP_ORG_ID =
+      UriWrapper.fromUri(randomUri()).addChild("20202.0.0.0").getUri();
+  private static final String END_DATE_VALUE = "2030-01-01T00:00:00Z";
+  private static final String THIRD_PARTY_CAN_NOT_REMOVE_DATA =
+      "Third parties can not remove data. Only endDate can be null";
+
   private final HttpClient httpClientMock = mock(HttpClient.class);
+  private final HttpClient queryHttpClientMock = mock(HttpClient.class);
   private final Environment environment = new Environment();
   private Context context;
   private ByteArrayOutputStream output;
@@ -63,10 +84,15 @@ public class UpdatePersonEmploymentHandlerTest {
   void setUp() throws IOException, InterruptedException {
     when(httpClientMock.<String>send(any(), any()))
         .thenReturn(new HttpResponseFaker(EMPTY_JSON, 204));
+    when(queryHttpClientMock.<String>send(any(), any()))
+        .thenReturn(
+            new HttpResponseFaker(
+                IoUtils.stringFromResources(Path.of(CRISTIN_QUERY_RESPONSE_JSON)), 200));
     UpdatePersonEmploymentClient apiClient = new UpdatePersonEmploymentClient(httpClientMock);
+    var queryClient = new QueryPersonEmploymentClient(queryHttpClientMock);
     context = mock(Context.class);
     output = new ByteArrayOutputStream();
-    handler = new UpdatePersonEmploymentHandler(apiClient, environment);
+    handler = new UpdatePersonEmploymentHandler(apiClient, queryClient, environment);
   }
 
   @Test
@@ -130,7 +156,7 @@ public class UpdatePersonEmploymentHandlerTest {
   @Test
   void shouldReturnNoContentWhenEndDateIsNull() throws IOException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.putNull(END_DATE);
+    input.putNull(FIELD_END_DATE);
     var gatewayResponse = sendQuery(input.toString());
 
     assertEquals(HttpURLConnection.HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
@@ -139,13 +165,13 @@ public class UpdatePersonEmploymentHandlerTest {
   @Test
   void shouldThrowBadRequestWhenInvalidFullTimePercentage() throws IOException {
     var input = OBJECT_MAPPER.createObjectNode();
-    input.put(FULL_TIME_PERCENTAGE, INVALID_VALUE);
+    input.put(FIELD_FULL_TIME_PERCENTAGE, INVALID_VALUE);
     var gatewayResponse = sendQuery(input.toString());
 
     assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     assertThat(
         gatewayResponse.getBody(),
-        containsString(invalidFieldParameterMessage(FULL_TIME_PERCENTAGE)));
+        containsString(invalidFieldParameterMessage(FIELD_FULL_TIME_PERCENTAGE)));
   }
 
   @Test
@@ -157,6 +183,160 @@ public class UpdatePersonEmploymentHandlerTest {
     assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     assertThat(
         gatewayResponse.getBody(), containsString(ERROR_MESSAGE_NO_SUPPORTED_FIELDS_IN_PAYLOAD));
+  }
+
+  @Test
+  void shouldAllowNullFullTimePercentageWhenClientIsUserAdministrator() throws IOException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.putNull(FIELD_FULL_TIME_PERCENTAGE);
+    var gatewayResponse = sendQuery(input.toString());
+
+    assertEquals(HttpURLConnection.HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
+  }
+
+  @Test
+  void shouldReturnNoContentWhenThirdPartyUpdatesEmploymentAtOwnInstitution()
+      throws IOException, InterruptedException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
+    input.put(ORGANIZATION, ORGANIZATION_AT_INSTITUTION_OF_TOP_ORG_ID.toString());
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(
+            input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
+    verify(httpClientMock).send(any(), any());
+  }
+
+  @Test
+  void shouldReturnNoContentWhenThirdPartyRemovesEndDate() throws IOException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.putNull(FIELD_END_DATE);
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(
+            input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_NO_CONTENT, gatewayResponse.getStatusCode());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"startDate", "type", "organization", "fullTimeEquivalentPercentage"})
+  void shouldReturnThirdPartyErrorWhenThirdPartySendsNullForFieldWithOwnValidation(String field)
+      throws IOException, InterruptedException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.putNull(field);
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(
+            input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
+    assertThat(gatewayResponse.getBody(), containsString(THIRD_PARTY_CAN_NOT_REMOVE_DATA));
+    verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @Test
+  void shouldReturnNotFoundWhenThirdPartyUpdatesEmploymentOfPersonThatDoesNotExist()
+      throws IOException, InterruptedException {
+    when(queryHttpClientMock.<String>send(any(), any()))
+        .thenReturn(new HttpResponseFaker(EMPTY_JSON, HttpURLConnection.HTTP_BAD_REQUEST));
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(
+            input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_NOT_FOUND, gatewayResponse.getStatusCode());
+    verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @Test
+  void shouldReturnForbiddenWhenThirdPartyUpdatesEmploymentAtOtherInstitution()
+      throws IOException, InterruptedException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(
+            input.toString(), EMPLOYMENT_NOT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_FORBIDDEN, gatewayResponse.getStatusCode());
+    verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @Test
+  void shouldReturnForbiddenWhenThirdPartyMovesEmploymentToItsOwnInstitution()
+      throws IOException, InterruptedException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.put(ORGANIZATION, ORGANIZATION_AT_INSTITUTION_OF_TOP_ORG_ID.toString());
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(
+            input.toString(), EMPLOYMENT_NOT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_FORBIDDEN, gatewayResponse.getStatusCode());
+    verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @Test
+  void shouldReturnNotFoundWhenThirdPartyUpdatesEmploymentThatDoesNotExist()
+      throws IOException, InterruptedException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(input.toString(), EMPLOYMENT_NOT_IN_CRISTIN_RESPONSE, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_NOT_FOUND, gatewayResponse.getStatusCode());
+    verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @Test
+  void shouldReturnForbiddenWhenThirdPartyMovesEmploymentToOtherInstitution()
+      throws IOException, InterruptedException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.put(ORGANIZATION, ORGANIZATION_NOT_AT_INSTITUTION_OF_TOP_ORG_ID.toString());
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(
+            input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    assertEquals(HttpURLConnection.HTTP_FORBIDDEN, gatewayResponse.getStatusCode());
+    verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @Test
+  void shouldReturnBadRequestWhenThirdPartyHasNoTopLevelOrganization()
+      throws IOException, InterruptedException {
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
+
+    var gatewayResponse =
+        sendQueryAsThirdParty(input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, null);
+
+    assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
+    verify(httpClientMock, never()).send(any(), any());
+  }
+
+  private GatewayResponse<Void> sendQueryAsThirdParty(
+      String body, String employmentId, URI topLevelOrganization) throws IOException {
+    var builder =
+        new HandlerRequestBuilder<String>(OBJECT_MAPPER)
+            .withBody(body)
+            .withScope(THIRD_PARTY_SCOPE)
+            .withClientId(THIRD_PARTY_CLIENT_ID)
+            .withPathParameters(
+                Map.of(PERSON_ID, randomIntegerAsString(), EMPLOYMENT_ID, employmentId));
+    if (topLevelOrganization != null) {
+      builder.withTopLevelCristinOrgId(topLevelOrganization);
+    }
+    try (var input = builder.build()) {
+      handler.handleRequest(input, output, context);
+    }
+    return GatewayResponse.fromOutputStream(output, Void.class);
   }
 
   private static String randomIntegerAsString() {

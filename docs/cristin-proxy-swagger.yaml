@@ -2067,10 +2067,18 @@ paths:
       tags:
         - Person
       summary: Update person employment by identifiers
-      description: Updates person employment data
+      description: >
+        Updates person employment data.
+        Third-party clients can only update employments at their own institution, can not move
+        an employment to another institution, and can not set any field to null except endDate.
       operationId: UpdatePersonEmployment
       security:
-        - CognitoUserPool: ["https://api.nva.unit.no/scopes/backend", "https://api.nva.unit.no/scopes/frontend"]
+        - CognitoUserPool:
+            [
+              "https://api.nva.unit.no/scopes/backend",
+              "https://api.nva.unit.no/scopes/frontend",
+              "https://api.nva.unit.no/scopes/third-party/employment-upsert",
+            ]
       requestBody:
         description: Payload containing modifiable data for person employment
         required: true
@@ -2096,6 +2104,8 @@ paths:
           $ref: "#/components/responses/401"
         "403":
           $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
         "500":
           $ref: "#/components/responses/500"
         "502":
