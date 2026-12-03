@@ -176,14 +176,14 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
 - The four states the client renders from are: no clinical trial saved (`404`), ask; `Postponed`,
   ask again; `Yes`, offer the submission; `No`, offer nothing.
 - A submission is written only while `reportable` is `Yes`, `409` otherwise.
-- Writing `reportable` as `No` or `Postponed` withdraws the current period's submission, in the same
-  transaction. Inclusions are kept, a `Reported` submission is never touched, and a project with no
-  submission in that period only has its decision changed. Saving the submission again while
+- Writing `reportable` as `No` or `Postponed` withdraws the project's submitted submissions, in the
+  same transaction. Inclusions are kept, a `Reported` submission is never touched, and a project
+  with nothing submitted only has its decision changed. Saving the submission again while
   `reportable` is `Yes` submits it.
-- The current period is the newest period row that `Period.isOpen()` accepts. `isOpen()` answers
-  `true` for every row until the period carries a status, so newest rests on the identifier sorting
-  chronologically, which `2026-H1` does. A submission in an earlier period keeps its status, so a
-  trial that stops reporting can leave a `Submitted` submission behind there.
+- The withdrawal is not period-scoped yet. A period carries no status, so nothing says which period
+  is open, and every submitted submission of the project is withdrawn rather than one chosen by a
+  period ordering the data does not guarantee. Scoping it to the open period waits for the period
+  status.
 
 **Submission transitions when Clinical Trial status changes during open period**
 
@@ -192,7 +192,7 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
 | None                      | Only the decision changes                      | Only the decision changes                      | Only the decision changes; the project manager can now submit | Only the decision changes | Only the decision changes; the project manager can now submit | Only the decision changes |
 | SUBMITTED                 | → WITHDRAWN in the same write; inclusions kept | → WITHDRAWN in the same write; inclusions kept | –                                                             | –                         | –                                                             | –                         |
 | WITHDRAWN                 | –                                              | –                                              | Stays WITHDRAWN; saving or delivering restores it             | Stays WITHDRAWN           | Stays WITHDRAWN; saving or delivering restores it             | Stays WITHDRAWN           |
-| Closed periods            | Never touched                                  | Never touched                                  | Never touched                                                 | Never touched             | Never touched                                                 | Never touched             |
+| REPORTED                  | Never touched                                  | Never touched                                  | Never touched                                                 | Never touched             | Never touched                                                 | Never touched             |
 
 ## Open questions
 

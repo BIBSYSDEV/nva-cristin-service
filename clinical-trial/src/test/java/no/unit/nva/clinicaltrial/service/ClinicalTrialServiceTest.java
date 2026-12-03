@@ -17,7 +17,6 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE;
 
-import java.time.Year;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -27,7 +26,6 @@ import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
 import no.unit.nva.cristin.persistence.model.Grant;
 import no.unit.nva.cristin.persistence.model.Inclusion;
-import no.unit.nva.cristin.persistence.model.Period;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
@@ -46,8 +44,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 class ClinicalTrialServiceTest {
 
   private static final String TABLE_NAME = "clinical-trial";
-  private static final String EARLIER_PERIOD_ID = String.valueOf(Year.now().getValue() - 1);
-  private static final String CURRENT_PERIOD_ID = String.valueOf(Year.now().getValue());
 
   private ClinicalTrialRepository repository;
 
@@ -139,21 +135,36 @@ class ClinicalTrialServiceTest {
   }
 
   @Test
-  void shouldWithdrawOnlyCurrentPeriodSubmissionWhenTrialStopsBeingReportable() throws Exception {
+  void shouldWithdrawEverySubmittedSubmissionWhenTrialStopsBeingReportable() throws Exception {
     var user = randomUser();
     var service = serviceReturningProjectManagedBy(user.personIdentifier());
     var project = reportableTrialOf(service, user);
     var inclusions = List.of(new Inclusion(randomInstitutionIdentifier(), 3));
-    submissionIn(EARLIER_PERIOD_ID, project, inclusions, SubmissionStatus.SUBMITTED, user);
-    submissionIn(CURRENT_PERIOD_ID, project, inclusions, SubmissionStatus.SUBMITTED, user);
+    var firstPeriod = submissionOf(project, inclusions, SubmissionStatus.SUBMITTED, user);
+    var secondPeriod = submissionOf(project, inclusions, SubmissionStatus.SUBMITTED, user);
 
     service.save(new ClinicalTrial(project, Reportable.NO, 1L), user);
 
     assertThat(
-        repository.findSubmission(project, CURRENT_PERIOD_ID).orElseThrow().status(),
+        repository.findSubmission(project, firstPeriod).orElseThrow().status(),
         is(SubmissionStatus.WITHDRAWN));
     assertThat(
-        repository.findSubmission(project, EARLIER_PERIOD_ID).orElseThrow().status(),
+        repository.findSubmission(project, secondPeriod).orElseThrow().status(),
+        is(SubmissionStatus.WITHDRAWN));
+  }
+
+  @Test
+  void shouldNotWithdrawSubmissionWhenTrialStaysReportable() throws Exception {
+    var user = randomUser();
+    var service = serviceReturningProjectManagedBy(user.personIdentifier());
+    var project = reportableTrialOf(service, user);
+    var inclusions = List.of(new Inclusion(randomInstitutionIdentifier(), 3));
+    var period = submissionOf(project, inclusions, SubmissionStatus.SUBMITTED, user);
+
+    service.save(new ClinicalTrial(project, Reportable.YES, 1L), user);
+
+    assertThat(
+        repository.findSubmission(project, period).orElseThrow().status(),
         is(SubmissionStatus.SUBMITTED));
   }
 
@@ -281,13 +292,7 @@ class ClinicalTrialServiceTest {
   private String submissionOf(
       String project, List<Inclusion> inclusions, SubmissionStatus status, User user)
       throws Exception {
-    return submissionIn(randomPeriodIdentifier(), project, inclusions, status, user);
-  }
-
-  private String submissionIn(
-      String period, String project, List<Inclusion> inclusions, SubmissionStatus status, User user)
-      throws Exception {
-    repository.save(user, new Period(period, null));
+    var period = randomPeriodIdentifier();
     repository.save(user, new Submission(project, period, inclusions, status, null));
     return period;
   }

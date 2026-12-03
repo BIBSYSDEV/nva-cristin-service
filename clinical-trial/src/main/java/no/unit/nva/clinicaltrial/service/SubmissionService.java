@@ -10,7 +10,6 @@ import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.Inclusion;
-import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
@@ -77,7 +76,7 @@ public class SubmissionService {
         repository
             .findClinicalTrial(projectIdentifier)
             .orElseThrow(() -> new NotFoundException(CLINICAL_TRIAL_DOES_NOT_EXIST));
-    if (clinicalTrial.reportable() != Reportable.YES) {
+    if (!clinicalTrial.isReportable()) {
       throw new ConflictException(CLINICAL_TRIAL_IS_NOT_REPORTABLE);
     }
   }

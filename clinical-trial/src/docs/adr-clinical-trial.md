@@ -37,9 +37,10 @@
    answers `409` instead of accepting inclusions that nothing would deliver.
 9. **A trial that stops being reportable withdraws its submitted submissions, in the write that
    stops it.**
-10. **The withdrawal takes one submission, the current period's, which `Period.isOpen()` names.**
-    The clinical-trial write carries no period, so the repository answers with the first open period the
-    method accepts.
+10. **The withdrawal is not period-scoped yet.** The clinical-trial write carries no period and a
+    period row carries no status, so nothing names the open period. The write withdraws every
+    submitted submission of the project rather than picking one by an ordering the identifiers do
+    not guarantee, and the scoping is added once the period has a status.
 11. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
     `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
     does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
