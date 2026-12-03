@@ -997,7 +997,7 @@ paths:
         identifier. An Organization that has been moved or merged, and no longer exists
         upstream, is returned with its successor as partOf and with empty labels, no acronym and
         no hasPart. A moved or merged Organization has active set to false and its successor in
-        replacedBy. Both fields are omitted for an active Organization.
+        replacedBy.
       operationId: GetOrganizationByIdentifier
       parameters:
         - name: identifier
@@ -3501,7 +3501,7 @@ components:
           description: Two letter country code (ISO 3166-1 alpha-2)
         active:
           type: boolean
-          description: False when the Organization has been moved or merged. Only present when false, an Organization without this field is active
+          description: False when the Organization has been moved or merged
         replacedBy:
           type: object
           description: The Organization that replaced this Organization. Only present when it has been replaced

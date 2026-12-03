@@ -5,6 +5,7 @@
   "labels": {
     "en": "Fakultetsadministrasjonen"
   },
+  "active": true,
   "partOf": [
     {
       "type": "Organization",

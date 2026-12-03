@@ -523,10 +523,10 @@ class FetchCristinOrganizationHandlerTest {
   }
 
   @Test
-  void shouldNotIncludeActiveOrReplacedByWhenUpstreamSaysUnitIsActive() throws Exception {
+  void shouldIncludeActiveAndOmitReplacedByWhenUpstreamDoesNotSayUnitIsInactive() throws Exception {
     var activeUnit =
         getFromResources(CRISTIN_GET_RESPONSE_REPLACED_UNIT_JSON)
-            .replace("\"active\" : false", "\"active\" : true")
+            .replace("\"active\" : false", "\"ignoredActive\" : false")
             .replace("\"replaced_by\"", "\"ignored\"");
     doReturn(new HttpResponseFaker(activeUnit)).when(fetchOrgClient20230526).fetchGetResult(any());
 
@@ -538,7 +538,8 @@ class FetchCristinOrganizationHandlerTest {
     var actual = restApiMapper.readTree(responseBody);
 
     assertThat(actual.has(ID), equalTo(true));
-    assertThat(actual.has(ACTIVE), equalTo(false));
+    assertThat(actual.get(ACTIVE).isBoolean(), equalTo(true));
+    assertThat(actual.get(ACTIVE).asBoolean(), equalTo(true));
     assertThat(actual.has(REPLACED_BY), equalTo(false));
   }
 

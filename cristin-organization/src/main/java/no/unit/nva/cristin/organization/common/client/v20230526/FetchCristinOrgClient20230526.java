@@ -104,7 +104,14 @@ public class FetchCristinOrgClient20230526 extends ApiClient
     checkHttpStatusCode(
         getNvaApiId(identifier, ORGANIZATION_PATH), response.statusCode(), response.body());
 
-    return getDeserializedResponse(response, UnitDto.class);
+    var unit = getDeserializedResponse(response, UnitDto.class);
+    unit.setActive(isActiveUnlessUpstreamSaysInactive(unit));
+
+    return unit;
+  }
+
+  private boolean isActiveUnlessUpstreamSaysInactive(UnitDto unit) {
+    return !Boolean.FALSE.equals(unit.isActive());
   }
 
   private UnitDto createStubWithSuccessorAsParent(String identifier, UnitDto successor) {
