@@ -177,4 +177,6 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
    a system actor, or does that write go another way?
 2. The project context is served from `bibsysdev.github.io` today. Is the versioned
    `/cristin/project/context/{version}` plus `/cristin/project/ontology#` hosting landing before this
-   feature, and should the examples use it instead?
+   feature, and should the examples use it instead? The hosting is now proposed differently in
+   `docs/forslag-kontekst-og-ontologi-i-tjenesten.md`: `/context/{type}` served by one generic
+   handler, with shared terms kept in the existing namespace.

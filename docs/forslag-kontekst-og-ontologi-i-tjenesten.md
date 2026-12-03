@@ -7,11 +7,14 @@ Bakgrunn: https://sikt.atlassian.net/browse/NP-52021
 
 Vi foreslår at tjenesten selv serverer JSON-LD-kontekstene for typene den eier, og etter hvert ontologien for de samme begrepene. I dag ligger filene i fellesrepoet `BIBSYSDEV/bibsysdev.github.io` og vedlikeholdes uavhengig av koden.
 
-Akutte endringer i kontekst og ontologi gjøres fortsatt i fellesrepoet til forslaget er behandlet.
+Akutte endringer i kontekst og ontologi gjøres fortsatt i fellesrepoet til forslaget er behandlet. For `active` og `replacedBy` har vi valgt å la den felles konteksten stå urørt: ingen konsument leser feltene via JSON-LD i dag, og publication-api henter konteksten ved kjøring, så en feil der rammer ekspanderingen i alle miljøer.
+
+Forslaget erstatter skissen i åpent spørsmål 2 i `clinical-trial/src/docs/clinical-trial.md`, som nevner `/cristin/project/context/{version}` og `/cristin/project/ontology#`. Den skissen har `cristin` i stien, én rute per entitet og et eget navnerom per entitet.
 
 ## Problemet i dag
 
 - Modellen og konteksten endres hver for seg. PR #531 la `active` og `replacedBy` på `Organization`, mens `organization-context.json` ikke kjente til dem. Klienter som ekspanderer JSON-LD, mister da feltene uten at noe feiler.
+- Kontekstene bor flere steder. Finansiering har to kilder: `FundingSource` legger inn `funding_context.json` fra ressursene i tjenesten, mens `ListFundingSourcesHandler` peker på `funding-context.json` i fellesrepoet.
 - Konteksten er ikke versjonert. En endring i fellesrepoet gjelder alle miljøer og alle konsumenter samtidig.
 - Ontologien stemmer ikke med konteksten. `organization-context.json` peker på `https://nva.sikt.no/ontology/publication#hasPart`, mens `organization-ontology.ttl` definerer `hasPart` under `https://bibsysdev.github.io/src/organization-ontology.ttl#`. Ontologifila har bare denne ene egenskapen.
 - Flere svar herfra peker på kontekster som ikke finnes, for eksempel `https://example.org/person-search-context.json`.
@@ -65,7 +68,7 @@ Dette steget bør vente til noen faktisk bruker ontologien. JSON-LD-prosessorer 
 | 1 | Generell versjonert dokument-handler og `GET /context/{type}` med `organization` som første type | 150 linjer |
 | 2 | Avklar hvordan publication-api og NVI laster kontekster | ingen kode |
 | 3 | Bytt `@context` i organisasjonssvarene til det nye endepunktet | 40 linjer |
-| 4 | Flytt inn flere typer: person, prosjekt, finansiering | én ressursfil per type |
+| 4 | Flytt inn flere typer: person, prosjekt og finansiering. For finansiering samles de to kildene til én | én ressursfil per type |
 | 5 | `GET /ontology` når det finnes en konkret bruker | 120 linjer |
 
 ## Risiko og åpne spørsmål
