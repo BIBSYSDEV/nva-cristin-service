@@ -1,4 +1,4 @@
-package no.unit.nva.cristin.model;
+package no.unit.nva.cristin.persistence.model;
 
 import static nva.commons.core.attempt.Try.attempt;
 

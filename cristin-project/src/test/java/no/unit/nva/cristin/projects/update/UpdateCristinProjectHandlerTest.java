@@ -38,6 +38,7 @@ import static no.unit.nva.cristin.projects.model.cristin.CristinProject.KEYWORDS
 import static no.unit.nva.cristin.projects.model.cristin.CristinProject.METHOD;
 import static no.unit.nva.cristin.projects.model.nva.ContactInfo.CONTACT_PERSON;
 import static no.unit.nva.cristin.projects.model.nva.Funding.SOURCE;
+import static no.unit.nva.cristin.projects.model.nva.LinkedApproval.APPROVAL_TYPE;
 import static no.unit.nva.cristin.projects.update.ProjectPatchValidator.FUNDING_MISSING_REQUIRED_FIELDS_OR_NOT_VALID;
 import static no.unit.nva.cristin.projects.update.ProjectPatchValidator.KEYWORDS_MISSING_REQUIRED_FIELD_TYPE;
 import static no.unit.nva.cristin.projects.update.ProjectPatchValidator.MUST_BE_A_LIST;
@@ -134,7 +135,6 @@ class UpdateCristinProjectHandlerTest {
   public static final String CRISTIN_PRO_MANAGER_CODE = "PRO_MANAGER";
   public static final String ANOTHER_IDENTIFIER_THAN_USER = "999888";
   public static final String NOT_SOME_WEBPAGE = "<script>1</script>";
-  public static final String APPROVAL_TYPE = "Approval";
   private static final String CALLER_USERNAME = randomString();
   private static final PersonIdentifier CALLER_PERSON_IDENTIFIER = randomPersonIdentifier();
   private static final OrganizationIdentifier CALLER_ORGANIZATION = randomInstitutionIdentifier();
@@ -318,6 +318,27 @@ class UpdateCristinProjectHandlerTest {
 
     assertEquals(HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     verify(updateApiClient, never()).patch(any(), any());
+  }
+
+  @Test
+  void shouldPatchCristinAndPersistApprovalsWhenPayloadCarriesBoth() throws Exception {
+    handler = spy(handler);
+    doReturn(true).when(handler).hasResourceAccess(any());
+    var approval = randomApprovalIdentifier();
+    when(repository.findProjectApprovals(projectIdentifier()))
+        .thenReturn(Optional.of(new ProjectApprovals(projectIdentifier(), Set.of(), null)));
+    var input =
+        (ObjectNode)
+            OBJECT_MAPPER.readTree(IoUtils.stringFromResources(Path.of(PATCH_REQUEST_JSON)));
+    input.set(
+        LINKED_APPROVALS,
+        OBJECT_MAPPER.createArrayNode().add(approval(approval.toId(DOMAIN_NAME).toString())));
+
+    handler.handleRequest(callerRequest(input.toString()), output, context);
+
+    verify(updateApiClient).patch(any(), any());
+    verify(repository)
+        .save(caller(), new ProjectApprovals(projectIdentifier(), Set.of(approval), null));
   }
 
   @Test

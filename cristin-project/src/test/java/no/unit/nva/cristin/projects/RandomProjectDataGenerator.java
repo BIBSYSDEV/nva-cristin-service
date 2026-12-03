@@ -185,7 +185,7 @@ public class RandomProjectDataGenerator {
    * @return valid NvaProject with random data
    */
   public static NvaProject randomMinimalNvaProject() {
-    final String identifier = randomString();
+    final String identifier = randomInteger().toString();
     return new NvaProject.Builder()
         .withId(UriUtils.createNvaProjectId(identifier))
         .withIdentifiers(

@@ -6,8 +6,10 @@ import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
 import no.unit.nva.cristin.persistence.model.ClinicalTrialWithSubmissions;
+import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
+import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.ConflictException;
@@ -37,10 +39,21 @@ public class ClinicalTrialService {
 
   public void save(ClinicalTrial clinicalTrial, User user)
       throws ApiGatewayException, ConditionFailedException, ItemNotFoundException {
-    var project = projectsApi.executeFetch(clinicalTrial.projectIdentifier());
+    var projectIdentifier = clinicalTrial.projectIdentifier();
+    var project =
+        withLinkedApprovals(projectsApi.executeFetch(projectIdentifier), projectIdentifier);
     var writer = ProjectAccess.granted(project, user);
     verifyEligible(project);
     repository.save(writer, clinicalTrial);
+  }
+
+  private NvaProject withLinkedApprovals(NvaProject project, String projectIdentifier) {
+    repository
+        .findProjectApprovals(projectIdentifier)
+        .map(ProjectApprovals::approvals)
+        .map(LinkedApproval::from)
+        .ifPresent(project::setLinkedApprovals);
+    return project;
   }
 
   public ClinicalTrialWithSubmissions find(String projectIdentifier, User user)

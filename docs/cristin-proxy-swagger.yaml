@@ -543,6 +543,8 @@ paths:
           $ref: "#/components/responses/401"
         "403":
           $ref: "#/components/responses/403"
+        "409":
+          $ref: "#/components/responses/409"
         "500":
           $ref: "#/components/responses/500"
         "502":
@@ -3118,6 +3120,8 @@ components:
         clinicalTrialEligible:
           type: boolean
           description: Whether the project qualifies as a clinical treatment study
+        linkedApprovals:
+          $ref: "#/components/schemas/LinkedApprovals"
     ProjectPost:
       type: object
       properties:
@@ -3283,6 +3287,8 @@ components:
     ProjectPatch:
       type: object
       properties:
+        linkedApprovals:
+          $ref: "#/components/schemas/LinkedApprovals"
         title:
           type: string
           pattern: ".+"
@@ -3530,6 +3536,23 @@ components:
           description: The project code for the funding
         labels:
           $ref: "#/components/schemas/Languages"
+    LinkedApprovals:
+      type: array
+      description: Approvals registered in NVA and linked to the project
+      items:
+        type: object
+        required:
+          - type
+          - id
+        properties:
+          type:
+            type: string
+            enum:
+              - Approval
+          id:
+            type: string
+            format: uri
+            description: Identifier of the approval
     Approvals:
       type: array
       required: [date, authority, status]
