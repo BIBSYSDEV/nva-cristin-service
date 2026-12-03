@@ -48,6 +48,7 @@ class SaveClinicalTrialHandlerTest {
 
   private static final String TABLE_NAME = "clinical-trial";
   private static final String PROJECT_MANAGER = "ProjectManager";
+  private static final String BACKEND_SCOPE = "https://api.nva.unit.no/scopes/backend";
   private static final String IDENTIFIER = "identifier";
   private static final String IF_MATCH = "If-Match";
   private static final String OUTDATED_VERSION = "7";
@@ -72,6 +73,24 @@ class SaveClinicalTrialHandlerTest {
   @Test
   void shouldReturnCreatedWhenProjectManagerCreatesClinicalTrial() throws Exception {
     handler.handleRequest(postRequest(randomProjectIdentifier()), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, Void.class).getStatusCode(), is(HTTP_CREATED));
+  }
+
+  @Test
+  void shouldReturnCreatedWhenBackendClientCreatesClinicalTrial() throws Exception {
+    var request =
+        creating(
+                new HandlerRequestBuilder<ClinicalTrialRequest>(dtoObjectMapper)
+                    .withBody(new ClinicalTrialRequest(Reportable.YES))
+                    .withPathParameters(Map.of(IDENTIFIER, randomProjectIdentifier()))
+                    .withScope(BACKEND_SCOPE)
+                    .withClientId(randomString())
+                    .withCurrentCustomer(randomCustomer()))
+            .build();
+
+    handler.handleRequest(request, output, context());
 
     assertThat(
         GatewayResponse.fromOutputStream(output, Void.class).getStatusCode(), is(HTTP_CREATED));

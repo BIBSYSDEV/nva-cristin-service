@@ -6,7 +6,7 @@ import static no.unit.nva.cristin.common.Utils.readJsonFromInput;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
 import static no.unit.nva.cristin.model.Constants.OBJECT_MAPPER;
 import static no.unit.nva.cristin.model.JsonPropertyNames.LINKED_APPROVALS;
-import static no.unit.nva.cristin.projects.actor.RequestActor.actorFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static no.unit.nva.cristin.projects.update.UpdateProjectResourceAccessCheck.USER_IDENTIFIER;
 import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
@@ -113,7 +113,7 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
       return null;
     }
 
-    var caller = actorFrom(requestInfo);
+    var caller = fromRequestInfo(requestInfo);
     var approvals = approvalIdentifiersOf(objectNode.get(LINKED_APPROVALS));
     patchCristin(hasCristinFields, requestInfo, cristinJson);
     persistLinkedApprovals(getValidIdentifier(requestInfo), approvals, caller);

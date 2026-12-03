@@ -37,7 +37,7 @@ class RequestActorTest {
     var requestInfo = machineClient(BACKEND_SCOPE, customer);
 
     assertThat(
-        RequestActor.actorFrom(requestInfo),
+        RequestActor.fromRequestInfo(requestInfo),
         is(new Client(CLIENT_ID, ClientType.BACKEND, customer, ORGANIZATION)));
   }
 
@@ -47,7 +47,7 @@ class RequestActorTest {
     var requestInfo = machineClient(THIRD_PARTY_SCOPE, customer);
 
     assertThat(
-        RequestActor.actorFrom(requestInfo),
+        RequestActor.fromRequestInfo(requestInfo),
         is(new Client(CLIENT_ID, ClientType.THIRD_PARTY, customer, ORGANIZATION)));
   }
 
@@ -57,7 +57,7 @@ class RequestActorTest {
     var requestInfo = machineClient(THIRD_PARTY_SCOPE + "," + BACKEND_SCOPE, customer);
 
     assertThat(
-        RequestActor.actorFrom(requestInfo),
+        RequestActor.fromRequestInfo(requestInfo),
         is(new Client(CLIENT_ID, ClientType.BACKEND, customer, ORGANIZATION)));
   }
 
@@ -74,7 +74,7 @@ class RequestActorTest {
                 .withTopLevelCristinOrgId(organizationId(ORGANIZATION)));
 
     assertThat(
-        RequestActor.actorFrom(requestInfo),
+        RequestActor.fromRequestInfo(requestInfo),
         is(new User(USERNAME, personIdentifier, customer, ORGANIZATION, Set.of())));
   }
 

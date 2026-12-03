@@ -11,7 +11,7 @@ import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.Inclusion;
 import no.unit.nva.cristin.persistence.model.Submission;
-import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.OrganizationIdentifier;
@@ -49,19 +49,19 @@ public class SubmissionService {
         ClinicalTrialRepository.defaultRepository());
   }
 
-  public void save(Submission submission, User user)
+  public void save(Submission submission, Actor actor)
       throws ApiGatewayException, ConditionFailedException, ItemNotFoundException {
     var project = projectsApi.executeFetch(submission.projectIdentifier());
-    var writer = ProjectAccess.granted(project, user);
+    var writer = ClinicalTrialAccess.writer(project, actor);
     verifyClinicalTrialExists(submission.projectIdentifier());
     verifyPeriodExists(submission.periodIdentifier());
     verifyInclusions(submission.inclusions());
     repository.save(writer, submission.submit());
   }
 
-  public Submission find(String projectIdentifier, String periodIdentifier, User user)
+  public Submission find(String projectIdentifier, String periodIdentifier, Actor actor)
       throws ApiGatewayException {
-    ProjectAccess.reader(projectsApi.executeFetch(projectIdentifier), user);
+    ClinicalTrialAccess.verifyReader(projectsApi.executeFetch(projectIdentifier), actor);
     return repository
         .findSubmission(projectIdentifier, periodIdentifier)
         .orElseThrow(() -> new NotFoundException(SUBMISSION_DOES_NOT_EXIST));

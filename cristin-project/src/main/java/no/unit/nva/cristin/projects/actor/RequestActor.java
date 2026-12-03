@@ -33,7 +33,7 @@ public final class RequestActor {
 
   private RequestActor() {}
 
-  public static Actor actorFrom(RequestInfo requestInfo) throws ApiGatewayException {
+  public static Actor fromRequestInfo(RequestInfo requestInfo) throws ApiGatewayException {
     return isMachineClient(requestInfo) ? clientFrom(requestInfo) : userFrom(requestInfo);
   }
 
@@ -60,7 +60,7 @@ public final class RequestActor {
     return null;
   }
 
-  public static User userFrom(RequestInfo requestInfo) throws ApiGatewayException {
+  private static User userFrom(RequestInfo requestInfo) throws ApiGatewayException {
     return new User(
         requestInfo.getUserName(),
         personIdentifierOf(requestInfo),
