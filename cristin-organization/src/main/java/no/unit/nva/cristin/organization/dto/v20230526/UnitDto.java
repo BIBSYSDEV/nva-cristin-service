@@ -22,6 +22,12 @@ public class UnitDto implements JsonSerializable {
   private final URI uri;
   private final String country;
 
+  @JsonProperty("active")
+  private Boolean active;
+
+  @JsonProperty("replaced_by")
+  private UnitDto replacedBy;
+
   /** Default and JSON constructor. */
   @JsonCreator
   public UnitDto(
@@ -87,6 +93,22 @@ public class UnitDto implements JsonSerializable {
 
   public String getCountry() {
     return country;
+  }
+
+  public Boolean isActive() {
+    return active;
+  }
+
+  public void setActive(Boolean active) {
+    this.active = active;
+  }
+
+  public UnitDto getReplacedBy() {
+    return replacedBy;
+  }
+
+  public void setReplacedBy(UnitDto replacedBy) {
+    this.replacedBy = replacedBy;
   }
 
   @Override

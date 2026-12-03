@@ -11,7 +11,10 @@ import static no.unit.nva.cristin.model.Constants.NONE;
 import static no.unit.nva.cristin.model.Constants.NOT_FOUND_MESSAGE_TEMPLATE;
 import static no.unit.nva.cristin.model.Constants.ORGANIZATION_PATH;
 import static no.unit.nva.cristin.model.Constants.UNITS_PATH;
+import static no.unit.nva.cristin.model.JsonPropertyNames.ACTIVE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.DEPTH;
+import static no.unit.nva.cristin.model.JsonPropertyNames.ID;
+import static no.unit.nva.cristin.model.JsonPropertyNames.REPLACED_BY;
 import static no.unit.nva.cristin.testing.HttpResponseFaker.LINK_EXAMPLE_VALUE;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static no.unit.nva.utils.UriUtils.getCristinUri;
@@ -25,6 +28,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasKey;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -80,7 +84,12 @@ class FetchCristinOrganizationHandlerTest {
       "Department of Medical Biochemistry";
   public static final String EMPTY_JSON = "{}";
   public static final String ACCEPT_HEADER_EXAMPLE = "application/json; version=%s";
-  public static final String SOME_IDENTIFIER = "1.2.3.4";
+  public static final String SOME_IDENTIFIER = "185.15.0.10";
+  public static final String MOVED_IDENTIFIER = "185.15.0.99";
+  public static final String REDIRECT_DISABLED = "redirect=false";
+  public static final String IDENTIFIER_WITH_LEADING_ZERO = "0185.15.0.10";
+  public static final String CRISTIN_GET_RESPONSE_REPLACED_UNIT_JSON =
+      "cristinGetResponseReplacedUnit.json";
   public static final String CRISTIN_GET_RESPONSE_JSON = "cristinGetResponse.json";
   public static final String CRISTIN_GET_RESPONSE_SUB_UNITS_JSON =
       "cristinGetResponseSubUnits.json";
@@ -180,6 +189,18 @@ class FetchCristinOrganizationHandlerTest {
     assertEquals(HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     assertThat(
         actualDetail, containsString(ERROR_MESSAGE_INVALID_PATH_PARAMETER_FOR_ID_FOUR_NUMBERS));
+  }
+
+  @Test
+  void shouldReturnBadRequestResponseWhenIdentifierHasLeadingZero() throws IOException {
+    fetchCristinOrganizationHandler.handleRequest(
+        generateHandlerRequest(IDENTIFIER_WITH_LEADING_ZERO), output, context);
+    var gatewayResponse = parseFailureResponse();
+
+    assertEquals(HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
+    assertThat(
+        getProblemDetail(gatewayResponse),
+        containsString(ERROR_MESSAGE_INVALID_PATH_PARAMETER_FOR_ID_FOUR_NUMBERS));
   }
 
   @Test
@@ -343,12 +364,8 @@ class FetchCristinOrganizationHandlerTest {
   void shouldReturnsNotFoundResponseWhenUpstreamReturnNotFoundAndVersionIs20230526()
       throws Exception {
     var fakeHttpResponse = new HttpResponseFaker(EMPTY_JSON, HTTP_NOT_FOUND);
-    var fakeSubUnitHttpResponse = new HttpResponseFaker("[]", HTTP_OK);
 
-    doReturn(fakeHttpResponse)
-        .doReturn(fakeSubUnitHttpResponse)
-        .when(fetchOrgClient20230526)
-        .fetchGetResult(any());
+    doReturn(fakeHttpResponse).when(fetchOrgClient20230526).fetchGetResult(any());
 
     fetchCristinOrganizationHandler =
         new FetchCristinOrganizationHandler(clientProvider, new Environment());
@@ -448,6 +465,122 @@ class FetchCristinOrganizationHandlerTest {
     assertThat(actualOrg.getHasPart().size(), equalTo(10));
     assertThat(containsIdentifier(actualOrg, "185.15.0.111"), equalTo(true));
     assertThat(containsIdentifier(actualOrg, "185.15.0.222"), equalTo(true));
+  }
+
+  @Test
+  void shouldAskUpstreamNotToRedirectWhenFetchingUnit() throws Exception {
+    doReturn(new HttpResponseFaker(getFromResources(CRISTIN_GET_RESPONSE_JSON)))
+        .when(fetchOrgClient20230526)
+        .fetchGetResult(any());
+
+    fetchCristinOrganizationHandler.handleRequest(
+        generateHandlerRequestWithoutDepth(), output, context);
+
+    verify(fetchOrgClient20230526, times(1))
+        .fetchGetResult(argThat(uri -> uri.toString().contains(REDIRECT_DISABLED)));
+  }
+
+  @Test
+  void shouldReturnRequestedIdWithSuccessorAsParentWhenMovedUnitIsDeletedUpstream()
+      throws Exception {
+    doReturn(new HttpResponseFaker(EMPTY_JSON, HTTP_NOT_FOUND))
+        .doReturn(new HttpResponseFaker(getFromResources(CRISTIN_GET_RESPONSE_JSON)))
+        .when(fetchOrgClient20230526)
+        .fetchGetResult(any());
+
+    var actual = fetchOrganizationWithoutDepth(MOVED_IDENTIFIER);
+
+    verify(fetchOrgClient20230526, times(1))
+        .fetchGetResult(argThat(uri -> !uri.toString().contains(REDIRECT_DISABLED)));
+    assertThatOrganizationIsRequestedUnitWithSuccessorTrail(actual);
+  }
+
+  @Test
+  void shouldReturnRequestedIdWithSuccessorAsParentWhenUpstreamRespondsWithSuccessor()
+      throws Exception {
+    doReturn(new HttpResponseFaker(getFromResources(CRISTIN_GET_RESPONSE_JSON)))
+        .when(fetchOrgClient20230526)
+        .fetchGetResult(any());
+
+    var actual = fetchOrganizationWithoutDepth(MOVED_IDENTIFIER);
+
+    assertThatOrganizationIsRequestedUnitWithSuccessorTrail(actual);
+  }
+
+  @Test
+  void shouldReturnInactiveUnitWithReplacedByWhenUnitIsReplacedUpstream() throws Exception {
+    doReturn(new HttpResponseFaker(getFromResources(CRISTIN_GET_RESPONSE_REPLACED_UNIT_JSON)))
+        .when(fetchOrgClient20230526)
+        .fetchGetResult(any());
+
+    var actual = fetchOrganizationWithoutDepth(MOVED_IDENTIFIER);
+
+    assertThat(actual.getId(), equalTo(getNvaApiId(MOVED_IDENTIFIER, ORGANIZATION_PATH)));
+    assertThat(actual.getLabels().get(ENGLISH_LANGUAGE_KEY), equalTo("Replaced unit"));
+    assertThat(actual.isActive(), equalTo(false));
+    assertThat(
+        actual.getReplacedBy().getId(), equalTo(getNvaApiId(SOME_IDENTIFIER, ORGANIZATION_PATH)));
+  }
+
+  @Test
+  void shouldIncludeActiveAndOmitReplacedByWhenUpstreamDoesNotSayUnitIsInactive() throws Exception {
+    var activeUnit =
+        getFromResources(CRISTIN_GET_RESPONSE_REPLACED_UNIT_JSON)
+            .replace("\"active\" : false", "\"ignoredActive\" : false")
+            .replace("\"replaced_by\"", "\"ignored\"");
+    doReturn(new HttpResponseFaker(activeUnit)).when(fetchOrgClient20230526).fetchGetResult(any());
+
+    fetchCristinOrganizationHandler.handleRequest(
+        generateHandlerRequestWithAdditionalQueryParameters(MOVED_IDENTIFIER, NONE),
+        output,
+        context);
+    var responseBody = GatewayResponse.fromOutputStream(output, Organization.class).getBody();
+    var actual = restApiMapper.readTree(responseBody);
+
+    assertThat(actual.has(ID), equalTo(true));
+    assertThat(actual.get(ACTIVE).isBoolean(), equalTo(true));
+    assertThat(actual.get(ACTIVE).asBoolean(), equalTo(true));
+    assertThat(actual.has(REPLACED_BY), equalTo(false));
+  }
+
+  @Test
+  void shouldNotFetchSubUnitsFromUpstreamWhenUnitIsMoved() throws Exception {
+    doReturn(new HttpResponseFaker(getFromResources(CRISTIN_GET_RESPONSE_JSON)))
+        .when(fetchOrgClient20230526)
+        .fetchGetResult(any());
+
+    fetchCristinOrganizationHandler.handleRequest(
+        generateHandlerRequest(MOVED_IDENTIFIER), output, context);
+    var actual =
+        GatewayResponse.fromOutputStream(output, Organization.class)
+            .getBodyObject(Organization.class);
+
+    verify(fetchOrgClient20230526, times(1)).fetchGetResult(any());
+    assertThatOrganizationIsRequestedUnitWithSuccessorTrail(actual);
+  }
+
+  private Organization fetchOrganizationWithoutDepth(String identifier) throws IOException {
+    fetchCristinOrganizationHandler.handleRequest(
+        generateHandlerRequestWithAdditionalQueryParameters(identifier, NONE), output, context);
+
+    return GatewayResponse.fromOutputStream(output, Organization.class)
+        .getBodyObject(Organization.class);
+  }
+
+  private void assertThatOrganizationIsRequestedUnitWithSuccessorTrail(Organization actual) {
+    var successor = actual.getPartOf().getFirst();
+    var faculty = successor.getPartOf().getFirst();
+    var topLevel = faculty.getPartOf().getFirst();
+
+    assertThat(actual.getId(), equalTo(getNvaApiId(MOVED_IDENTIFIER, ORGANIZATION_PATH)));
+    assertThat(actual.getLabels(), equalTo(emptyMap()));
+    assertThat(actual.isActive(), equalTo(false));
+    assertThat(actual.getReplacedBy().getId(), equalTo(successor.getId()));
+    assertThat(successor.getId(), equalTo(getNvaApiId(SOME_IDENTIFIER, ORGANIZATION_PATH)));
+    assertThat(successor.getHasPart().isEmpty(), equalTo(true));
+    assertThat(faculty.getId(), equalTo(getNvaApiId("185.15.0.0", ORGANIZATION_PATH)));
+    assertThat(topLevel.getId(), equalTo(getNvaApiId("185.90.0.0", ORGANIZATION_PATH)));
+    assertThat(actual.getCountry(), equalTo(NORWEGIAN_LANGUAGE_KEY_UPPERCASE));
   }
 
   private boolean containsIdentifier(Organization actualOrg, String identifier) {
