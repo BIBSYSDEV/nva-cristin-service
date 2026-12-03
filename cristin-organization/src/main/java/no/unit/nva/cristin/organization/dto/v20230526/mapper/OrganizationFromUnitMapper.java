@@ -31,9 +31,13 @@ public class OrganizationFromUnitMapper implements Function<UnitDto, Organizatio
         .withHasPart(unitsToOrganizations(unitDto.getSubUnits()))
         .withPartOf(singleUnitToOrganizations(unitDto.getParentUnit()))
         .withCountry(unitDto.getCountry())
-        .withActive(unitDto.isActive())
+        .withActive(isActiveUnlessUpstreamSaysInactive(unitDto))
         .withReplacedBy(toOrganizationReference(unitDto.getReplacedBy()))
         .build();
+  }
+
+  private boolean isActiveUnlessUpstreamSaysInactive(UnitDto unitDto) {
+    return !Boolean.FALSE.equals(unitDto.isActive());
   }
 
   private Organization toOrganizationReference(UnitDto unitDto) {
