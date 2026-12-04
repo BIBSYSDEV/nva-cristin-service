@@ -51,10 +51,5 @@
     without leaving unreachable rows behind.
 13. **The period is served by its own API, under the `clinical-trial` base path.** A period
     is not a sub-resource of a project or cristin, so it does not belong under `/cristin/project`.
-14. **Periods are listed, newest first, by an application admin only.** The list is one query on the
-    constant `PERIOD` partition, so the newest-first ordering is applied in the service rather than
-    by a sort key, and the list stays small enough not to page. Read access follows write access:
-    only the role that creates a period can see them, so the endpoint does not become a way for a
-    project manager to discover periods that are not open to them yet. Widening it to
-    `CLINICAL_TRIAL_ADMIN`, or to any authenticated caller, is a later decision that depends on the
-    period gaining a status.
+14. **Periods are listed, newest first, by a clinical trial admin or an application admin.** The
+    list is one query on the constant `PERIOD` partition.

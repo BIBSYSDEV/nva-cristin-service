@@ -77,7 +77,7 @@ class ListPeriodsHandlerTest {
   }
 
   @Test
-  void shouldReturnForbiddenWhenCallerIsNotApplicationAdmin() throws Exception {
+  void shouldReturnForbiddenWhenCallerHasNoAdminGrant() throws Exception {
     handler.handleRequest(requestWithoutAccessRight(), output, context());
 
     assertThat(

@@ -2,13 +2,17 @@ package no.unit.nva.clinicaltrial.service;
 
 import static java.util.Comparator.comparing;
 import static no.unit.nva.cristin.persistence.model.Grant.APPLICATION_ADMIN;
+import static no.unit.nva.cristin.persistence.model.Grant.BACKEND_CLIENT;
+import static no.unit.nva.cristin.persistence.model.Grant.CLINICAL_TRIAL_ADMIN;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
+import no.unit.nva.cristin.persistence.model.Grant;
 import no.unit.nva.cristin.persistence.model.Period;
 import no.unit.nva.cristin.persistence.model.actor.Actor;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
@@ -22,6 +26,9 @@ public class PeriodService {
       "Reporting period must be a four digit year";
 
   private static final Pattern YEAR = Pattern.compile("\\d{4}");
+
+  private static final Set<Grant> PERIOD_READERS =
+      Set.of(CLINICAL_TRIAL_ADMIN, APPLICATION_ADMIN, BACKEND_CLIENT);
 
   private final transient ClinicalTrialRepository repository;
 
@@ -42,7 +49,7 @@ public class PeriodService {
   }
 
   public List<Period> list(Actor actor) throws ForbiddenException {
-    verifyApplicationAdmin(actor);
+    verifyUser(actor);
     return repository.listPeriods().stream()
         .sorted(comparing(Period::identifier).reversed())
         .toList();
@@ -50,6 +57,12 @@ public class PeriodService {
 
   private static void verifyApplicationAdmin(Actor actor) throws ForbiddenException {
     if (!actor.grants().contains(APPLICATION_ADMIN)) {
+      throw new ForbiddenException();
+    }
+  }
+
+  private static void verifyUser(Actor actor) throws ForbiddenException {
+    if (PERIOD_READERS.stream().noneMatch(actor.grants()::contains)) {
       throw new ForbiddenException();
     }
   }

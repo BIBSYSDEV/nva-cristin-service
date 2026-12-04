@@ -1,6 +1,7 @@
 package no.unit.nva.clinicaltrial.service;
 
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.applicationAdmin;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrialAdmin;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodYear;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -53,7 +54,16 @@ class PeriodServiceTest {
   }
 
   @Test
-  void shouldThrowForbiddenWhenListingAsNonApplicationAdmin() {
+  void shouldListPeriodsWhenCallerIsClinicalTrialAdmin() throws Exception {
+    service.save(new Period(NEWEST_PERIOD_ID, null), applicationAdmin());
+
+    assertThat(
+        service.list(clinicalTrialAdmin()).stream().map(Period::identifier).toList(),
+        contains(NEWEST_PERIOD_ID));
+  }
+
+  @Test
+  void shouldThrowForbiddenWhenListingWithoutAdminGrant() {
     assertThrows(ForbiddenException.class, () -> service.list(randomUser()));
   }
 
