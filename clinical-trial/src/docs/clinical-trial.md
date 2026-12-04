@@ -5,13 +5,13 @@ as clinical trials, and how many participants each organization has included in 
 
 ## Terms
 
-| Term          | Meaning                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------- |
-| ClinicalTrial | The project as a clinical trial. One per project.                                                 |
-| Submission    | Inclusions per organization for one period, with a status. One per project per period.            |
-| Inclusion     | Number of participants included at one organization during one period.                            |
-| Period        | Shared reporting window, such as `2026-H1`. Opened and closed by the admin side, not by this API. |
-| Version       | Version of entity, including the caller                                                           |
+| Term          | Meaning                                                                              |
+| ------------- |--------------------------------------------------------------------------------------|
+| ClinicalTrial | The project as a clinical trial. One per project.                                    |
+| Submission    | Inclusions per organization for one period, with a status. One per project per period. |
+| Inclusion     | Number of participants included at one organization during one period.               |
+| Period        | Period identified by a year such as `2026`          |
+| Version       | Version of entity, including the caller                                              |
 
 ## Endpoints
 
@@ -73,14 +73,14 @@ anything has been saved there yet. Both fields are omitted when the project is n
   "submissions": [
     {
       "type": "Submission",
-      "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026-H1",
-      "period": "2026-H1",
+      "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026",
+      "period": "2026",
       "status": "Submitted"
     },
     {
       "type": "Submission",
-      "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2025-H2",
-      "period": "2025-H2",
+      "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2025",
+      "period": "2025",
       "status": "Reported"
     }
   ]
@@ -108,9 +108,9 @@ Submissions are listed without their inclusions; a submission is read in full th
 {
   "type": "Submission",
   "@context": "https://bibsysdev.github.io/src/project-context.json",
-  "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026-H1",
+  "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026",
   "project": "https://api.nva.unit.no/cristin/project/987654",
-  "period": "2026-H1",
+  "period": "2026",
   "status": "Submitted",
   "inclusions": [
     {
@@ -127,9 +127,9 @@ Submissions are listed without their inclusions; a submission is read in full th
 | Type             | PK                                | SK                     | Attributes                                                        |
 | ---------------- | --------------------------------- | ---------------------- | ----------------------------------------------------------------- |
 | ClinicalTrial    | `PROJECT#987654`                  | `CLINICAL_TRIAL`       | `type`, `reportable`, `version`, `modifiedDate`                   |
-| Submission       | `PROJECT#987654`                  | `SUBMISSION#2026-H1`   | `type`, `status`, `inclusions[]`, `version`, `modifiedDate`       |
+| Submission       | `PROJECT#987654`                  | `SUBMISSION#2026`      | `type`, `status`, `inclusions[]`, `version`, `modifiedDate`       |
 | ProjectApprovals | `PROJECT#987654`                  | `APPROVALS`            | `type`, `approvals[]`, `version`, `modifiedDate`                  |
-| Period           | `PERIOD`                          | `2026-H1`              | `type`, `version`, `modifiedDate`                                 |
+| Period           | `PERIOD`                          | `2026`                 | `type`, `version`, `modifiedDate`                                 |
 | Version          | `HISTORY#<entity PK>#<entity SK>` | `<version, 19 digits>` | `type`, `entityType`, `entity`, `actor`, `action`, `modifiedDate` |
 
 An entity row is written whole: the table owns `version` and `modifiedDate`, and an attribute the
