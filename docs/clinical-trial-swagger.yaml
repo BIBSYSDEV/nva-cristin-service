@@ -93,7 +93,7 @@ components:
     PeriodIdentifier:
       name: periodIdentifier
       in: path
-      description: Identifier of the reporting period
+      description: Identifier of the period
       required: true
       schema:
         type: string
