@@ -32,7 +32,10 @@
    `User`, `Client` and `System` on a `type` attribute, so a stored actor reads back as the kind
    that wrote it. A `Client` carries `clientType`, `Backend` or `ThirdParty`: one token can hold
    both scopes, so the audit records which kind of machine called rather than the raw scope.
-8. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
+8. **A submission is written only while `reportable` is `Yes`.** `No` and `Postponed` both mean the
+   project reports nothing, so `SubmissionService` reads the trial it already had to look up and
+   answers `409` instead of accepting inclusions that nothing would deliver.
+9. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
    `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
    does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
    library once it has settled; it cannot implement `UriIdentifier` here, because that interface is

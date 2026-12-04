@@ -792,6 +792,8 @@ paths:
           $ref: "#/components/responses/403"
         "404":
           $ref: "#/components/responses/404"
+        "409":
+          $ref: "#/components/responses/409"
         "412":
           $ref: "#/components/responses/412"
         "428":
@@ -2727,6 +2729,7 @@ components:
           enum:
             - "Yes"
             - "No"
+            - "Postponed"
         submissions:
           type: array
           items:
@@ -2791,6 +2794,7 @@ components:
           enum:
             - "Yes"
             - "No"
+            - "Postponed"
     SubmissionRequest:
       type: object
       required:

@@ -58,7 +58,7 @@ anything has been saved there yet. Both fields are omitted when the project is n
 ### Clinical trial request
 
 ```json
-{ "reportable": "Yes" | "No" }
+{ "reportable": "Yes" | "No" | "Postponed" }
 ```
 
 ### Clinical trial response
@@ -170,6 +170,21 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
 - Project manager submits 0 if there were no inclusion in period. Count can not be null. Not submitted (empty list) is considered as not reported
 - `GET` of clinical trial in a period with no submission: `NOT_SUBMITTED` status in response
 - `reportable` may change from `Yes` to `No` when submission carries inclusions. In that case submission gets retracted.
+- `reportable` is `Yes`, `No` or `Postponed`. `Postponed` means the project is a clinical trial that
+  reports nothing for now, and the question is put to the project manager again. It carries no
+  period: it stands until the manager answers `Yes` or `No`.
+- The four states the client renders from are: no clinical trial saved (`404`), ask; `Postponed`,
+  ask again; `Yes`, offer the submission; `No`, offer nothing.
+- A submission is written only while `reportable` is `Yes`, `409` otherwise.
+
+**Submission transitions when Clinical Trial status changes during open period**
+
+| Submission in open period | YES → NO                                       | YES → POSTPONED                                | NO → YES                                                      | NO → POSTPONED            | POSTPONED → YES                                               | POSTPONED → NO            |
+| ------------------------- | ---------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------- | ------------------------- |
+| None                      | Only the decision changes                      | Only the decision changes                      | Only the decision changes; the project manager can now submit | Only the decision changes | Only the decision changes; the project manager can now submit | Only the decision changes |
+| SUBMITTED                 | → WITHDRAWN in the same write; inclusions kept | → WITHDRAWN in the same write; inclusions kept | –                                                             | –                         | –                                                             | –                         |
+| WITHDRAWN                 | –                                              | –                                              | Stays WITHDRAWN; saving or delivering restores it             | Stays WITHDRAWN           | Stays WITHDRAWN; saving or delivering restores it             | Stays WITHDRAWN           |
+| Closed periods            | Never touched                                  | Never touched                                  | Never touched                                                 | Never touched             | Never touched                                                 | Never touched             |
 
 ## Open questions
 

@@ -23,6 +23,7 @@ dependencies {
     testImplementation(testFixtures(project(":persistence")))
     testImplementation(nvaCatalog.hamcrest)
     testImplementation(nvaCatalog.junit.jupiter.api)
+    testImplementation(nvaCatalog.junit.jupiter.params)
     testImplementation(nvaCatalog.zalando)
     testImplementation(nvaLibs.testutils)
     testRuntimeOnly(nvaCatalog.junit.jupiter.engine)

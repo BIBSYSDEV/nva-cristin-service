@@ -7,7 +7,6 @@ import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static java.net.HttpURLConnection.HTTP_PRECON_FAILED;
-import static no.unit.nva.clinicaltrial.rest.SaveClinicalTrialHandler.INVALID_REPORTABLE;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.personId;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomCustomer;
@@ -94,7 +93,7 @@ class SaveClinicalTrialHandlerTest {
     var problem =
         GatewayResponse.fromOutputStream(output, Problem.class).getBodyObject(Problem.class);
     assertThat(problem.getStatus().getStatusCode(), is(HTTP_BAD_REQUEST));
-    assertThat(problem.getDetail(), is(INVALID_REPORTABLE));
+    assertThat(problem.getDetail(), is("Reportable must be Yes, No or Postponed"));
   }
 
   @Test

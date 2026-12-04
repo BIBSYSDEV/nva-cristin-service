@@ -10,6 +10,7 @@ import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,10 +25,13 @@ import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 import no.unit.nva.cristin.persistence.model.actor.System;
 import no.unit.nva.identifiers.PersonIdentifier;
 import nva.commons.apigateway.exceptions.BadRequestException;
+import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import nva.commons.apigateway.exceptions.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class SubmissionServiceTest {
 
@@ -161,6 +165,19 @@ class SubmissionServiceTest {
     assertThrows(NotFoundException.class, () -> service.save(submission, user));
   }
 
+  @ParameterizedTest
+  @EnumSource(mode = EXCLUDE, names = "YES")
+  void shouldThrowConflictWhenClinicalTrialIsNotReportable(Reportable reportable) throws Exception {
+    var user = randomUser();
+    var submission = submissionOf(List.of(new Inclusion(randomInstitutionIdentifier(), 3)), null);
+    var service = serviceFor(user.personIdentifier());
+    reportableBecomes(reportable);
+
+    assertThrows(ConflictException.class, () -> service.save(submission, user));
+    assertThat(
+        repository.findSubmission(projectIdentifier, periodIdentifier), is(Optional.empty()));
+  }
+
   @Test
   void shouldThrowBadRequestWhenSubmissionReportsNoInclusions() {
     var user = randomUser();
@@ -198,6 +215,12 @@ class SubmissionServiceTest {
     var service = serviceFor(user.personIdentifier());
 
     assertThrows(BadRequestException.class, () -> service.save(submission, user));
+  }
+
+  private void reportableBecomes(Reportable reportable) throws Exception {
+    var persisted = repository.findClinicalTrial(projectIdentifier).orElseThrow();
+    repository.save(
+        randomUser(), new ClinicalTrial(projectIdentifier, reportable, persisted.version()));
   }
 
   private Submission submissionOf(List<Inclusion> inclusions, Long version) {
