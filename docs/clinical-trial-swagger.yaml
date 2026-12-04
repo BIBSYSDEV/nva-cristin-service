@@ -20,6 +20,35 @@ servers:
 tags:
   - name: Period
 paths:
+  /period:
+    get:
+      x-amazon-apigateway-integration:
+        uri:
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaListPeriodsFunction.Arn}/invocations
+        httpMethod: POST
+        type: "AWS_PROXY"
+      tags:
+        - Period
+      summary: List periods
+      description: List periods
+      operationId: ListPeriods
+      security:
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/frontend"]
+      responses:
+        "200":
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodList"
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "502":
+          $ref: "#/components/responses/502"
   /period/{periodIdentifier}:
     post:
       x-amazon-apigateway-integration:
@@ -98,6 +127,30 @@ components:
       schema:
         type: string
   schemas:
+    PeriodList:
+      type: object
+      description: List over periods
+      properties:
+        type:
+          type: string
+        "@context":
+          type: string
+        id:
+          type: string
+        periods:
+          type: array
+          items:
+            $ref: "#/components/schemas/Period"
+    Period:
+      type: object
+      description: Period
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+        identifier:
+          type: string
     Problem:
       type: object
       description: NVA error reporting object
