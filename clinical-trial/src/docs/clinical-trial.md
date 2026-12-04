@@ -159,9 +159,9 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
   identifier, not uri.
 - A period is `OPEN` or `CLOSED`. A submission is written only while its period is `OPEN`, `409`
   otherwise. The clinical trial is not period-scoped and is written either way.
-- A submission is `Submitted` or `Reported`, set by the service, never by the request: `Submitted`
-  while its period is `OPEN`, `Reported` once the period is closed and delivered to the admin
-  output.
+- A submission is `Submitted`, `Reported` or `Withdrawn`, set by the service, never by the request:
+  `Submitted` while its period is `OPEN`, `Reported` once the period is closed and delivered to the
+  admin output, `Withdrawn` once the clinical trial stopped being reportable.
 - Writing a clinical trial or a submission requires the caller to be the project's manager: a
   `contributors[]` entry whose `roles[].type` is `ProjectManager` and whose `identity.id` is the
   caller's person. User with access right AccessRight.CLINICAL_TRIAL_ADMIN is allowed to write ClinicalTrial and Submission as well. `UpdateProjectResourceAccessCheck` in `cristin-project` already makes that check
@@ -176,6 +176,14 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
 - The four states the client renders from are: no clinical trial saved (`404`), ask; `Postponed`,
   ask again; `Yes`, offer the submission; `No`, offer nothing.
 - A submission is written only while `reportable` is `Yes`, `409` otherwise.
+- Writing `reportable` as `No` or `Postponed` withdraws the project's submitted submissions, in the
+  same transaction. Inclusions are kept, a `Reported` submission is never touched, and a project
+  with nothing submitted only has its decision changed. Saving the submission again while
+  `reportable` is `Yes` submits it.
+- The withdrawal is not period-scoped yet. A period carries no status, so nothing says which period
+  is open, and every submitted submission of the project is withdrawn rather than one chosen by a
+  period ordering the data does not guarantee. Scoping it to the open period waits for the period
+  status.
 
 **Submission transitions when Clinical Trial status changes during open period**
 
@@ -184,7 +192,7 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
 | None                      | Only the decision changes                      | Only the decision changes                      | Only the decision changes; the project manager can now submit | Only the decision changes | Only the decision changes; the project manager can now submit | Only the decision changes |
 | SUBMITTED                 | → WITHDRAWN in the same write; inclusions kept | → WITHDRAWN in the same write; inclusions kept | –                                                             | –                         | –                                                             | –                         |
 | WITHDRAWN                 | –                                              | –                                              | Stays WITHDRAWN; saving or delivering restores it             | Stays WITHDRAWN           | Stays WITHDRAWN; saving or delivering restores it             | Stays WITHDRAWN           |
-| Closed periods            | Never touched                                  | Never touched                                  | Never touched                                                 | Never touched             | Never touched                                                 | Never touched             |
+| REPORTED                  | Never touched                                  | Never touched                                  | Never touched                                                 | Never touched             | Never touched                                                 | Never touched             |
 
 ## Open questions
 

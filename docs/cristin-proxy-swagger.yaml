@@ -2783,6 +2783,7 @@ components:
       enum:
         - Submitted
         - Reported
+        - Withdrawn
     ClinicalTrialRequest:
       type: object
       required:

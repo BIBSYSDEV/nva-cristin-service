@@ -179,6 +179,22 @@ class SubmissionServiceTest {
   }
 
   @Test
+  void shouldSubmitWithdrawnSubmissionAgainWhenClinicalTrialIsReportable() throws Exception {
+    var user = randomUser();
+    var service = serviceFor(user.personIdentifier());
+    var inclusions = List.of(new Inclusion(randomInstitutionIdentifier(), 3));
+    repository.save(
+        user,
+        new Submission(
+            projectIdentifier, periodIdentifier, inclusions, SubmissionStatus.WITHDRAWN, null));
+    var withdrawn = repository.findSubmission(projectIdentifier, periodIdentifier).orElseThrow();
+
+    service.save(withdrawn, user);
+
+    assertThat(persisted(withdrawn).status(), is(SubmissionStatus.SUBMITTED));
+  }
+
+  @Test
   void shouldThrowBadRequestWhenSubmissionReportsNoInclusions() {
     var user = randomUser();
     var submission = submissionOf(List.of(), null);
