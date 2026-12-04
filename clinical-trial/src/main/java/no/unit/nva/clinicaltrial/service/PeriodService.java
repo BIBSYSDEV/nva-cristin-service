@@ -1,7 +1,9 @@
 package no.unit.nva.clinicaltrial.service;
 
+import static java.util.Comparator.comparing;
 import static no.unit.nva.cristin.persistence.model.Grant.APPLICATION_ADMIN;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
@@ -37,6 +39,13 @@ public class PeriodService {
     verifyApplicationAdmin(actor);
     verifyPeriodIdentifier(period.identifier());
     repository.save(actor, period);
+  }
+
+  public List<Period> list(Actor actor) throws ForbiddenException {
+    verifyApplicationAdmin(actor);
+    return repository.listPeriods().stream()
+        .sorted(comparing(Period::identifier).reversed())
+        .toList();
   }
 
   private static void verifyApplicationAdmin(Actor actor) throws ForbiddenException {
