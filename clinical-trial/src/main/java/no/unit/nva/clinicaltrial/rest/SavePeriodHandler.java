@@ -13,6 +13,7 @@ import no.unit.nva.cristin.persistence.model.actor.User;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
+import nva.commons.apigateway.exceptions.BadGatewayException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.core.Environment;
 import nva.commons.core.JacocoGenerated;
@@ -20,6 +21,7 @@ import nva.commons.core.JacocoGenerated;
 public class SavePeriodHandler extends ApiGatewayHandler<Void, Void> {
 
   private static final String PERIOD_ALREADY_EXISTS = "Reporting period already exists";
+  private static final String BAD_GATEWAY_EXCEPTION = "Something went wrong!";
 
   private final transient PeriodService service;
 
@@ -50,7 +52,7 @@ public class SavePeriodHandler extends ApiGatewayHandler<Void, Void> {
     } catch (ConditionFailedException conditionFailed) {
       throw new ConflictException(PERIOD_ALREADY_EXISTS);
     } catch (ItemNotFoundException notFound) {
-      throw new IllegalStateException(notFound);
+      throw new BadGatewayException(BAD_GATEWAY_EXCEPTION);
     }
   }
 
