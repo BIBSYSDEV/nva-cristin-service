@@ -15,11 +15,11 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.util.Objects;
 import java.util.Optional;
-import no.bekk.bekkopen.person.FodselsnummerValidator;
 import no.unit.nva.cristin.person.client.CristinPersonApiClient;
 import no.unit.nva.cristin.person.model.nva.PersonLookupResult;
 import no.unit.nva.cristin.person.model.nva.ThirdPartyPersonLookupResponse;
 import no.unit.nva.cristin.person.model.nva.TypedValue;
+import no.unit.nva.cristin.person.validation.NationalIdentityNumberValidator;
 import no.unit.nva.utils.UriUtils;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
@@ -57,6 +57,7 @@ public class FetchFromIdentityNumberHandler
       "Third-party person lookup by NIN: clientId={}, clientInstitution={}, no person resolved";
 
   private final transient CristinPersonApiClient apiClient;
+  private final transient NationalIdentityNumberValidator nationalIdentityNumberValidator;
 
   @JacocoGenerated
   @SuppressWarnings("unused")
@@ -72,6 +73,7 @@ public class FetchFromIdentityNumberHandler
   public FetchFromIdentityNumberHandler(CristinPersonApiClient apiClient, Environment environment) {
     super(TypedValue.class, environment);
     this.apiClient = apiClient;
+    this.nationalIdentityNumberValidator = new NationalIdentityNumberValidator(environment);
   }
 
   @Override
@@ -181,6 +183,6 @@ public class FetchFromIdentityNumberHandler
   }
 
   private boolean isValidNationalIdentificationNumber(String nationalIdentificationNumber) {
-    return FodselsnummerValidator.isValid(nationalIdentificationNumber);
+    return nationalIdentityNumberValidator.isValid(nationalIdentificationNumber);
   }
 }
