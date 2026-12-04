@@ -61,21 +61,21 @@ class NationalIdentityNumberValidatorTest {
   }
 
   @Test
-  void shouldRejectSyntheticNumberAfterAnotherValidatorHasAcceptedOne() {
-    var allowingValidator = validatorWithFlag(Optional.of("true"));
-    var rejectingValidator = validatorWithFlag(Optional.empty());
-
-    assertTrue(allowingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
-    assertFalse(rejectingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
-  }
-
-  @Test
   void shouldAcceptSyntheticNumberAfterAnotherValidatorHasRejectedOne() {
     var allowingValidator = validatorWithFlag(Optional.of("true"));
     var rejectingValidator = validatorWithFlag(Optional.empty());
 
     assertFalse(rejectingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
     assertTrue(allowingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
+  }
+
+  @Test
+  void shouldRejectSyntheticNumberAfterAnotherValidatorHasAcceptedOne() {
+    var allowingValidator = validatorWithFlag(Optional.of("true"));
+    var rejectingValidator = validatorWithFlag(Optional.empty());
+
+    assertTrue(allowingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
+    assertFalse(rejectingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
   }
 
   private static NationalIdentityNumberValidator validatorWithFlag(Optional<String> flag) {
