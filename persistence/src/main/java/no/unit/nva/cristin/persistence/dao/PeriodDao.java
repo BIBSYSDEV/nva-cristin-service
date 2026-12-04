@@ -23,6 +23,10 @@ public record PeriodDao(
     return new PeriodDao(PERIOD_PARTITION_KEY, period.identifier(), version, modifiedDate);
   }
 
+  public static Key partition() {
+    return Key.builder().partitionValue(PERIOD_PARTITION_KEY).build();
+  }
+
   public static Key keyOf(String identifier) {
     return Key.builder().partitionValue(PERIOD_PARTITION_KEY).sortValue(identifier).build();
   }

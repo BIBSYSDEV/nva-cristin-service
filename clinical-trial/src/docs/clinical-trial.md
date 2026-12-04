@@ -24,6 +24,7 @@ as clinical trials, and how many participants each organization has included in 
 | POST   | [request](#submission-request), [response](#submission-response)         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `SaveSubmissionHandler`     | `SubmissionService.save(submissionWrite)`                     |
 | PUT    | [request](#submission-request), [response](#submission-response)         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `SaveSubmissionHandler`     | `SubmissionService.save(submissionWrite)`                     |
 | POST   | no body                                                                  | `/period/{periodIdentifier}`                              | `SavePeriodHandler`         | `PeriodService.save(period, user)`                            |
+| GET    | [response](#list-periods-response)                                       | `/period`                                                 | `ListPeriodsHandler`        | `PeriodService.list(user)`                                    |
 
 The project paths are served under the `cristin` base path, the period path under its own
 `clinical-trial` base path and its own OpenAPI document, `docs/clinical-trial-swagger.yaml`.
@@ -121,6 +122,23 @@ Submissions are listed without their inclusions; a submission is read in full th
       "type": "Inclusion",
       "institution": "https://api.nva.unit.no/cristin/organization/185.0.0.0",
       "count": 9
+    }
+  ]
+}
+```
+
+### List periods response
+
+```json
+{
+  "type": "PeriodList",
+  "@context": "https://bibsysdev.github.io/src/project-context.json",
+  "id": "https://api.nva.unit.no/clinical-trial/period",
+  "periods": [
+    {
+      "type": "Period",
+      "id": "https://api.nva.unit.no/clinical-trial/period/2026",
+      "identifier": "2026"
     }
   ]
 }

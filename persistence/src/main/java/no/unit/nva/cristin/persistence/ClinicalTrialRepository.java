@@ -80,6 +80,14 @@ public class ClinicalTrialRepository {
     return table.item(PeriodDao.keyOf(periodIdentifier), PeriodDao.class);
   }
 
+  public List<Period> listPeriods() {
+    return table.partition(PeriodDao.partition()).stream()
+        .filter(PeriodDao.class::isInstance)
+        .map(PeriodDao.class::cast)
+        .map(PeriodDao::toEntity)
+        .toList();
+  }
+
   public List<Version<Period>> findPeriodVersions(String periodIdentifier) {
     return table.versionsOf(PeriodDao.keyOf(periodIdentifier), Period.class);
   }
