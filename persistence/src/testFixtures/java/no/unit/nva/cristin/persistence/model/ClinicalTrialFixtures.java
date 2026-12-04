@@ -105,6 +105,10 @@ public final class ClinicalTrialFixtures {
     return randomString();
   }
 
+  public static String randomPeriodYear() {
+    return String.valueOf(1900 + randomInteger(200));
+  }
+
   private static Inclusion randomInclusion() {
     return new Inclusion(randomInstitutionIdentifier(), randomInteger());
   }
