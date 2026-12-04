@@ -68,7 +68,7 @@ jobs:
       # Prevent prompts and failure when the stack is unchanged
       - name: Deploy
         run: sam deploy  --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset  --stack-name ${{env.STACK_NAME}} --parameter-overrides ParameterKey=CustomDomain,ParameterValue=${DOMAIN_NAME} ParameterKey=CustomDomainBasePath,ParameterValue=${{env.BASE_PATH}} ParameterKey=CristinApiUrl,ParameterValue=${CRISTIN_API_URL}
-        # Delete existing tests users
+        # Delete existing test users
       - name: Delete karate test users
         run: BASE_PATH=${{env.BASE_PATH}} ./gradlew deleteTestUsers --info
       # Create test users in cognito
@@ -85,7 +85,7 @@ jobs:
           SCENARIO_COUNT=$(cat */build/test-results/karateTest/TEST-*.xml | grep -o '<testsuite [^>]*' | grep -o ' tests="[0-9]*"' | grep -o '[0-9]*' | paste -sd+ - | bc)
           echo "Karate scenarios executed: ${SCENARIO_COUNT}"
           test "${SCENARIO_COUNT}" -gt 0
-        # Delete tests users after tests have run
+        # Delete test users after tests have run
       - name: Delete karate test users
         if: always()
         run: BASE_PATH=${{env.BASE_PATH}} ./gradlew deleteTestUsers --info
