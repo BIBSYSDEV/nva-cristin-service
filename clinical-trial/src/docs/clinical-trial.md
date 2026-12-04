@@ -23,6 +23,10 @@ as clinical trials, and how many participants each organization has included in 
 | GET    | [response](#submission-response)                                         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `FetchSubmissionHandler`    | `SubmissionService.find(projectIdentifier, periodIdentifier)` |
 | POST   | [request](#submission-request), [response](#submission-response)         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `SaveSubmissionHandler`     | `SubmissionService.save(submissionWrite)`                     |
 | PUT    | [request](#submission-request), [response](#submission-response)         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `SaveSubmissionHandler`     | `SubmissionService.save(submissionWrite)`                     |
+| POST   | no body                                                                  | `/period/{periodIdentifier}`                              | `SavePeriodHandler`         | `PeriodService.save(period, user)`                            |
+
+The project paths are served under the `cristin` base path, the period path under its own
+`clinical-trial` base path and its own OpenAPI document, `docs/clinical-trial-swagger.yaml`.
 
 A write is one command: `ClinicalTrialWrite` / `SubmissionWrite`, built by the handler from the
 entity, version , action and the caller.
