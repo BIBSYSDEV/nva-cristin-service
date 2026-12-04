@@ -61,16 +61,26 @@ class NationalIdentityNumberValidatorTest {
   }
 
   @Test
-  void shouldResetToRejectSyntheticNumbersWhenCreatedWithoutFlagAfterFlagWasEnabled() {
-    when(environment.readEnvOpt(ALLOW_SYNTHETIC_NATIONAL_IDENTITY_NUMBERS))
-        .thenReturn(Optional.of("true"));
-    new NationalIdentityNumberValidator(environment);
+  void shouldRejectSyntheticNumberAfterAnotherValidatorHasAcceptedOne() {
+    var allowingValidator = validatorWithFlag(Optional.of("true"));
+    var rejectingValidator = validatorWithFlag(Optional.empty());
 
-    var otherEnvironment = mock(Environment.class);
-    when(otherEnvironment.readEnvOpt(ALLOW_SYNTHETIC_NATIONAL_IDENTITY_NUMBERS))
-        .thenReturn(Optional.empty());
-    var validator = new NationalIdentityNumberValidator(otherEnvironment);
+    assertTrue(allowingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
+    assertFalse(rejectingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
+  }
 
-    assertFalse(validator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
+  @Test
+  void shouldAcceptSyntheticNumberAfterAnotherValidatorHasRejectedOne() {
+    var allowingValidator = validatorWithFlag(Optional.of("true"));
+    var rejectingValidator = validatorWithFlag(Optional.empty());
+
+    assertFalse(rejectingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
+    assertTrue(allowingValidator.isValid(SYNTHETIC_NATIONAL_IDENTITY_NUMBER));
+  }
+
+  private static NationalIdentityNumberValidator validatorWithFlag(Optional<String> flag) {
+    var environment = mock(Environment.class);
+    when(environment.readEnvOpt(ALLOW_SYNTHETIC_NATIONAL_IDENTITY_NUMBERS)).thenReturn(flag);
+    return new NationalIdentityNumberValidator(environment);
   }
 }
