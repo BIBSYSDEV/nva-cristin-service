@@ -5,13 +5,13 @@ as clinical trials, and how many participants each organization has included in 
 
 ## Terms
 
-| Term          | Meaning                                                                                        |
-| ------------- | ---------------------------------------------------------------------------------------------- |
-| ClinicalTrial | The project as a clinical trial. One per project.                                              |
-| Submission    | Inclusions per organization for one period, with a status. One per project per period.         |
-| Inclusion     | Number of participants included at one organization during one period.                         |
-| Period        | Shared reporting window, identified by a year such as `2026`. Created by an application admin. |
-| Version       | Version of entity, including the caller                                                        |
+| Term          | Meaning                                                                              |
+| ------------- |--------------------------------------------------------------------------------------|
+| ClinicalTrial | The project as a clinical trial. One per project.                                    |
+| Submission    | Inclusions per organization for one period, with a status. One per project per period. |
+| Inclusion     | Number of participants included at one organization during one period.               |
+| Period        | Period identified by a year such as `2026`          |
+| Version       | Version of entity, including the caller                                              |
 
 ## Endpoints
 
@@ -166,9 +166,6 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
   `contributors[]` entry whose `roles[].type` is `ProjectManager` and whose `identity.id` is the
   caller's person. User with access right AccessRight.CLINICAL_TRIAL_ADMIN is allowed to write ClinicalTrial and Submission as well. `UpdateProjectResourceAccessCheck` in `cristin-project` already makes that check
   for project update.
-- A reporting period is created through this API by a caller holding `APPLICATION_ADMIN`.
-  `CLINICAL_TRIAL_ADMIN` writes trials and submissions, not the window they report into. An
-  automated admin process writes a period directly as a `System` actor instead.
 - Only Norwegian institutions report inclusions
 - Project manager submits 0 if there were no inclusion in period. Count can not be null. Not submitted (empty list) is considered as not reported
 - `GET` of clinical trial in a period with no submission: `NOT_SUBMITTED` status in response
