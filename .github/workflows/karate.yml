@@ -7,6 +7,7 @@ concurrency:
   cancel-in-progress: false
 env:
   BASE_NAME: cristin-$GITHUB_REF_NAME
+  CLINICAL_TRIAL_BASE_NAME: clinical-trial-$GITHUB_REF_NAME
   CRISTIN_API_URL: "https://api.cristin-test.uio.no/v2"
   LOGIN_REDIRECT_URL: "http://localhost:3000"
   ADMIN_TESTUSER_ID: "karate-admin-user"
@@ -63,11 +64,12 @@ jobs:
         run: |
           echo "BASE_PATH=$(echo ${{env.BASE_NAME}} | tr '/' '-')" >> $GITHUB_ENV
           echo "STACK_NAME=$(echo ${{env.BASE_NAME}} | tr '/' '-')" >> $GITHUB_ENV
+          echo "CLINICAL_TRIAL_BASE_PATH=$(echo ${{env.CLINICAL_TRIAL_BASE_NAME}} | tr '/' '-')" >> $GITHUB_ENV
       - name: Build
         run: sam build
       # Prevent prompts and failure when the stack is unchanged
       - name: Deploy
-        run: sam deploy  --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset  --stack-name ${{env.STACK_NAME}} --parameter-overrides ParameterKey=CustomDomain,ParameterValue=${DOMAIN_NAME} ParameterKey=CustomDomainBasePath,ParameterValue=${{env.BASE_PATH}} ParameterKey=CristinApiUrl,ParameterValue=${CRISTIN_API_URL}
+        run: sam deploy  --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset  --stack-name ${{env.STACK_NAME}} --parameter-overrides ParameterKey=CustomDomain,ParameterValue=${DOMAIN_NAME} ParameterKey=CustomDomainBasePath,ParameterValue=${{env.BASE_PATH}} ParameterKey=CristinApiUrl,ParameterValue=${CRISTIN_API_URL} ParameterKey=ClinicalTrialBasePath,ParameterValue=${{env.CLINICAL_TRIAL_BASE_PATH}}
         # Delete existing tests users
       - name: Delete karate test users
         run: BASE_PATH=${{env.BASE_PATH}} ./gradlew deleteTestUsers --info
