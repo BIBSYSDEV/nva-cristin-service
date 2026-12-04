@@ -49,3 +49,5 @@
 12. **A reporting period is written by an application admin.** The identifier is the row's
     key and there is no delete, so it must be validated on input; wider formats can be allowed later
     without leaving unreachable rows behind.
+13. **The period is served by its own API, under the `clinical-trial` base path.**  A period
+    is not a sub-resource of a project or cristin, so it does not belong under `/cristin/project`.

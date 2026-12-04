@@ -59,6 +59,10 @@ Parameters:
     Type: String
     Description: Base path mapping in CustomDomain
     Default: "cristin"
+  ClinicalTrialBasePath:
+    Type: String
+    Description: Base path mapping in CustomDomain for the clinical trial API
+    Default: "clinical-trial"
   CristinApiUrl:
     Type: String
     Description: Url for Cristin API
@@ -177,6 +181,51 @@ Resources:
         DefaultAuthorizer: NONE
       EndpointConfiguration:
         Type: REGIONAL
+
+  NvaClinicalTrialApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      DefinitionBody:
+        "Fn::Transform":
+          Name: AWS::Include
+          Parameters:
+            Location: ./docs/clinical-trial-swagger.yaml
+      AccessLogSetting:
+        DestinationArn: !GetAtt ApiAccessLogGroup.Arn
+        Format: '{ "apiId": "$context.apiId", "requestId": "$context.requestId", "integrationId": "$context.integration.requestId", "requestTime": "$context.requestTime", "requestTimeEpoch": "$context.requestTimeEpoch", "ip": "$context.identity.sourceIp", "httpMethod": "$context.httpMethod", "path": "$context.path", "status": "$context.status", "latency": "$context.integration.latency", "userAgent": "$context.identity.userAgent", "error.message": "$context.error.message" }'
+      StageName: Prod
+      Auth:
+        DefaultAuthorizer: NONE
+      EndpointConfiguration:
+        Type: REGIONAL
+
+  NvaClinicalTrialApiBasePathMapping:
+    Type: AWS::ApiGateway::BasePathMapping
+    Properties:
+      BasePath: !Ref ClinicalTrialBasePath
+      DomainName: !Ref ApiDomain
+      RestApiId: !Ref NvaClinicalTrialApi
+      Stage: !Ref NvaClinicalTrialApi.Stage
+
+  NvaSavePeriodFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: clinical-trial
+      Description: Creates and updates clinical trial period
+      Handler: no.unit.nva.clinicaltrial.rest.SavePeriodHandler::handleRequest
+      Policies:
+        - !Ref WriteClinicalTrialTablePolicy
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ClinicalTrialTable
+          BASE_PATH: !Ref ClinicalTrialBasePath
+      Events:
+        CreatePeriodEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref NvaClinicalTrialApi
+            Path: /period/{periodIdentifier}
+            Method: post
 
   ReadCristinAuthenticationPolicy:
     Type: AWS::IAM::ManagedPolicy
