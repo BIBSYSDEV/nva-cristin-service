@@ -2,7 +2,7 @@ package no.unit.nva.clinicaltrial.rest;
 
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getPeriodIdentifier;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getProjectIdentifier;
-import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static org.apache.hc.core5.http.HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS;
 import static org.apache.hc.core5.http.HttpHeaders.ETAG;
 
@@ -45,7 +45,7 @@ public class FetchSubmissionHandler extends ApiGatewayHandler<Void, SubmissionRe
         service.find(
             getProjectIdentifier(requestInfo),
             getPeriodIdentifier(requestInfo),
-            userFrom(requestInfo));
+            fromRequestInfo(requestInfo));
     addHeaders(submission);
     return SubmissionResponse.from(submission);
   }

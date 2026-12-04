@@ -5,7 +5,7 @@ import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static no.unit.nva.clinicaltrial.rest.EntityTag.VERSION_DOES_NOT_MATCH;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getPeriodIdentifier;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getProjectIdentifier;
-import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static nva.commons.core.attempt.Try.attempt;
 
 import com.amazonaws.services.lambda.runtime.Context;
@@ -20,7 +20,7 @@ import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.Inclusion;
 import no.unit.nva.cristin.persistence.model.Submission;
-import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
@@ -60,7 +60,7 @@ public class SaveSubmissionHandler extends ApiGatewayHandler<SubmissionRequest, 
   protected Void processInput(SubmissionRequest input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
     operation = SubmissionOperation.fromRequest(requestInfo);
-    save(createSubmission(input, requestInfo), userFrom(requestInfo));
+    save(createSubmission(input, requestInfo), fromRequestInfo(requestInfo));
     return null;
   }
 
@@ -98,9 +98,9 @@ public class SaveSubmissionHandler extends ApiGatewayHandler<SubmissionRequest, 
     return operation.isCreate() ? HTTP_CREATED : HTTP_NO_CONTENT;
   }
 
-  private void save(Submission submission, User user) throws ApiGatewayException {
+  private void save(Submission submission, Actor actor) throws ApiGatewayException {
     try {
-      service.save(submission, user);
+      service.save(submission, actor);
     } catch (ConditionFailedException conditionFailed) {
       throw operation.isCreate()
           ? new ConflictException(PERIOD_ALREADY_HAS_SUBMISSION)
