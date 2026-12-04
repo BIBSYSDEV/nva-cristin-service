@@ -46,3 +46,6 @@
     does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
     library once it has settled; it cannot implement `UriIdentifier` here, because that interface is
     sealed to the three identifiers the library already ships.
+12. **A reporting period is written by an application admin.** The identifier is the row's
+    key and there is no delete, so it must be validated on input; wider formats can be allowed later
+    without leaving unreachable rows behind.
