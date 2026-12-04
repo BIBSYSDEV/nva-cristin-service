@@ -1,22 +1,28 @@
 package no.unit.nva.clinicaltrial.service;
 
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.applicationAdmin;
-import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrialAdmin;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodYear;
-import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.user;
+import static no.unit.nva.cristin.persistence.model.Grant.APPLICATION_ADMIN;
+import static no.unit.nva.cristin.persistence.model.Grant.PROJECT_MANAGER;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE;
 
 import java.time.Year;
+import java.util.Set;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
+import no.unit.nva.cristin.persistence.model.Grant;
 import no.unit.nva.cristin.persistence.model.Period;
 import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class PeriodServiceTest {
 
@@ -53,18 +59,14 @@ class PeriodServiceTest {
         contains(NEWEST_PERIOD_ID, OLDEST_PERIOD_ID));
   }
 
-  @Test
-  void shouldListPeriodsWhenCallerIsClinicalTrialAdmin() throws Exception {
-    service.save(new Period(NEWEST_PERIOD_ID, null), applicationAdmin());
+  @ParameterizedTest
+  @EnumSource(mode = EXCLUDE, names = "PROJECT_MANAGER")
+  void shouldListPeriodsWhenCallerHasGrant(Grant grant) throws Exception {
+    service.save(new Period(NEWEST_PERIOD_ID, null), user(Set.of(APPLICATION_ADMIN)));
 
     assertThat(
-        service.list(clinicalTrialAdmin()).stream().map(Period::identifier).toList(),
+        service.list(user(Set.of(grant))).stream().map(Period::identifier).toList(),
         contains(NEWEST_PERIOD_ID));
-  }
-
-  @Test
-  void shouldThrowForbiddenWhenListingWithoutAdminGrant() {
-    assertThrows(ForbiddenException.class, () -> service.list(randomUser()));
   }
 
   @Test
@@ -75,9 +77,10 @@ class PeriodServiceTest {
   }
 
   @Test
-  void shouldThrowForbiddenWhenCallerIsNotApplicationAdmin() {
+  void shouldThrowForbiddenWhenCallerIsProjectManagerOnly() {
     var period = new Period(randomPeriodYear(), null);
 
-    assertThrows(ForbiddenException.class, () -> service.save(period, randomUser()));
+    assertThrows(
+        ForbiddenException.class, () -> service.save(period, user(Set.of(PROJECT_MANAGER))));
   }
 }
