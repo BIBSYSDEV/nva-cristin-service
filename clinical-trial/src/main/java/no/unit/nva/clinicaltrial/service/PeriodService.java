@@ -16,7 +16,7 @@ import nva.commons.core.JacocoGenerated;
 
 public class PeriodService {
 
-  public static final String INVALID_PERIOD_IDENTIFIER =
+  private static final String INVALID_PERIOD_IDENTIFIER =
       "Reporting period must be a four digit year, such as 2026";
 
   private static final Pattern YEAR = Pattern.compile("\\d{4}");
