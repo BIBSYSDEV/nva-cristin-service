@@ -103,3 +103,15 @@ jobs:
       - name: Delete stack after running tests
         if: always()
         run: sam delete --no-prompts --region eu-west-1 --stack-name ${{env.STACK_NAME}}
+      # The template retains the clinical trial table when the stack is deleted or its creation rolls back,
+      # and the next run on the same branch cannot create a table with the same name.
+      - name: Delete retained clinical trial table
+        if: always()
+        run: |
+          TABLE_NAME="${STACK_NAME}-clinical-trial"
+          if DELETE_ERROR=$(aws dynamodb delete-table --table-name "${TABLE_NAME}" 2>&1 > /dev/null); then
+            aws dynamodb wait table-not-exists --table-name "${TABLE_NAME}"
+          elif [[ "${DELETE_ERROR}" != *ResourceNotFoundException* ]]; then
+            echo "${DELETE_ERROR}"
+            exit 1
+          fi
