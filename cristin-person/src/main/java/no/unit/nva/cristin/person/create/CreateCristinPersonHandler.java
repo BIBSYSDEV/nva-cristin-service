@@ -18,7 +18,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import no.bekk.bekkopen.person.FodselsnummerValidator;
 import no.unit.nva.common.IdCreatedLogger;
 import no.unit.nva.cristin.common.client.CristinAuthenticator;
 import no.unit.nva.cristin.person.employment.create.CreatePersonEmploymentValidator;
@@ -27,6 +26,7 @@ import no.unit.nva.cristin.person.model.nva.Employment;
 import no.unit.nva.cristin.person.model.nva.Person;
 import no.unit.nva.cristin.person.model.nva.PersonNvi;
 import no.unit.nva.cristin.person.model.nva.TypedValue;
+import no.unit.nva.cristin.person.validation.NationalIdentityNumberValidator;
 import no.unit.nva.utils.AccessUtils;
 import no.unit.nva.validation.Validator;
 import nva.commons.apigateway.ApiGatewayHandler;
@@ -55,6 +55,7 @@ public class CreateCristinPersonHandler extends ApiGatewayHandler<Person, Person
   public static final int MAX_NATIONAL_IDENTITY_NUMBER_COUNT = 1;
 
   private final transient CreateCristinPersonApiClient apiClient;
+  private final transient NationalIdentityNumberValidator nationalIdentityNumberValidator;
 
   @SuppressWarnings("unused")
   @JacocoGenerated
@@ -67,6 +68,7 @@ public class CreateCristinPersonHandler extends ApiGatewayHandler<Person, Person
       CreateCristinPersonApiClient apiClient, Environment environment) {
     super(Person.class, environment);
     this.apiClient = apiClient;
+    this.nationalIdentityNumberValidator = new NationalIdentityNumberValidator(environment);
   }
 
   @Override
@@ -155,7 +157,7 @@ public class CreateCristinPersonHandler extends ApiGatewayHandler<Person, Person
   }
 
   private boolean identificationNumberIsValid(String number) {
-    return FodselsnummerValidator.isValid(number);
+    return nationalIdentityNumberValidator.isValid(number);
   }
 
   private void validateNoDuplicateNationalIdentifiers(Set<TypedValue> identifiers)
