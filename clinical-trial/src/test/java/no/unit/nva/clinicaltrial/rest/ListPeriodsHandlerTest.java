@@ -10,7 +10,7 @@ import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.random
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
-import static nva.commons.apigateway.AccessRight.MANAGE_ALL_PROJECTS;
+import static nva.commons.apigateway.AccessRight.MANAGE_CUSTOMERS;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
@@ -96,7 +96,7 @@ class ListPeriodsHandlerTest {
 
   private InputStream applicationAdminRequest() throws Exception {
     var customer = randomCustomer();
-    return requestBuilder(customer).withAccessRights(customer, MANAGE_ALL_PROJECTS).build();
+    return requestBuilder(customer).withAccessRights(customer, MANAGE_CUSTOMERS).build();
   }
 
   private InputStream requestWithoutAccessRight() throws Exception {

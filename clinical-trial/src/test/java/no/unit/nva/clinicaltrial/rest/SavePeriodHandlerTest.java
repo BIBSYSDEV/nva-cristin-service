@@ -10,7 +10,7 @@ import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.random
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodYear;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
-import static nva.commons.apigateway.AccessRight.MANAGE_ALL_PROJECTS;
+import static nva.commons.apigateway.AccessRight.MANAGE_CUSTOMERS;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
@@ -102,7 +102,7 @@ class SavePeriodHandlerTest {
   private InputStream applicationAdminRequest(String periodIdentifier) throws Exception {
     var customer = randomCustomer();
     return requestBuilder(periodIdentifier, customer)
-        .withAccessRights(customer, MANAGE_ALL_PROJECTS)
+        .withAccessRights(customer, MANAGE_CUSTOMERS)
         .build();
   }
 
