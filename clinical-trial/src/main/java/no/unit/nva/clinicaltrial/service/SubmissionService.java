@@ -1,6 +1,7 @@
 package no.unit.nva.clinicaltrial.service;
 
 import static java.util.stream.Collectors.toSet;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_PERIOD_DOES_NOT_EXIST;
 
 import java.util.List;
 import java.util.Objects;
@@ -30,7 +31,6 @@ public class SubmissionService {
   private static final String CLINICAL_TRIAL_IS_NOT_REPORTABLE =
       "Inclusions can be reported only while reportable is Yes";
   private static final String SUBMISSION_DOES_NOT_EXIST = "Submission does not exist";
-  private static final String PERIOD_DOES_NOT_EXIST = "Reporting period does not exist";
   private static final String MISSING_INSTITUTION =
       "Each inclusion must name an organization by its organization identifier";
   private static final String INVALID_COUNT = "Inclusion count must be zero or greater";
@@ -83,7 +83,7 @@ public class SubmissionService {
 
   private void verifyPeriodExists(String periodIdentifier) throws NotFoundException {
     if (repository.findPeriod(periodIdentifier).isEmpty()) {
-      throw new NotFoundException(PERIOD_DOES_NOT_EXIST);
+      throw new NotFoundException(ERROR_MESSAGE_PERIOD_DOES_NOT_EXIST);
     }
   }
 

@@ -1,6 +1,7 @@
 package no.unit.nva.clinicaltrial.service;
 
 import static java.util.Comparator.comparing;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_PERIOD_DOES_NOT_EXIST;
 import static no.unit.nva.cristin.persistence.model.Grant.APPLICATION_ADMIN;
 import static no.unit.nva.cristin.persistence.model.Grant.BACKEND_CLIENT;
 import static no.unit.nva.cristin.persistence.model.Grant.CLINICAL_TRIAL_ADMIN;
@@ -25,8 +26,6 @@ public class PeriodService {
 
   private static final String INVALID_PERIOD_IDENTIFIER =
       "Reporting period must be a four digit year";
-
-  private static final String PERIOD_DOES_NOT_EXIST = "Reporting period does not exist";
 
   private static final Pattern YEAR = Pattern.compile("\\d{4}");
 
@@ -62,7 +61,7 @@ public class PeriodService {
     verifyUser(actor);
     return repository
         .findPeriod(periodIdentifier)
-        .orElseThrow(() -> new NotFoundException(PERIOD_DOES_NOT_EXIST));
+        .orElseThrow(() -> new NotFoundException(ERROR_MESSAGE_PERIOD_DOES_NOT_EXIST));
   }
 
   private static void verifyApplicationAdmin(Actor actor) throws ForbiddenException {

@@ -194,6 +194,7 @@ components:
           type: string
         id:
           type: string
+          format: uri
         identifier:
           type: string
     Period:

@@ -1,7 +1,7 @@
 package no.unit.nva.clinicaltrial.rest;
 
 import static java.net.HttpURLConnection.HTTP_OK;
-import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BAD_GATEWAY;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
 import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static nva.commons.core.attempt.Try.attempt;
 
@@ -46,7 +46,7 @@ public class ListPeriodsHandler extends ApiGatewayHandler<Void, ListPeriodsRespo
   private static ApiGatewayException apiGatewayExceptionOf(Exception exception) {
     return exception instanceof ApiGatewayException apiGatewayException
         ? apiGatewayException
-        : new BadGatewayException(ERROR_MESSAGE_BAD_GATEWAY);
+        : new BadGatewayException(ERROR_MESSAGE_BACKEND_FETCH_FAILED);
   }
 
   @Override

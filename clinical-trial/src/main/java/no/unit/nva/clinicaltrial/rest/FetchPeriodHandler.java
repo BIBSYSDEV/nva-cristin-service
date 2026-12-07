@@ -2,7 +2,7 @@ package no.unit.nva.clinicaltrial.rest;
 
 import static java.net.HttpURLConnection.HTTP_OK;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getIdentifier;
-import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BAD_GATEWAY;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
 import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
 import static nva.commons.core.attempt.Try.attempt;
 import static org.apache.hc.core5.http.HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS;
@@ -62,7 +62,7 @@ public class FetchPeriodHandler extends ApiGatewayHandler<Void, FetchPeriodRespo
   private static ApiGatewayException apiGatewayExceptionOf(Exception exception) {
     return exception instanceof ApiGatewayException apiGatewayException
         ? apiGatewayException
-        : new BadGatewayException(ERROR_MESSAGE_BAD_GATEWAY);
+        : new BadGatewayException(ERROR_MESSAGE_BACKEND_FETCH_FAILED);
   }
 
   @Override

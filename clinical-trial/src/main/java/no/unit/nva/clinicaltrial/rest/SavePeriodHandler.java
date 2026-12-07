@@ -2,7 +2,7 @@ package no.unit.nva.clinicaltrial.rest;
 
 import static java.net.HttpURLConnection.HTTP_CREATED;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getIdentifier;
-import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BAD_GATEWAY;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
 import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 
 import com.amazonaws.services.lambda.runtime.Context;
@@ -51,7 +51,7 @@ public class SavePeriodHandler extends ApiGatewayHandler<Void, Void> {
     } catch (ConditionFailedException conditionFailed) {
       throw new ConflictException(PERIOD_ALREADY_EXISTS);
     } catch (ItemNotFoundException notFound) {
-      throw new BadGatewayException(ERROR_MESSAGE_BAD_GATEWAY);
+      throw new BadGatewayException(ERROR_MESSAGE_BACKEND_FETCH_FAILED);
     }
   }
 
