@@ -7,6 +7,7 @@ import static no.unit.nva.cristin.model.Constants.PROJECT_LOOKUP_CONTEXT_URL;
 import static no.unit.nva.cristin.model.JsonPropertyNames.CONTEXT;
 import static no.unit.nva.cristin.projects.model.nva.HealthProjectType.DRUGSTUDY;
 import static no.unit.nva.cristin.projects.model.nva.HealthProjectType.OTHERCLIN;
+import static no.unit.nva.cristin.projects.model.nva.ProjectStatus.ACTIVE;
 import static no.unit.nva.model.ApprovalStatus.APPROVED;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -406,7 +407,13 @@ public class NvaProject implements JsonSerializable, UriId {
 
   @JsonProperty
   public boolean isClinicalTrialEligible() {
-    return isClinicalHealthProject() && (hasApprovedApproval() || hasLinkedApproval());
+    return isActive()
+        && isClinicalHealthProject()
+        && (hasApprovedApproval() || hasLinkedApproval());
+  }
+
+  private boolean isActive() {
+    return ACTIVE == getStatus();
   }
 
   private boolean hasLinkedApproval() {
