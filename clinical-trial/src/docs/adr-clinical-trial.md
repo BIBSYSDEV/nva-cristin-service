@@ -32,18 +32,17 @@
    `User`, `Client` and `System` on a `type` attribute, so a stored actor reads back as the kind
    that wrote it. A `Client` carries `clientType`, `Backend` or `ThirdParty`: one token can hold
    both scopes, so the audit records which kind of machine called rather than the raw scope.
-8. **Access is a set of `Grant` on the `Actor`, not a check per caller kind.**
-   `ClinicalTrialAccess` takes an `Actor` and asks only which grants it holds, so one allow-list
-   per operation covers every kind of caller. A `User` carries its grants, mapped from access
-   rights by `RequestActor`, and gains `ProjectManager` when it manages the project. A `Client`
-   derives them from its `clientType` instead of storing them: `Backend` holds `BackendClient`,
-   which every allow-list accepts, and `ThirdParty` holds none, so a client the token marks as
-   third party gets 403 wherever a grant decides. Holding the backend scope is itself the
-   authorisation, so a token carrying both scopes is `Backend` and writes, as decision 7 already
-   settled for the audit label. Stored actors keep the format they had, because the derived
-   grants are not persisted.
-9. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
-   `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
-   does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
-   library once it has settled; it cannot implement `UriIdentifier` here, because that interface is
-   sealed to the three identifiers the library already ships.
+8. **A submission is written only while `reportable` is `Yes`.** `No` and `Postponed` both mean the
+   project reports nothing, so `SubmissionService` reads the trial it already had to look up and
+   answers `409` instead of accepting inclusions that nothing would deliver.
+9. **A trial that stops being reportable withdraws its submitted submissions, in the write that
+   stops it.**
+10. **The withdrawal is not period-scoped yet.** The clinical-trial write carries no period and a
+    period row carries no status, so nothing names the open period. The write withdraws every
+    submitted submission of the project rather than picking one by an ordering the identifiers do
+    not guarantee, and the scoping is added once the period has a status.
+11. **A linked approval is an `ApprovalIdentifier`, not a URI.** The row stores the bare uuid of
+    `https://<host>/approval/<uuid>`, so the host never reaches the table and an environment move
+    does not rewrite stored rows. The type mirrors `CustomerIdentifier` and moves to the identifiers
+    library once it has settled; it cannot implement `UriIdentifier` here, because that interface is
+    sealed to the three identifiers the library already ships.

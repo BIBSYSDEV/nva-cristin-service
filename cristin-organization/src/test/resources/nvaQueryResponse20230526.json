@@ -14,9 +14,11 @@
         "en": "Department of Medical Biochemistry"
       },
       "acronym": "KLM-MBK",
+      "active": true,
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.53.18.0",
           "partOf": []
         }
@@ -31,9 +33,11 @@
         "en": "Department of Medical Biochemistry"
       },
       "acronym": "MBK",
+      "active": true,
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/2012.9.0.0",
           "partOf": []
         }

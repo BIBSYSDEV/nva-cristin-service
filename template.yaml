@@ -31,7 +31,7 @@ Globals:
     Cors:
       AllowOrigin: "'*'"
       AllowMethods: "'OPTIONS, GET, POST, PATCH, DELETE, PUT'"
-      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token, Access-Control-Allow-Origin'"
+      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,Access-Control-Allow-Origin,If-None-Match,If-Match'"
 
 Conditions:
   IsCustomDomainBasePathCristin: !Equals [!Ref CustomDomainBasePath, "cristin"]
@@ -93,6 +93,13 @@ Parameters:
   SlackSnsArn:
     Type: AWS::SSM::Parameter::Value<String>
     Default: "/NVA/Monitoring/SlackSnsArn"
+  AllowSyntheticNationalIdentityNumbers:
+    Type: String
+    Description: Whether synthetic national identity numbers are accepted. Should only be "true" in the e2e environment.
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
   AllowedOrigins:
     Type: String
     Description: comma separated list of external clients that are allowed to contact the HTTP APIs, "*" indicates that all origins are allowed
@@ -525,6 +532,9 @@ Resources:
       CodeUri: cristin-person
       Handler: no.unit.nva.cristin.person.fetch.FetchFromIdentityNumberHandler::handleRequest
       Role: !GetAtt ReadCristinAuthenticationRole.Arn
+      Environment:
+        Variables:
+          ALLOW_SYNTHETIC_NATIONAL_IDENTITY_NUMBERS: !Ref AllowSyntheticNationalIdentityNumbers
       Events:
         NvaCristinFetchPersonUsingNinEvent:
           Type: Api
@@ -539,6 +549,9 @@ Resources:
       CodeUri: cristin-person
       Handler: no.unit.nva.cristin.person.create.CreateCristinPersonHandler::handleRequest
       Role: !GetAtt ReadCristinAuthenticationRole.Arn
+      Environment:
+        Variables:
+          ALLOW_SYNTHETIC_NATIONAL_IDENTITY_NUMBERS: !Ref AllowSyntheticNationalIdentityNumbers
       Events:
         NvaCristinCreatePersonEvent:
           Type: Api

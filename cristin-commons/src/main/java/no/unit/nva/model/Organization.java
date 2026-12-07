@@ -2,12 +2,14 @@ package no.unit.nva.model;
 
 import static java.util.Objects.nonNull;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ACRONYM;
+import static no.unit.nva.cristin.model.JsonPropertyNames.ACTIVE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.CONTEXT;
 import static no.unit.nva.cristin.model.JsonPropertyNames.COUNTRY;
 import static no.unit.nva.cristin.model.JsonPropertyNames.HAS_PART;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ID;
 import static no.unit.nva.cristin.model.JsonPropertyNames.LABELS;
 import static no.unit.nva.cristin.model.JsonPropertyNames.PART_OF;
+import static no.unit.nva.cristin.model.JsonPropertyNames.REPLACED_BY;
 import static no.unit.nva.cristin.model.JsonPropertyNames.TYPE;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -22,7 +24,19 @@ import java.util.Objects;
 import no.unit.nva.commons.json.JsonSerializable;
 
 @SuppressWarnings({"PMD.LinguisticNaming"})
-@JsonPropertyOrder({CONTEXT, TYPE, ID, TYPE, LABELS, ACRONYM, COUNTRY, PART_OF, HAS_PART})
+@JsonPropertyOrder({
+  CONTEXT,
+  TYPE,
+  ID,
+  TYPE,
+  LABELS,
+  ACRONYM,
+  COUNTRY,
+  ACTIVE,
+  REPLACED_BY,
+  PART_OF,
+  HAS_PART
+})
 public class Organization implements JsonSerializable {
 
   public static final String ORGANIZATION_IDENTIFIER_PATTERN = "^(?:[0-9]+\\.){3}[0-9]{1,3}$";
@@ -54,6 +68,12 @@ public class Organization implements JsonSerializable {
   @JsonProperty(COUNTRY)
   private final String country;
 
+  @JsonProperty(ACTIVE)
+  private final Boolean active;
+
+  @JsonProperty(REPLACED_BY)
+  private final Organization replacedBy;
+
   /**
    * Construct an Organization from parameters.
    *
@@ -63,6 +83,8 @@ public class Organization implements JsonSerializable {
    * @param partOf Set of organizations this organization is part of
    * @param hasPart sub organizations of this organization
    * @param country country of organization
+   * @param active false when the organization is moved or merged
+   * @param replacedBy the organization that replaced this organization
    */
   @JsonCreator
   public Organization(
@@ -71,13 +93,17 @@ public class Organization implements JsonSerializable {
       @JsonProperty(ACRONYM) String acronym,
       @JsonProperty(PART_OF) List<Organization> partOf,
       @JsonProperty(HAS_PART) List<Organization> hasPart,
-      @JsonProperty(COUNTRY) String country) {
+      @JsonProperty(COUNTRY) String country,
+      @JsonProperty(ACTIVE) Boolean active,
+      @JsonProperty(REPLACED_BY) Organization replacedBy) {
     this.id = id;
     this.labels = labels;
     this.acronym = acronym;
     this.partOf = partOf;
     this.hasPart = hasPart;
     this.country = country;
+    this.active = active;
+    this.replacedBy = replacedBy;
   }
 
   private Organization(Builder builder) {
@@ -87,6 +113,8 @@ public class Organization implements JsonSerializable {
     this.partOf = builder.partOf;
     this.hasPart = builder.hasPart;
     this.country = builder.country;
+    this.active = builder.active;
+    this.replacedBy = builder.replacedBy;
   }
 
   public void setContext(String context) {
@@ -129,6 +157,14 @@ public class Organization implements JsonSerializable {
     return country;
   }
 
+  public Boolean isActive() {
+    return active;
+  }
+
+  public Organization getReplacedBy() {
+    return replacedBy;
+  }
+
   @Override
   public boolean equals(Object o) {
     if (this == o) {
@@ -142,13 +178,22 @@ public class Organization implements JsonSerializable {
         && Objects.equals(getAcronym(), that.getAcronym())
         && Objects.equals(getPartOf(), that.getPartOf())
         && Objects.equals(getHasPart(), that.getHasPart())
-        && Objects.equals(getCountry(), that.getCountry());
+        && Objects.equals(getCountry(), that.getCountry())
+        && Objects.equals(isActive(), that.isActive())
+        && Objects.equals(getReplacedBy(), that.getReplacedBy());
   }
 
   @Override
   public int hashCode() {
     return Objects.hash(
-        getId(), getLabels(), getAcronym(), getPartOf(), getHasPart(), getCountry());
+        getId(),
+        getLabels(),
+        getAcronym(),
+        getPartOf(),
+        getHasPart(),
+        getCountry(),
+        isActive(),
+        getReplacedBy());
   }
 
   @Override
@@ -164,6 +209,8 @@ public class Organization implements JsonSerializable {
     private List<Organization> partOf;
     private List<Organization> hasPart;
     private String country;
+    private Boolean active;
+    private Organization replacedBy;
 
     public Builder withId(URI id) {
       this.id = id;
@@ -196,6 +243,16 @@ public class Organization implements JsonSerializable {
 
     public Builder withCountry(String country) {
       this.country = country;
+      return this;
+    }
+
+    public Builder withActive(Boolean active) {
+      this.active = active;
+      return this;
+    }
+
+    public Builder withReplacedBy(Organization replacedBy) {
+      this.replacedBy = replacedBy;
       return this;
     }
 

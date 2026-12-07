@@ -7,6 +7,7 @@ public final class JsonPropertyNames {
 
   public static final String ACADEMIC_SUMMARY = "academicSummary";
   public static final String ACRONYM = "acronym";
+  public static final String ACTIVE = "active";
   public static final String AFFILIATION = "affiliation";
   public static final String ALTERNATIVE_TITLES = "alternativeTitles";
   public static final String AWARD_FOR = "awardFor";
@@ -61,6 +62,7 @@ public final class JsonPropertyNames {
   public static final String PROJECT_UNIT = "unit";
   public static final String QUERY = "query";
   public static final String RELATED_PROJECTS = "relatedProjects";
+  public static final String REPLACED_BY = "replacedBy";
   public static final String SEARCH_STRING = "searchString";
   public static final String SIZE = "size";
   public static final String START_DATE = "startDate";

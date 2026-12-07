@@ -17,6 +17,7 @@ import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.BadRequestException;
+import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.NotFoundException;
 import nva.commons.core.JacocoGenerated;
 
@@ -26,6 +27,8 @@ public class SubmissionService {
       "Submission must report at least one organization";
 
   private static final String CLINICAL_TRIAL_DOES_NOT_EXIST = "Clinical trial does not exist";
+  private static final String CLINICAL_TRIAL_IS_NOT_REPORTABLE =
+      "Inclusions can be reported only while reportable is Yes";
   private static final String SUBMISSION_DOES_NOT_EXIST = "Submission does not exist";
   private static final String PERIOD_DOES_NOT_EXIST = "Reporting period does not exist";
   private static final String MISSING_INSTITUTION =
@@ -53,7 +56,7 @@ public class SubmissionService {
       throws ApiGatewayException, ConditionFailedException, ItemNotFoundException {
     var project = projectsApi.executeFetch(submission.projectIdentifier());
     var writer = ClinicalTrialAccess.writer(project, actor);
-    verifyClinicalTrialExists(submission.projectIdentifier());
+    verifyClinicalTrialIsReportable(submission.projectIdentifier());
     verifyPeriodExists(submission.periodIdentifier());
     verifyInclusions(submission.inclusions());
     repository.save(writer, submission.submit());
@@ -67,9 +70,14 @@ public class SubmissionService {
         .orElseThrow(() -> new NotFoundException(SUBMISSION_DOES_NOT_EXIST));
   }
 
-  private void verifyClinicalTrialExists(String projectIdentifier) throws NotFoundException {
-    if (repository.findClinicalTrial(projectIdentifier).isEmpty()) {
-      throw new NotFoundException(CLINICAL_TRIAL_DOES_NOT_EXIST);
+  private void verifyClinicalTrialIsReportable(String projectIdentifier)
+      throws ApiGatewayException {
+    var clinicalTrial =
+        repository
+            .findClinicalTrial(projectIdentifier)
+            .orElseThrow(() -> new NotFoundException(CLINICAL_TRIAL_DOES_NOT_EXIST));
+    if (!clinicalTrial.isReportable()) {
+      throw new ConflictException(CLINICAL_TRIAL_IS_NOT_REPORTABLE);
     }
   }
 

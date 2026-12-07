@@ -65,6 +65,7 @@ public class RandomProjectDataGenerator {
           ".coordinatingInstitution.context",
           ".coordinatingInstitution.acronym",
           ".coordinatingInstitution.country",
+          ".coordinatingInstitution.replacedBy",
           "contributors.affiliation.partOf",
           "contributors.affiliation.hasPart",
           ".contributors.affiliation.context",
@@ -77,6 +78,7 @@ public class RandomProjectDataGenerator {
           ".institutionsResponsibleForResearch.acronym",
           ".institutionsResponsibleForResearch.context",
           ".institutionsResponsibleForResearch.country",
+          ".institutionsResponsibleForResearch.replacedBy",
           ".funding",
           ".creator");
   private static final String NORWEGIAN = "nb";

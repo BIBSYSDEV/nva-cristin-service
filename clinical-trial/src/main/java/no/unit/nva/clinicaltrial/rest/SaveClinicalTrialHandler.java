@@ -27,7 +27,7 @@ import nva.commons.core.JacocoGenerated;
 
 public class SaveClinicalTrialHandler extends ApiGatewayHandler<ClinicalTrialRequest, Void> {
 
-  public static final String INVALID_REPORTABLE = "Reportable must be Yes or No";
+  private static final String INVALID_REPORTABLE = "Reportable must be Yes, No or Postponed";
   private static final String CLINICAL_TRIAL_DOES_NOT_EXIST = "Clinical trial does not exist";
   private static final String PROJECT_ALREADY_HAS_CLINICAL_TRIAL =
       "Project already has a clinical trial";

@@ -5,9 +5,11 @@
   "labels": {
     "en": "Fakultetsadministrasjonen"
   },
+  "active": true,
   "partOf": [
     {
       "type": "Organization",
+      "active": true,
       "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.0",
       "labels": {
         "en": "Faculty of Mathematics and Natural Sciences"
@@ -15,6 +17,7 @@
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.90.0.0",
           "labels": {
             "en": "University of Oslo"
@@ -31,6 +34,7 @@
   "hasPart": [
     {
       "type": "Organization",
+      "active": true,
       "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.11",
       "labels": {
         "en": "Fakultetsledelsen"
@@ -39,6 +43,7 @@
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.10",
           "labels": {},
           "partOf": [],
@@ -48,6 +53,7 @@
       "hasPart": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.29",
           "labels": {
             "en": "Kommunikasjon"
@@ -56,6 +62,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.11",
               "labels": {},
               "partOf": [],
@@ -66,6 +73,7 @@
         },
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.28",
           "labels": {
             "en": "Personal/Arkiv/HMS"
@@ -74,6 +82,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.11",
               "labels": {},
               "partOf": [],
@@ -86,6 +95,7 @@
     },
     {
       "type": "Organization",
+      "active": true,
       "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.21",
       "labels": {
         "en": "Finance Section"
@@ -94,6 +104,7 @@
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.10",
           "labels": {},
           "partOf": [],
@@ -103,6 +114,7 @@
       "hasPart": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.23",
           "labels": {
             "en": "Projects Department"
@@ -111,6 +123,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.21",
               "labels": {},
               "partOf": [],
@@ -121,6 +134,7 @@
         },
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.24",
           "labels": {
             "en": "Accounting"
@@ -129,6 +143,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.21",
               "labels": {},
               "partOf": [],
@@ -139,6 +154,7 @@
         },
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.22",
           "labels": {
             "en": "Finance"
@@ -147,6 +163,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.21",
               "labels": {},
               "partOf": [],
@@ -159,6 +176,7 @@
     },
     {
       "type": "Organization",
+      "active": true,
       "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.19",
       "labels": {
         "en": "Section for Research"
@@ -167,6 +185,7 @@
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.10",
           "labels": {},
           "partOf": [],
@@ -177,6 +196,7 @@
     },
     {
       "type": "Organization",
+      "active": true,
       "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.16",
       "labels": {
         "en": "Communication and HR Section"
@@ -185,6 +205,7 @@
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.10",
           "labels": {},
           "partOf": [],
@@ -194,6 +215,7 @@
       "hasPart": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.18",
           "labels": {
             "en": "HR Section"
@@ -202,6 +224,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.16",
               "labels": {},
               "partOf": [],
@@ -212,6 +235,7 @@
         },
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.17",
           "labels": {
             "en": "Communication Section"
@@ -220,6 +244,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.16",
               "labels": {},
               "partOf": [],
@@ -232,6 +257,7 @@
     },
     {
       "type": "Organization",
+      "active": true,
       "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.32",
       "labels": {
         "en": "Studieadministrasjon"
@@ -240,6 +266,7 @@
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.10",
           "labels": {},
           "partOf": [],
@@ -250,6 +277,7 @@
     },
     {
       "type": "Organization",
+      "active": true,
       "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.31",
       "labels": {
         "en": "Forskningsadministrasjon"
@@ -258,6 +286,7 @@
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.10",
           "labels": {},
           "partOf": [],
@@ -268,6 +297,7 @@
     },
     {
       "type": "Organization",
+      "active": true,
       "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.25",
       "labels": {
         "en": "IT-section"
@@ -276,6 +306,7 @@
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.10",
           "labels": {},
           "partOf": [],
@@ -286,6 +317,7 @@
     },
     {
       "type": "Organization",
+      "active": true,
       "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.36",
       "labels": {
         "en": "Økonomigruppen"
@@ -294,6 +326,7 @@
       "partOf": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.10",
           "labels": {},
           "partOf": [],
@@ -303,6 +336,7 @@
       "hasPart": [
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.34",
           "labels": {
             "en": "Regnskap"
@@ -311,6 +345,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.36",
               "labels": {},
               "partOf": [],
@@ -321,6 +356,7 @@
         },
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.33",
           "labels": {
             "en": "Prosjektøkonomi"
@@ -329,6 +365,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.36",
               "labels": {},
               "partOf": [],
@@ -339,6 +376,7 @@
         },
         {
           "type": "Organization",
+          "active": true,
           "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.35",
           "labels": {
             "en": "Totaløkonomi virksomhetsstyring"
@@ -347,6 +385,7 @@
           "partOf": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.36",
               "labels": {},
               "partOf": [],
@@ -356,6 +395,7 @@
           "hasPart": [
             {
               "type": "Organization",
+              "active": true,
               "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.100.100",
               "labels": {
                 "en": "ØkonomigruppenUnderEnhet"
@@ -364,6 +404,7 @@
               "partOf": [
                 {
                   "type": "Organization",
+                  "active": true,
                   "id": "https://api.dev.nva.aws.unit.no/cristin/organization/185.15.0.35",
                   "labels": {},
                   "partOf": [],

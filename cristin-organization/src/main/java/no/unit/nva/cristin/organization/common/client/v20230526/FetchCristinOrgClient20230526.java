@@ -1,5 +1,6 @@
 package no.unit.nva.cristin.organization.common.client.v20230526;
 
+import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.util.Arrays.asList;
 import static no.unit.nva.client.HttpClientProvider.defaultHttpClient;
 import static no.unit.nva.cristin.model.Constants.CRISTIN_API_URL;
@@ -21,6 +22,7 @@ import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import no.unit.nva.client.FetchApiClient;
 import no.unit.nva.cristin.common.client.ApiClient;
 import no.unit.nva.cristin.organization.dto.v20230526.UnitDto;
@@ -36,6 +38,7 @@ public class FetchCristinOrgClient20230526 extends ApiClient
   public static final String ALL_RESULTS = "1000"; // Max in upstream for first page
   public static final String FIRST_PAGE = "1";
   public static final String SECOND_PAGE = "2"; // Edge case where search result has up to size 2000
+  private static final String REDIRECT = "redirect";
 
   public FetchCristinOrgClient20230526() {
     this(defaultHttpClient());
@@ -55,12 +58,11 @@ public class FetchCristinOrgClient20230526 extends ApiClient
   @Override
   public Organization executeFetch(Map<String, String> params) throws ApiGatewayException {
     var identifier = params.get(IDENTIFIER);
-    var fetchUri = getCristinUri(identifier);
-    var response = fetchGetResult(fetchUri);
-    checkHttpStatusCode(
-        getNvaApiId(identifier, ORGANIZATION_PATH), response.statusCode(), response.body());
+    var fetchedUnit = fetchUnit(identifier);
+    var isMoved = !identifier.equals(fetchedUnit.getId());
+    var unit = isMoved ? createStubWithSuccessorAsParent(identifier, fetchedUnit) : fetchedUnit;
 
-    if (wantsDepth(params)) {
+    if (wantsDepth(params) && !isMoved) {
       var fetchSubsUri =
           createCristinQueryUri(translateParamsForSubUnits(identifier, FIRST_PAGE), UNITS_PATH);
       var responseWithSubs = fetchGetResult(fetchSubsUri);
@@ -75,12 +77,13 @@ public class FetchCristinOrgClient20230526 extends ApiClient
         subUnitsDto.addAll(deserializeSubUnits(responseWithSubsPageTwo));
       }
 
-      var organization = getMultiLevelOrganization(response, subUnitsDto);
+      unit.setSubUnits(subUnitsDto);
+      var organization = new OrganizationFromUnitMapper().apply(unit);
       organization.setContext(ORGANIZATION_CONTEXT);
 
       return organization;
     } else {
-      var organization = getSingleLevelOrganization(response);
+      var organization = new OrganizationFromUnitMapper().apply(unit);
       organization.setContext(ORGANIZATION_CONTEXT);
       organization.setHasPart(null);
 
@@ -93,8 +96,47 @@ public class FetchCristinOrgClient20230526 extends ApiClient
     return !NONE.equals(depth);
   }
 
+  private UnitDto fetchUnit(String identifier) throws ApiGatewayException {
+    var response = fetchGetResult(getCristinUriWithoutRedirect(identifier));
+    if (response.statusCode() == HTTP_NOT_FOUND) {
+      response = fetchGetResult(getCristinUri(identifier));
+    }
+    checkHttpStatusCode(
+        getNvaApiId(identifier, ORGANIZATION_PATH), response.statusCode(), response.body());
+
+    return getDeserializedResponse(response, UnitDto.class);
+  }
+
+  private UnitDto createStubWithSuccessorAsParent(String identifier, UnitDto successor) {
+    successor.setSubUnits(null);
+    var parentUnits =
+        Stream.concat(Stream.of(successor), successor.getParentUnits().stream()).toList();
+
+    var stub =
+        new UnitDto(
+            identifier,
+            null,
+            successor.getInstitution(),
+            null,
+            successor,
+            parentUnits,
+            null,
+            null,
+            successor.getCountry());
+    stub.setActive(false);
+    stub.setReplacedBy(successor);
+
+    return stub;
+  }
+
   private URI getCristinUri(String identifier) {
     return UriWrapper.fromUri(CRISTIN_API_URL).addChild(UNITS_PATH).addChild(identifier).getUri();
+  }
+
+  private URI getCristinUriWithoutRedirect(String identifier) {
+    return UriWrapper.fromUri(getCristinUri(identifier))
+        .addQueryParameter(REDIRECT, Boolean.FALSE.toString())
+        .getUri();
   }
 
   private Map<String, String> translateParamsForSubUnits(String identifier, String page) {
@@ -104,21 +146,5 @@ public class FetchCristinOrgClient20230526 extends ApiClient
   private List<UnitDto> deserializeSubUnits(HttpResponse<String> responseWithSubs)
       throws BadGatewayException {
     return asList(getDeserializedResponse(responseWithSubs, UnitDto[].class));
-  }
-
-  private Organization getMultiLevelOrganization(
-      HttpResponse<String> response, List<UnitDto> subUnitsDto) throws BadGatewayException {
-
-    var unit = getDeserializedResponse(response, UnitDto.class);
-    unit.setSubUnits(subUnitsDto);
-
-    return new OrganizationFromUnitMapper().apply(unit);
-  }
-
-  private Organization getSingleLevelOrganization(HttpResponse<String> response)
-      throws BadGatewayException {
-    var unit = getDeserializedResponse(response, UnitDto.class);
-
-    return new OrganizationFromUnitMapper().apply(unit);
   }
 }

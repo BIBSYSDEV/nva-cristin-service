@@ -58,7 +58,7 @@ anything has been saved there yet. Both fields are omitted when the project is n
 ### Clinical trial request
 
 ```json
-{ "reportable": "Yes" | "No" }
+{ "reportable": "Yes" | "No" | "Postponed" }
 ```
 
 ### Clinical trial response
@@ -159,9 +159,9 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
   identifier, not uri.
 - A period is `OPEN` or `CLOSED`. A submission is written only while its period is `OPEN`, `409`
   otherwise. The clinical trial is not period-scoped and is written either way.
-- A submission is `Submitted` or `Reported`, set by the service, never by the request: `Submitted`
-  while its period is `OPEN`, `Reported` once the period is closed and delivered to the admin
-  output.
+- A submission is `Submitted`, `Reported` or `Withdrawn`, set by the service, never by the request:
+  `Submitted` while its period is `OPEN`, `Reported` once the period is closed and delivered to the
+  admin output, `Withdrawn` once the clinical trial stopped being reportable.
 - Writing a clinical trial or a submission requires the caller to be the project's manager: a
   `contributors[]` entry whose `roles[].type` is `ProjectManager` and whose `identity.id` is the
   caller's person. User with access right AccessRight.CLINICAL_TRIAL_ADMIN is allowed to write ClinicalTrial and Submission as well. `UpdateProjectResourceAccessCheck` in `cristin-project` already makes that check
@@ -170,6 +170,29 @@ cannot be answered by this key layout and needs an index on `PERIOD#<period>` / 
 - Project manager submits 0 if there were no inclusion in period. Count can not be null. Not submitted (empty list) is considered as not reported
 - `GET` of clinical trial in a period with no submission: `NOT_SUBMITTED` status in response
 - `reportable` may change from `Yes` to `No` when submission carries inclusions. In that case submission gets retracted.
+- `reportable` is `Yes`, `No` or `Postponed`. `Postponed` means the project is a clinical trial that
+  reports nothing for now, and the question is put to the project manager again. It carries no
+  period: it stands until the manager answers `Yes` or `No`.
+- The four states the client renders from are: no clinical trial saved (`404`), ask; `Postponed`,
+  ask again; `Yes`, offer the submission; `No`, offer nothing.
+- A submission is written only while `reportable` is `Yes`, `409` otherwise.
+- Writing `reportable` as `No` or `Postponed` withdraws the project's submitted submissions, in the
+  same transaction. Inclusions are kept, a `Reported` submission is never touched, and a project
+  with nothing submitted only has its decision changed. Saving the submission again while
+  `reportable` is `Yes` submits it.
+- The withdrawal is not period-scoped yet. A period carries no status, so nothing says which period
+  is open, and every submitted submission of the project is withdrawn rather than one chosen by a
+  period ordering the data does not guarantee. Scoping it to the open period waits for the period
+  status.
+
+**Submission transitions when Clinical Trial status changes during open period**
+
+| Submission in open period | YES → NO                                       | YES → POSTPONED                                | NO → YES                                                      | NO → POSTPONED            | POSTPONED → YES                                               | POSTPONED → NO            |
+| ------------------------- | ---------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------- | ------------------------- |
+| None                      | Only the decision changes                      | Only the decision changes                      | Only the decision changes; the project manager can now submit | Only the decision changes | Only the decision changes; the project manager can now submit | Only the decision changes |
+| SUBMITTED                 | → WITHDRAWN in the same write; inclusions kept | → WITHDRAWN in the same write; inclusions kept | –                                                             | –                         | –                                                             | –                         |
+| WITHDRAWN                 | –                                              | –                                              | Stays WITHDRAWN; saving or delivering restores it             | Stays WITHDRAWN           | Stays WITHDRAWN; saving or delivering restores it             | Stays WITHDRAWN           |
+| REPORTED                  | Never touched                                  | Never touched                                  | Never touched                                                 | Never touched             | Never touched                                                 | Never touched             |
 
 ## Open questions
 

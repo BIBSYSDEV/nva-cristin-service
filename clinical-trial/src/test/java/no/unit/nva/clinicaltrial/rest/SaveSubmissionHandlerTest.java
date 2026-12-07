@@ -117,6 +117,19 @@ class SaveSubmissionHandlerTest {
   }
 
   @Test
+  void shouldReturnConflictWhenClinicalTrialIsNotReportable() throws Exception {
+    var persisted = repository.findClinicalTrial(projectIdentifier).orElseThrow();
+    repository.save(
+        randomUser(),
+        new ClinicalTrial(projectIdentifier, Reportable.POSTPONED, persisted.version()));
+
+    handler.handleRequest(postRequest(projectIdentifier), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, Problem.class).getStatusCode(), is(HTTP_CONFLICT));
+  }
+
+  @Test
   void shouldReturnPreconditionFailedWhenUpdatingWithOutdatedVersion() throws Exception {
     handler.handleRequest(postRequest(projectIdentifier), new ByteArrayOutputStream(), context());
 

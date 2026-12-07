@@ -93,6 +93,27 @@ class ClinicalTrialRepositoryTest {
   }
 
   @Test
+  void shouldPersistPostponedReportableUnderItsStoredName() throws Exception {
+    var clinicalTrial = clinicalTrial(Reportable.POSTPONED, null);
+
+    repository.save(randomUser(), clinicalTrial);
+
+    assertThat(
+        persistedItem(clinicalTrial.projectIdentifier()).get("reportable").s(), is("Postponed"));
+  }
+
+  @Test
+  void shouldPersistWithdrawnSubmissionStatusUnderItsStoredName() throws Exception {
+    var project = randomProjectIdentifier();
+    var period = randomPeriodIdentifier();
+
+    repository.save(
+        randomUser(), new Submission(project, period, List.of(), SubmissionStatus.WITHDRAWN, null));
+
+    assertThat(persistedSubmissionItem(project, period).get("status").s(), is("Withdrawn"));
+  }
+
+  @Test
   void shouldThrowConditionFailedExceptionWhenCreatingClinicalTrialForProjectThatAlreadyHasOne()
       throws Exception {
     var clinicalTrial = clinicalTrial(null);
@@ -250,6 +271,20 @@ class ClinicalTrialRepositoryTest {
 
   private ClinicalTrial persisted(ClinicalTrial clinicalTrial) {
     return repository.findClinicalTrial(clinicalTrial.projectIdentifier()).orElseThrow();
+  }
+
+  private Map<String, AttributeValue> persistedSubmissionItem(
+      String projectIdentifier, String periodIdentifier) {
+    return client
+        .getItem(
+            GetItemRequest.builder()
+                .tableName(TABLE_NAME)
+                .key(
+                    Map.of(
+                        "PK", string("PROJECT#" + projectIdentifier),
+                        "SK", string("SUBMISSION#" + periodIdentifier)))
+                .build())
+        .item();
   }
 
   private Map<String, AttributeValue> persistedItem(String projectIdentifier) {
