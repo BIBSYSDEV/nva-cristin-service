@@ -1,6 +1,7 @@
 package no.unit.nva.clinicaltrial.rest;
 
 import static java.net.HttpURLConnection.HTTP_OK;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BAD_GATEWAY;
 import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static nva.commons.core.attempt.Try.attempt;
 
@@ -16,7 +17,6 @@ import nva.commons.core.JacocoGenerated;
 
 public class ListPeriodsHandler extends ApiGatewayHandler<Void, ListPeriodsResponse> {
 
-  private static final String BAD_GATEWAY_EXCEPTION = "Something went wrong!";
   private final transient PeriodService service;
 
   @JacocoGenerated
@@ -46,7 +46,7 @@ public class ListPeriodsHandler extends ApiGatewayHandler<Void, ListPeriodsRespo
   private static ApiGatewayException apiGatewayExceptionOf(Exception exception) {
     return exception instanceof ApiGatewayException apiGatewayException
         ? apiGatewayException
-        : new BadGatewayException(BAD_GATEWAY_EXCEPTION);
+        : new BadGatewayException(ERROR_MESSAGE_BAD_GATEWAY);
   }
 
   @Override

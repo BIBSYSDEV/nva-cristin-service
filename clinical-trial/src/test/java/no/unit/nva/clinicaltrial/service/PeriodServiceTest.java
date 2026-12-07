@@ -19,6 +19,7 @@ import no.unit.nva.cristin.persistence.model.Grant;
 import no.unit.nva.cristin.persistence.model.Period;
 import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
+import nva.commons.apigateway.exceptions.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -67,6 +68,27 @@ class PeriodServiceTest {
     assertThat(
         service.list(user(Set.of(grant))).stream().map(Period::identifier).toList(),
         contains(NEWEST_PERIOD_ID));
+  }
+
+  @ParameterizedTest
+  @EnumSource(mode = EXCLUDE, names = "PROJECT_MANAGER")
+  void shouldFindPeriodWhenCallerHasGrant(Grant grant) throws Exception {
+    service.save(new Period(NEWEST_PERIOD_ID, null), user(Set.of(APPLICATION_ADMIN)));
+
+    assertThat(
+        service.find(NEWEST_PERIOD_ID, user(Set.of(grant))).identifier(), is(NEWEST_PERIOD_ID));
+  }
+
+  @Test
+  void shouldThrowNotFoundWhenPeriodDoesNotExist() {
+    assertThrows(NotFoundException.class, () -> service.find(NEWEST_PERIOD_ID, applicationAdmin()));
+  }
+
+  @Test
+  void shouldThrowForbiddenWhenFetchingAsProjectManagerOnly() {
+    assertThrows(
+        ForbiddenException.class,
+        () -> service.find(NEWEST_PERIOD_ID, user(Set.of(PROJECT_MANAGER))));
   }
 
   @Test

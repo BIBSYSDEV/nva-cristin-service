@@ -18,12 +18,15 @@ import no.unit.nva.cristin.persistence.model.actor.Actor;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
+import nva.commons.apigateway.exceptions.NotFoundException;
 import nva.commons.core.JacocoGenerated;
 
 public class PeriodService {
 
   private static final String INVALID_PERIOD_IDENTIFIER =
       "Reporting period must be a four digit year";
+
+  private static final String PERIOD_DOES_NOT_EXIST = "Reporting period does not exist";
 
   private static final Pattern YEAR = Pattern.compile("\\d{4}");
 
@@ -53,6 +56,13 @@ public class PeriodService {
     return repository.listPeriods().stream()
         .sorted(comparing(Period::identifier).reversed())
         .toList();
+  }
+
+  public Period find(String periodIdentifier, Actor actor) throws ApiGatewayException {
+    verifyUser(actor);
+    return repository
+        .findPeriod(periodIdentifier)
+        .orElseThrow(() -> new NotFoundException(PERIOD_DOES_NOT_EXIST));
   }
 
   private static void verifyApplicationAdmin(Actor actor) throws ForbiddenException {

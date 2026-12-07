@@ -23,8 +23,9 @@ as clinical trials, and how many participants each organization has included in 
 | GET    | [response](#submission-response)                                         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `FetchSubmissionHandler`    | `SubmissionService.find(projectIdentifier, periodIdentifier)` |
 | POST   | [request](#submission-request), [response](#submission-response)         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `SaveSubmissionHandler`     | `SubmissionService.save(submissionWrite)`                     |
 | PUT    | [request](#submission-request), [response](#submission-response)         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `SaveSubmissionHandler`     | `SubmissionService.save(submissionWrite)`                     |
-| POST   | no body                                                                  | `/period/{periodIdentifier}`                              | `SavePeriodHandler`         | `PeriodService.save(period, user)`                            |
+| POST   | no body                                                                  | `/period/{identifier}`                                    | `SavePeriodHandler`         | `PeriodService.save(period, user)`                            |
 | GET    | [response](#list-periods-response)                                       | `/period`                                                 | `ListPeriodsHandler`        | `PeriodService.list(user)`                                    |
+| GET    | [response](#fetch-period-response)                                       | `/period/{identifier}`                                    | `FetchPeriodHandler`        | `PeriodService.find(periodIdentifier, user)`                  |
 
 The project paths are served under the `cristin` base path, the period path under its own
 `clinical-trial` base path and its own OpenAPI document, `docs/clinical-trial-swagger.yaml`.
@@ -79,13 +80,13 @@ anything has been saved there yet. Both fields are omitted when the project is n
     {
       "type": "Submission",
       "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026",
-      "period": "2026",
+      "period": "https://api.nva.unit.no/clinical-trial/period/2026",
       "status": "Submitted"
     },
     {
       "type": "Submission",
       "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2025",
-      "period": "2025",
+      "period": "https://api.nva.unit.no/clinical-trial/period/2025",
       "status": "Reported"
     }
   ]
@@ -115,7 +116,7 @@ Submissions are listed without their inclusions; a submission is read in full th
   "@context": "https://bibsysdev.github.io/src/project-context.json",
   "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026",
   "project": "https://api.nva.unit.no/cristin/project/987654",
-  "period": "2026",
+  "period": "https://api.nva.unit.no/clinical-trial/period/2026",
   "status": "Submitted",
   "inclusions": [
     {
@@ -124,6 +125,20 @@ Submissions are listed without their inclusions; a submission is read in full th
       "count": 9
     }
   ]
+}
+```
+
+### Fetch period response
+
+The current version is returned as an `ETag` header. There is no conditional request that consumes
+it yet.
+
+```json
+{
+  "type": "Period",
+  "@context": "https://bibsysdev.github.io/src/project-context.json",
+  "id": "https://api.nva.unit.no/clinical-trial/period/2026",
+  "identifier": "2026"
 }
 ```
 

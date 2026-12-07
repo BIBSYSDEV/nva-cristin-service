@@ -1,5 +1,6 @@
 package no.unit.nva.clinicaltrial.rest.model;
 
+import static no.unit.nva.clinicaltrial.rest.util.RestUtil.periodId;
 import static no.unit.nva.clinicaltrial.rest.util.RestUtil.projectId;
 import static no.unit.nva.clinicaltrial.rest.util.RestUtil.submissionId;
 import static no.unit.nva.cristin.model.Constants.ORGANIZATION_PATH;
@@ -22,7 +23,7 @@ public record SubmissionResponse(
     @JsonProperty("@context") URI context,
     URI id,
     URI project,
-    String period,
+    URI period,
     SubmissionStatus status,
     List<InclusionResponse> inclusions) {
 
@@ -31,7 +32,7 @@ public record SubmissionResponse(
         URI.create(PROJECT_LOOKUP_CONTEXT_URL),
         submissionId(submission.projectIdentifier(), submission.periodIdentifier()),
         projectId(submission.projectIdentifier()),
-        submission.periodIdentifier(),
+        periodId(submission.periodIdentifier()),
         submission.status(),
         inclusionsOf(submission));
   }

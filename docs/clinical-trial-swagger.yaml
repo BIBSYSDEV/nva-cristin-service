@@ -49,7 +49,44 @@ paths:
           $ref: "#/components/responses/403"
         "502":
           $ref: "#/components/responses/502"
-  /period/{periodIdentifier}:
+  /period/{identifier}:
+    get:
+      x-amazon-apigateway-integration:
+        uri:
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaFetchPeriodFunction.Arn}/invocations
+        httpMethod: POST
+        type: "AWS_PROXY"
+      tags:
+        - Period
+      summary: Fetch period
+      description: Fetch single period
+      operationId: FetchPeriod
+      security:
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/frontend"]
+      parameters:
+        - $ref: "#/components/parameters/Identifier"
+      responses:
+        "200":
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FetchPeriodResponse"
+          headers:
+            ETag:
+              description: Current version of the period
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "404":
+          $ref: "#/components/responses/404"
+        "502":
+          $ref: "#/components/responses/502"
     post:
       x-amazon-apigateway-integration:
         uri:
@@ -64,7 +101,7 @@ paths:
       security:
         - CognitoUserPool: ["https://api.nva.unit.no/scopes/frontend"]
       parameters:
-        - $ref: "#/components/parameters/PeriodIdentifier"
+        - $ref: "#/components/parameters/Identifier"
       responses:
         "201":
           description: Reporting period created
@@ -100,6 +137,12 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
+    "404":
+      description: Not Found
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     "409":
       description: Conflict
       content:
@@ -119,10 +162,10 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   parameters:
-    PeriodIdentifier:
-      name: periodIdentifier
+    Identifier:
+      name: identifier
       in: path
-      description: Identifier of the period
+      description: Identifier of the entity
       required: true
       schema:
         type: string
@@ -141,6 +184,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Period"
+    FetchPeriodResponse:
+      type: object
+      description: One reporting period
+      properties:
+        type:
+          type: string
+        "@context":
+          type: string
+        id:
+          type: string
+        identifier:
+          type: string
     Period:
       type: object
       description: Period
