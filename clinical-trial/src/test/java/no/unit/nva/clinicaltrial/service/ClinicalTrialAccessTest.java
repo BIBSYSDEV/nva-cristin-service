@@ -76,6 +76,16 @@ class ClinicalTrialAccessTest {
   }
 
   @Test
+  void shouldRefuseReadFromThirdPartyClient() {
+    var project = projectManagedBy(randomPersonIdentifier());
+    var thirdPartyClient = client(ClientType.THIRD_PARTY);
+
+    assertThrows(
+        ForbiddenException.class,
+        () -> ClinicalTrialAccess.verifyReader(project, thirdPartyClient));
+  }
+
+  @Test
   void shouldRefuseWriteFromApplicationAdmin() {
     var project = projectManagedBy(randomPersonIdentifier());
 
