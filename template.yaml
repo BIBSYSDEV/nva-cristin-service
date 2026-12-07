@@ -31,7 +31,7 @@ Globals:
     Cors:
       AllowOrigin: "'*'"
       AllowMethods: "'OPTIONS, GET, POST, PATCH, DELETE, PUT'"
-      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token, Access-Control-Allow-Origin'"
+      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,Access-Control-Allow-Origin,If-None-Match,If-Match'"
 
 Conditions:
   IsCustomDomainBasePathCristin: !Equals [!Ref CustomDomainBasePath, "cristin"]
