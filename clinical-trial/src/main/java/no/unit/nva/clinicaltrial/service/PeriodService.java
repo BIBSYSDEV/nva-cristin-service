@@ -1,0 +1,53 @@
+package no.unit.nva.clinicaltrial.service;
+
+import static no.unit.nva.cristin.persistence.model.Grant.APPLICATION_ADMIN;
+
+import java.util.Objects;
+import java.util.regex.Pattern;
+import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
+import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
+import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
+import no.unit.nva.cristin.persistence.model.Period;
+import no.unit.nva.cristin.persistence.model.actor.User;
+import nva.commons.apigateway.exceptions.ApiGatewayException;
+import nva.commons.apigateway.exceptions.BadRequestException;
+import nva.commons.apigateway.exceptions.ForbiddenException;
+import nva.commons.core.JacocoGenerated;
+
+public class PeriodService {
+
+  private static final String INVALID_PERIOD_IDENTIFIER =
+      "Reporting period must be a four digit year, such as 2026";
+
+  private static final Pattern YEAR = Pattern.compile("\\d{4}");
+
+  private final transient ClinicalTrialRepository repository;
+
+  public PeriodService(ClinicalTrialRepository repository) {
+    this.repository = repository;
+  }
+
+  @JacocoGenerated
+  public static PeriodService defaultService() {
+    return new PeriodService(ClinicalTrialRepository.defaultRepository());
+  }
+
+  public void save(Period period, User user)
+      throws ApiGatewayException, ConditionFailedException, ItemNotFoundException {
+    verifyApplicationAdmin(user);
+    verifyPeriodIdentifier(period.identifier());
+    repository.save(user, period);
+  }
+
+  private static void verifyApplicationAdmin(User user) throws ForbiddenException {
+    if (!user.grants().contains(APPLICATION_ADMIN)) {
+      throw new ForbiddenException();
+    }
+  }
+
+  private static void verifyPeriodIdentifier(String identifier) throws BadRequestException {
+    if (Objects.isNull(identifier) || !YEAR.matcher(identifier).matches()) {
+      throw new BadRequestException(INVALID_PERIOD_IDENTIFIER);
+    }
+  }
+}
