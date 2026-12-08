@@ -67,7 +67,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/FetchPeriodResponse"
+                $ref: "#/components/schemas/PeriodResponse"
           headers:
             ETag:
               description: Current version of the period
@@ -180,7 +180,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Period"
-    FetchPeriodResponse:
+    PeriodResponse:
       type: object
       description: One reporting period
       properties:

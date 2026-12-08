@@ -9,7 +9,7 @@ import static org.apache.hc.core5.http.HttpHeaders.ETAG;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.util.Map;
-import no.unit.nva.clinicaltrial.rest.model.FetchPeriodResponse;
+import no.unit.nva.clinicaltrial.rest.model.PeriodResponse;
 import no.unit.nva.clinicaltrial.service.PeriodService;
 import no.unit.nva.cristin.persistence.model.Period;
 import nva.commons.apigateway.ApiGatewayHandler;
@@ -19,7 +19,7 @@ import nva.commons.apigateway.exceptions.BadGatewayException;
 import nva.commons.core.Environment;
 import nva.commons.core.JacocoGenerated;
 
-public class FetchPeriodHandler extends ApiGatewayHandler<Void, FetchPeriodResponse> {
+public class FetchPeriodHandler extends ApiGatewayHandler<Void, PeriodResponse> {
 
   private final transient PeriodService service;
 
@@ -34,19 +34,18 @@ public class FetchPeriodHandler extends ApiGatewayHandler<Void, FetchPeriodRespo
   }
 
   @Override
-  protected void validateRequest(Void input, RequestInfo requestInfo, Context context)
-      throws ApiGatewayException {
+  protected void validateRequest(Void input, RequestInfo requestInfo, Context context) {
     // no-op
   }
 
   @Override
-  protected FetchPeriodResponse processInput(Void input, RequestInfo requestInfo, Context context)
+  protected PeriodResponse processInput(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
     var period =
         attempt(() -> service.find(getIdentifier(requestInfo)))
             .orElseThrow(failure -> apiGatewayExceptionOf(failure.getException()));
     addHeaders(period);
-    return FetchPeriodResponse.from(period);
+    return PeriodResponse.withContext(period);
   }
 
   private void addHeaders(Period period) {
@@ -65,7 +64,7 @@ public class FetchPeriodHandler extends ApiGatewayHandler<Void, FetchPeriodRespo
   }
 
   @Override
-  protected Integer getSuccessStatusCode(Void input, FetchPeriodResponse output) {
+  protected Integer getSuccessStatusCode(Void input, PeriodResponse output) {
     return HTTP_OK;
   }
 }

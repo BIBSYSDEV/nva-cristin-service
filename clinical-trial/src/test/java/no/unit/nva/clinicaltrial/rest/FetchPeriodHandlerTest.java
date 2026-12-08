@@ -19,7 +19,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.URI;
 import java.util.Map;
-import no.unit.nva.clinicaltrial.rest.model.FetchPeriodResponse;
+import no.unit.nva.clinicaltrial.rest.model.PeriodResponse;
 import no.unit.nva.clinicaltrial.service.PeriodService;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
@@ -54,21 +54,21 @@ class FetchPeriodHandlerTest {
   void shouldReturnPeriod() throws Exception {
     repository.save(randomUser(), new Period(PERIOD_ID, null));
 
-    handler.handleRequest(applicationAdminRequest(PERIOD_ID), output, context());
+    handler.handleRequest(applicationAdminRequest(), output, context());
 
-    var response = GatewayResponse.fromOutputStream(output, FetchPeriodResponse.class);
+    var response = GatewayResponse.fromOutputStream(output, PeriodResponse.class);
     assertThat(response.getStatusCode(), is(HTTP_OK));
-    assertThat(response.getBodyObject(FetchPeriodResponse.class).identifier(), is(PERIOD_ID));
+    assertThat(response.getBodyObject(PeriodResponse.class).identifier(), is(PERIOD_ID));
   }
 
   @Test
   void shouldReturnVersionAsEntityTag() throws Exception {
     repository.save(randomUser(), new Period(PERIOD_ID, null));
 
-    handler.handleRequest(applicationAdminRequest(PERIOD_ID), output, context());
+    handler.handleRequest(applicationAdminRequest(), output, context());
 
     assertThat(
-        GatewayResponse.fromOutputStream(output, FetchPeriodResponse.class).getHeaders().get(ETAG),
+        GatewayResponse.fromOutputStream(output, PeriodResponse.class).getHeaders().get(ETAG),
         is("\"1\""));
   }
 
@@ -76,10 +76,10 @@ class FetchPeriodHandlerTest {
   void shouldExposeEntityTagHeader() throws Exception {
     repository.save(randomUser(), new Period(PERIOD_ID, null));
 
-    handler.handleRequest(applicationAdminRequest(PERIOD_ID), output, context());
+    handler.handleRequest(applicationAdminRequest(), output, context());
 
     assertThat(
-        GatewayResponse.fromOutputStream(output, FetchPeriodResponse.class)
+        GatewayResponse.fromOutputStream(output, PeriodResponse.class)
             .getHeaders()
             .get(ACCESS_CONTROL_EXPOSE_HEADERS),
         is(ETAG));
@@ -87,7 +87,7 @@ class FetchPeriodHandlerTest {
 
   @Test
   void shouldReturnNotFoundWhenPeriodDoesNotExist() throws Exception {
-    handler.handleRequest(applicationAdminRequest(PERIOD_ID), output, context());
+    handler.handleRequest(applicationAdminRequest(), output, context());
 
     assertThat(
         GatewayResponse.fromOutputStream(output, Problem.class).getStatusCode(),
@@ -98,7 +98,7 @@ class FetchPeriodHandlerTest {
   void shouldReturnBadGatewayWhenServiceIsUnreachable() throws Exception {
     var handlerWithFailingService = new FetchPeriodHandler(failingService(), new Environment());
 
-    handlerWithFailingService.handleRequest(applicationAdminRequest(PERIOD_ID), output, context());
+    handlerWithFailingService.handleRequest(applicationAdminRequest(), output, context());
 
     assertThat(
         GatewayResponse.fromOutputStream(output, Problem.class).getStatusCode(),
@@ -114,16 +114,14 @@ class FetchPeriodHandlerTest {
     };
   }
 
-  private InputStream applicationAdminRequest(String periodIdentifier) throws Exception {
+  private InputStream applicationAdminRequest() throws Exception {
     var customer = randomCustomer();
-    return requestBuilder(periodIdentifier, customer)
-        .withAccessRights(customer, MANAGE_CUSTOMERS)
-        .build();
+    return requestBuilder(customer).withAccessRights(customer, MANAGE_CUSTOMERS).build();
   }
 
-  private HandlerRequestBuilder<Void> requestBuilder(String identifier, URI customer) {
+  private HandlerRequestBuilder<Void> requestBuilder(URI customer) {
     return new HandlerRequestBuilder<Void>(dtoObjectMapper)
-        .withPathParameters(Map.of(IDENTIFIER, identifier))
+        .withPathParameters(Map.of(IDENTIFIER, FetchPeriodHandlerTest.PERIOD_ID))
         .withUserName(randomString())
         .withPersonCristinId(personId(randomPersonIdentifier()))
         .withCurrentCustomer(customer);
