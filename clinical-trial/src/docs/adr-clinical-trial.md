@@ -53,3 +53,10 @@
     is not a sub-resource of a project or cristin, so it does not belong under `/cristin/project`.
 14. **Periods are listed, newest first, and read by any authenticated caller.** The list is one
     query on the constant `PERIOD` partition.
+15. **A project is clinical-trial eligible only while it runs during the open reporting period.**
+    The period is the four digit year in `REPORTING_PERIOD`, and its bounds are derived from that
+    year rather than written as dates, so moving the period is a configuration change. A project
+    qualifies when it overlaps the period at all: it starts before the period closes and ends on or
+    after it opens. Requiring both dates inside the period would exclude every trial that runs
+    across a year end, which is most of them. A project missing either date does not qualify, so an
+    incomplete record never becomes reportable by accident.

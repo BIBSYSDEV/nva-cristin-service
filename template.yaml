@@ -64,6 +64,10 @@ Parameters:
     Type: String
     Description: Base path mapping in CustomDomain for the clinical trial API
     Default: "clinical-trial"
+  CurrentPeriod:
+    Type: String
+    Description: Current clinical trial reporting period, a four digit year
+    Default: "2026"
   CristinApiUrl:
     Type: String
     Description: Url for Cristin API
@@ -410,6 +414,7 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref ClinicalTrialTable
+          CURRENT_PERIOD: !Ref CurrentPeriod
       Events:
         CreateClinicalTrialEvent:
           Type: Api
@@ -454,6 +459,9 @@ Resources:
     Properties:
       CodeUri: cristin-project
       Handler: no.unit.nva.cristin.projects.query.QueryCristinProjectHandler::handleRequest
+      Environment:
+        Variables:
+          CURRENT_PERIOD: !Ref CurrentPeriod
       Events:
         NvaCristinProjectsEvent:
           Type: Api # More info about API Event Source: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#api
@@ -473,6 +481,7 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref ClinicalTrialTable
+          CURRENT_PERIOD: !Ref CurrentPeriod
       Events:
         NvaCristinProjectsEvent:
           Type: Api # More info about API Event Source: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#api
@@ -492,6 +501,7 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref ClinicalTrialTable
+          CURRENT_PERIOD: !Ref CurrentPeriod
       Events:
         NvaCristinOneProjectEvent:
           Type: Api
@@ -577,6 +587,9 @@ Resources:
     Properties:
       CodeUri: cristin-project
       Handler: no.unit.nva.cristin.projects.query.organization.QueryCristinOrganizationProjectHandler::handleRequest
+      Environment:
+        Variables:
+          CURRENT_PERIOD: !Ref CurrentPeriod
       Events:
         NvaListOrganizationProjectsEvent:
           Type: Api

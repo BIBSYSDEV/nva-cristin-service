@@ -3132,7 +3132,7 @@ components:
           description: Project webpage
         clinicalTrialEligible:
           type: boolean
-          description: Whether the project qualifies as a clinical treatment study
+          description: Whether the project qualifies for clinical treatment study reporting in the open reporting period
         linkedApprovals:
           $ref: "#/components/schemas/LinkedApprovals"
     ProjectPost:

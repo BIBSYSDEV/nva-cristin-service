@@ -2,6 +2,7 @@ package no.unit.nva.clinicaltrial.model;
 
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures;
@@ -19,6 +20,9 @@ import no.unit.nva.model.ApprovalStatus;
 public final class ProjectFixtures {
 
   private static final String PROJECT_MANAGER_ROLE = "ProjectManager";
+  private static final Instant WITHIN_REPORTING_PERIOD = Instant.parse("2026-03-01T00:00:00Z");
+  private static final Instant LATER_WITHIN_REPORTING_PERIOD =
+      Instant.parse("2026-11-30T00:00:00Z");
 
   private ProjectFixtures() {}
 
@@ -31,6 +35,8 @@ public final class ProjectFixtures {
         .withHealthProjectData(new HealthProjectData(HealthProjectType.DRUGSTUDY, null, null))
         .withApprovals(List.of(new Approval(null, null, ApprovalStatus.APPROVED, null, null, null)))
         .withStatus(ProjectStatus.ACTIVE)
+        .withStartDate(WITHIN_REPORTING_PERIOD)
+        .withEndDate(LATER_WITHIN_REPORTING_PERIOD)
         .build();
   }
 
@@ -38,6 +44,8 @@ public final class ProjectFixtures {
     return projectWithManager(personIdentifier)
         .withHealthProjectData(new HealthProjectData(HealthProjectType.DRUGSTUDY, null, null))
         .withStatus(ProjectStatus.ACTIVE)
+        .withStartDate(WITHIN_REPORTING_PERIOD)
+        .withEndDate(LATER_WITHIN_REPORTING_PERIOD)
         .build();
   }
 
