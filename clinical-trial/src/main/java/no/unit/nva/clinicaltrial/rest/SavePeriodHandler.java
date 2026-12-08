@@ -35,8 +35,7 @@ public class SavePeriodHandler extends ApiGatewayHandler<Void, Void> {
   }
 
   @Override
-  protected void validateRequest(Void input, RequestInfo requestInfo, Context context)
-      throws ApiGatewayException {}
+  protected void validateRequest(Void input, RequestInfo requestInfo, Context context) {}
 
   @Override
   protected Void processInput(Void input, RequestInfo requestInfo, Context context)

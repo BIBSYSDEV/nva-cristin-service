@@ -29,8 +29,7 @@ public class ListPeriodsHandler extends ApiGatewayHandler<Void, ListPeriodsRespo
   }
 
   @Override
-  protected void validateRequest(Void input, RequestInfo requestInfo, Context context)
-      throws ApiGatewayException {
+  protected void validateRequest(Void input, RequestInfo requestInfo, Context context) {
     // no-op
   }
 
