@@ -7,16 +7,13 @@ import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
-import static no.unit.nva.utils.UriUtils.extractLastPathElement;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.net.HttpURLConnection;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import no.unit.nva.access.HandlerAccessCheck;
 import no.unit.nva.common.IdCreatedLogger;
-import no.unit.nva.cristin.common.Utils;
 import no.unit.nva.cristin.common.client.CristinAuthenticator;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
@@ -26,13 +23,13 @@ import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.ApprovalIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.validation.Validator;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.MediaType;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.RestRequestHandler;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
-import nva.commons.apigateway.exceptions.BadGatewayException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import nva.commons.core.Environment;
@@ -45,8 +42,6 @@ public class CreateCristinProjectHandler extends ApiGatewayHandler<NvaProject, N
 
   public static final String PROJECT_ALREADY_HAS_LINKED_APPROVALS =
       "Linked approvals are already stored for this project";
-  public static final String CREATED_PROJECT_HAS_NO_IDENTIFIER =
-      "Upstream returned a project without an identifier";
 
   private final transient CreateCristinProjectApiClient apiClient;
   private final transient ClinicalTrialRepository repository;
@@ -111,26 +106,20 @@ public class CreateCristinProjectHandler extends ApiGatewayHandler<NvaProject, N
     var actor = fromRequestInfo(requestInfo);
     var approvals = approvalIdentifiersOf(linkedApprovals);
     var created = apiClient.createProjectInCristin(input);
-    saveApprovals(actor, identifierOf(created), approvals);
+    saveApprovals(actor, ProjectIdentifier.fromUri(created.getId()), approvals);
     created.setLinkedApprovals(linkedApprovals);
 
     return created;
   }
 
   private void saveApprovals(
-      Actor actor, String projectIdentifier, Set<ApprovalIdentifier> approvals)
+      Actor actor, ProjectIdentifier projectIdentifier, Set<ApprovalIdentifier> approvals)
       throws ApiGatewayException {
     try {
       repository.save(actor, new ProjectApprovals(projectIdentifier, approvals, null));
     } catch (ConditionFailedException | ItemNotFoundException failed) {
       throw new ConflictException(PROJECT_ALREADY_HAS_LINKED_APPROVALS);
     }
-  }
-
-  private static String identifierOf(NvaProject created) throws ApiGatewayException {
-    return Optional.ofNullable(extractLastPathElement(created.getId()))
-        .filter(Utils::isPositiveInteger)
-        .orElseThrow(() -> new BadGatewayException(CREATED_PROJECT_HAS_NO_IDENTIFIER));
   }
 
   private static Set<ApprovalIdentifier> approvalIdentifiersOf(

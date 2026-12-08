@@ -106,6 +106,7 @@ import no.unit.nva.exception.GatewayTimeoutException;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.AccessRight;
 import nva.commons.apigateway.GatewayResponse;
@@ -592,8 +593,8 @@ class UpdateCristinProjectHandlerTest {
         .build();
   }
 
-  private static String projectIdentifier() {
-    return validPath.get(PROJECT_IDENTIFIER);
+  private static ProjectIdentifier projectIdentifier() {
+    return ProjectIdentifier.fromValue(validPath.get(PROJECT_IDENTIFIER));
   }
 
   private static User caller() {

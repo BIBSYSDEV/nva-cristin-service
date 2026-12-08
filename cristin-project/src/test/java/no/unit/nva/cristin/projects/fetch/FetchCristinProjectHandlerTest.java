@@ -59,6 +59,7 @@ import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.ProjectStatus;
 import no.unit.nva.cristin.testing.HttpResponseFaker;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.AccessRight;
 import nva.commons.apigateway.GatewayResponse;
@@ -457,10 +458,13 @@ public class FetchCristinProjectHandlerTest {
   @Test
   void shouldReturnLinkedApprovalsWhenProjectHasThem() throws Exception {
     var approval = randomApprovalIdentifier();
-    when(repository.findProjectApprovals(DEFAULT_IDENTIFIER))
+    when(repository.findProjectApprovals(ProjectIdentifier.fromValue(DEFAULT_IDENTIFIER)))
         .thenReturn(
             Optional.of(
-                new ProjectApprovals(DEFAULT_IDENTIFIER, Set.of(approval), STORED_VERSION)));
+                new ProjectApprovals(
+                    ProjectIdentifier.fromValue(DEFAULT_IDENTIFIER),
+                    Set.of(approval),
+                    STORED_VERSION)));
 
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
@@ -471,7 +475,8 @@ public class FetchCristinProjectHandlerTest {
 
   @Test
   void shouldReturnProjectWithoutLinkedApprovalsWhenNoneAreStored() throws Exception {
-    when(repository.findProjectApprovals(DEFAULT_IDENTIFIER)).thenReturn(Optional.empty());
+    when(repository.findProjectApprovals(ProjectIdentifier.fromValue(DEFAULT_IDENTIFIER)))
+        .thenReturn(Optional.empty());
 
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 

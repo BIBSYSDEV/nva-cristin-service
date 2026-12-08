@@ -34,6 +34,7 @@ import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.ApprovalIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.validation.Validator;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.MediaType;
@@ -116,7 +117,8 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
     var caller = fromRequestInfo(requestInfo);
     var approvals = approvalIdentifiersOf(objectNode.get(LINKED_APPROVALS));
     patchCristin(hasCristinFields, requestInfo, cristinJson);
-    persistLinkedApprovals(getValidIdentifier(requestInfo), approvals, caller);
+    persistLinkedApprovals(
+        ProjectIdentifier.fromValue(getValidIdentifier(requestInfo)), approvals, caller);
 
     return null;
   }
@@ -131,7 +133,7 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
   }
 
   private void persistLinkedApprovals(
-      String projectIdentifier, Set<ApprovalIdentifier> approvals, Actor caller)
+      ProjectIdentifier projectIdentifier, Set<ApprovalIdentifier> approvals, Actor caller)
       throws ApiGatewayException {
     var persistedApprovals = findApproval(projectIdentifier);
     if (persistedApprovals.approvals().equals(approvals)) {
@@ -141,7 +143,7 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
         new ProjectApprovals(projectIdentifier, approvals, persistedApprovals.version()), caller);
   }
 
-  private ProjectApprovals findApproval(String projectIdentifier) {
+  private ProjectApprovals findApproval(ProjectIdentifier projectIdentifier) {
     return repository
         .findProjectApprovals(projectIdentifier)
         .orElseGet(() -> new ProjectApprovals(projectIdentifier, Set.of(), null));

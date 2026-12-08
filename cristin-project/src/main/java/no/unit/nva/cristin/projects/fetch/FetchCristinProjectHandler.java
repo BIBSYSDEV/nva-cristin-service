@@ -16,6 +16,7 @@ import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.exception.UnauthorizedException;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.BadRequestException;
@@ -65,7 +66,7 @@ public class FetchCristinProjectHandler extends CristinHandler<Void, NvaProject>
     var id = getValidIdentifier(requestInfo);
 
     var project = fetchProject(id, requestInfo);
-    return withLinkedApprovals(project, id);
+    return withLinkedApprovals(project, ProjectIdentifier.fromValue(id));
   }
 
   private NvaProject fetchProject(String id, RequestInfo requestInfo) throws ApiGatewayException {
@@ -86,7 +87,7 @@ public class FetchCristinProjectHandler extends CristinHandler<Void, NvaProject>
     }
   }
 
-  private NvaProject withLinkedApprovals(NvaProject project, String projectIdentifier) {
+  private NvaProject withLinkedApprovals(NvaProject project, ProjectIdentifier projectIdentifier) {
     repository
         .findProjectApprovals(projectIdentifier)
         .map(ProjectApprovals::approvals)
