@@ -52,19 +52,12 @@ payload itself and always present, `true` or `false`. Every endpoint returning a
 | Period           | `PERIOD`                          | `2026`                 | `type`, `version`, `modifiedDate`                                 |
 | Version          | `HISTORY#<entity PK>#<entity SK>` | `<version, 19 digits>` | `type`, `entityType`, `entity`, `actor`, `action`, `modifiedDate` |
 
-An entity row is written whole: the table owns `version` and `modifiedDate`, and an attribute the
-entity does not carry is removed. The caller of a write is stored as a nested `actor` object, whose
-`type` says whether it was a `User`, a `Client` or the `System`.
-
-Every write raises `version` on the entity and writes one Version item in the same transaction.
-Version items live in their own partition, keyed by the version, so a query on the entity's
-partition returns live rows only.
-Version items are the audit trail of who changed reported numbers; nothing in this API reads them,
-and they are never pruned.
-
-Listing every submission in a period, which the admin output needs, is not part of this feature. It
-cannot be answered by this key layout and needs an index on `PERIOD#<period>` /
-`PROJECT#<identifier>`.
+- Each entity is one row, replaced whole on every write: the table sets `version` and
+  `modifiedDate`, and an attribute the entity does not carry is removed.
+- The same transaction writes a `Version` item recording the caller as an `actor`: a `User`, a
+  `Client` or the `System`. These are the audit trail.
+- Version items sit in their own partition, so a query on the entity's partition returns live rows
+  only.
 
 ## Rules
 
