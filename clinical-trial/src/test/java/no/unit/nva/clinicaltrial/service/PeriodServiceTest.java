@@ -3,8 +3,6 @@ package no.unit.nva.clinicaltrial.service;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.applicationAdmin;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodYear;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.user;
-import static no.unit.nva.cristin.persistence.model.Grant.APPLICATION_ADMIN;
-import static no.unit.nva.cristin.persistence.model.Grant.PROJECT_MANAGER;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
@@ -56,39 +54,28 @@ class PeriodServiceTest {
     service.save(new Period(NEWEST_PERIOD_ID, null), applicationAdmin());
 
     assertThat(
-        service.list(applicationAdmin()).stream().map(Period::identifier).toList(),
+        service.list().stream().map(Period::identifier).toList(),
         contains(NEWEST_PERIOD_ID, OLDEST_PERIOD_ID));
   }
 
-  @ParameterizedTest
-  @EnumSource(mode = EXCLUDE, names = "PROJECT_MANAGER")
-  void shouldListPeriodsWhenCallerHasGrant(Grant grant) throws Exception {
-    service.save(new Period(NEWEST_PERIOD_ID, null), user(Set.of(APPLICATION_ADMIN)));
+  @Test
+  void shouldListPeriodsWhenCallerHasNoGrant() throws Exception {
+    service.save(new Period(NEWEST_PERIOD_ID, null), applicationAdmin());
 
     assertThat(
-        service.list(user(Set.of(grant))).stream().map(Period::identifier).toList(),
-        contains(NEWEST_PERIOD_ID));
+        service.list().stream().map(Period::identifier).toList(), contains(NEWEST_PERIOD_ID));
   }
 
-  @ParameterizedTest
-  @EnumSource(mode = EXCLUDE, names = "PROJECT_MANAGER")
-  void shouldFindPeriodWhenCallerHasGrant(Grant grant) throws Exception {
-    service.save(new Period(NEWEST_PERIOD_ID, null), user(Set.of(APPLICATION_ADMIN)));
+  @Test
+  void shouldFindPeriodWhenCallerHasNoGrant() throws Exception {
+    service.save(new Period(NEWEST_PERIOD_ID, null), applicationAdmin());
 
-    assertThat(
-        service.find(NEWEST_PERIOD_ID, user(Set.of(grant))).identifier(), is(NEWEST_PERIOD_ID));
+    assertThat(service.find(NEWEST_PERIOD_ID).identifier(), is(NEWEST_PERIOD_ID));
   }
 
   @Test
   void shouldThrowNotFoundWhenPeriodDoesNotExist() {
-    assertThrows(NotFoundException.class, () -> service.find(NEWEST_PERIOD_ID, applicationAdmin()));
-  }
-
-  @Test
-  void shouldThrowForbiddenWhenFetchingAsProjectManagerOnly() {
-    assertThrows(
-        ForbiddenException.class,
-        () -> service.find(NEWEST_PERIOD_ID, user(Set.of(PROJECT_MANAGER))));
+    assertThrows(NotFoundException.class, () -> service.find(NEWEST_PERIOD_ID));
   }
 
   @Test
@@ -98,11 +85,11 @@ class PeriodServiceTest {
     assertThrows(BadRequestException.class, () -> service.save(period, applicationAdmin()));
   }
 
-  @Test
-  void shouldThrowForbiddenWhenCallerIsProjectManagerOnly() {
+  @ParameterizedTest
+  @EnumSource(mode = EXCLUDE, names = "APPLICATION_ADMIN")
+  void shouldThrowForbiddenWhenSavingAsNonApplicationAdmin(Grant grant) {
     var period = new Period(randomPeriodYear(), null);
 
-    assertThrows(
-        ForbiddenException.class, () -> service.save(period, user(Set.of(PROJECT_MANAGER))));
+    assertThrows(ForbiddenException.class, () -> service.save(period, user(Set.of(grant))));
   }
 }

@@ -144,6 +144,8 @@ it yet.
 
 ### List periods response
 
+Any authenticated caller may list or read a period; only an application admin may create one.
+
 ```json
 {
   "type": "PeriodList",

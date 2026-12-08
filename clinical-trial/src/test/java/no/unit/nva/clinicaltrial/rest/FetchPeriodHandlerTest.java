@@ -1,7 +1,6 @@
 package no.unit.nva.clinicaltrial.rest;
 
 import static java.net.HttpURLConnection.HTTP_BAD_GATEWAY;
-import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_OK;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
@@ -25,7 +24,6 @@ import no.unit.nva.clinicaltrial.service.PeriodService;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
 import no.unit.nva.cristin.persistence.model.Period;
-import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.stubs.FakeContext;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.GatewayResponse;
@@ -107,19 +105,10 @@ class FetchPeriodHandlerTest {
         is(HTTP_BAD_GATEWAY));
   }
 
-  @Test
-  void shouldReturnForbiddenWhenCallerHasNoAdminGrant() throws Exception {
-    handler.handleRequest(requestWithoutAccessRight(PERIOD_ID), output, context());
-
-    assertThat(
-        GatewayResponse.fromOutputStream(output, Problem.class).getStatusCode(),
-        is(HTTP_FORBIDDEN));
-  }
-
   private PeriodService failingService() {
     return new PeriodService(repository) {
       @Override
-      public Period find(String periodIdentifier, Actor actor) {
+      public Period find(String periodIdentifier) {
         throw new IllegalStateException(randomString());
       }
     };
@@ -130,10 +119,6 @@ class FetchPeriodHandlerTest {
     return requestBuilder(periodIdentifier, customer)
         .withAccessRights(customer, MANAGE_CUSTOMERS)
         .build();
-  }
-
-  private InputStream requestWithoutAccessRight(String periodIdentifier) throws Exception {
-    return requestBuilder(periodIdentifier, randomCustomer()).build();
   }
 
   private HandlerRequestBuilder<Void> requestBuilder(String identifier, URI customer) {

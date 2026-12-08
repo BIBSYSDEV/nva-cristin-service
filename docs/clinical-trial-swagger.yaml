@@ -41,12 +41,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PeriodList"
-        "400":
-          $ref: "#/components/responses/400"
         "401":
           $ref: "#/components/responses/401"
-        "403":
-          $ref: "#/components/responses/403"
         "502":
           $ref: "#/components/responses/502"
   /period/{identifier}:
@@ -81,8 +77,6 @@ paths:
           $ref: "#/components/responses/400"
         "401":
           $ref: "#/components/responses/401"
-        "403":
-          $ref: "#/components/responses/403"
         "404":
           $ref: "#/components/responses/404"
         "502":
@@ -165,10 +159,12 @@ components:
     Identifier:
       name: identifier
       in: path
-      description: Identifier of the entity
+      description: Identifier of the reporting period, a four digit year
       required: true
       schema:
         type: string
+        pattern: "^\\d{4}$"
+        example: "2026"
   schemas:
     PeriodList:
       type: object

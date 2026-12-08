@@ -16,6 +16,7 @@ public final class RequestUtils {
   private static final String PERIOD_IDENTIFIER = "periodIdentifier";
   private static final String MISSING_PERIOD_IDENTIFIER =
       "Reporting period is missing from the request path";
+  private static final String MISSING_IDENTIFIER = "Identifier is missing from the request path";
 
   private RequestUtils() {}
 
@@ -29,9 +30,9 @@ public final class RequestUtils {
     return getValidIdentifier(requestInfo);
   }
 
-  public static String getIdentifier(RequestInfo requestInfo) throws ApiGatewayException {
+  public static String getIdentifier(RequestInfo requestInfo) throws BadRequestException {
     return attempt(() -> requestInfo.getPathParameter(IDENTIFIER))
-        .orElseThrow(_ -> new BadRequestException(MISSING_PERIOD_IDENTIFIER));
+        .orElseThrow(_ -> new BadRequestException(MISSING_IDENTIFIER));
   }
 
   public static String getPeriodIdentifier(RequestInfo requestInfo) throws BadRequestException {

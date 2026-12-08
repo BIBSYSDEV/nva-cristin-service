@@ -2,7 +2,6 @@ package no.unit.nva.clinicaltrial.rest;
 
 import static java.net.HttpURLConnection.HTTP_OK;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
-import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static nva.commons.core.attempt.Try.attempt;
 
 import com.amazonaws.services.lambda.runtime.Context;
@@ -38,7 +37,7 @@ public class ListPeriodsHandler extends ApiGatewayHandler<Void, ListPeriodsRespo
   @Override
   protected ListPeriodsResponse processInput(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
-    return attempt(() -> service.list(fromRequestInfo(requestInfo)))
+    return attempt(service::list)
         .map(ListPeriodsResponse::from)
         .orElseThrow(failure -> apiGatewayExceptionOf(failure.getException()));
   }

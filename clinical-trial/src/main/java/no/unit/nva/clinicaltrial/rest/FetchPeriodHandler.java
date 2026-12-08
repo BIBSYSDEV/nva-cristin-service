@@ -3,7 +3,6 @@ package no.unit.nva.clinicaltrial.rest;
 import static java.net.HttpURLConnection.HTTP_OK;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getIdentifier;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
-import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
 import static nva.commons.core.attempt.Try.attempt;
 import static org.apache.hc.core5.http.HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS;
 import static org.apache.hc.core5.http.HttpHeaders.ETAG;
@@ -44,7 +43,7 @@ public class FetchPeriodHandler extends ApiGatewayHandler<Void, FetchPeriodRespo
   protected FetchPeriodResponse processInput(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
     var period =
-        attempt(() -> service.find(getIdentifier(requestInfo), userFrom(requestInfo)))
+        attempt(() -> service.find(getIdentifier(requestInfo)))
             .orElseThrow(failure -> apiGatewayExceptionOf(failure.getException()));
     addHeaders(period);
     return FetchPeriodResponse.from(period);
