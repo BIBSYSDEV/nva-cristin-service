@@ -50,7 +50,6 @@ import org.zalando.problem.Problem;
 
 class SaveSubmissionHandlerTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final String ADMIN_PROCESS = "period-administration";
   private static final String IDENTIFIER = "identifier";
   private static final String PERIOD_IDENTIFIER = "periodIdentifier";
@@ -76,7 +75,7 @@ class SaveSubmissionHandlerTest {
     projectManagerIdentifier = randomPersonIdentifier();
     projectIdentifier = randomProjectIdentifier();
     periodIdentifier = randomPeriodIdentifier();
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
     repository.save(new System(ADMIN_PROCESS), new Period(periodIdentifier, null));
     repository.save(randomUser(), new ClinicalTrial(projectIdentifier, Reportable.YES, null));
     var service =

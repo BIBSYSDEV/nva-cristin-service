@@ -43,13 +43,11 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class ClinicalTrialServiceTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
-
   private ClinicalTrialRepository repository;
 
   @BeforeEach
   void setUp() {
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
   }
 
   @Test

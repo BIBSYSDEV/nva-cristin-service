@@ -1,5 +1,6 @@
 package no.unit.nva.cristin.persistence;
 
+import static no.unit.nva.cristin.persistence.LocalDynamoDbTable.TABLE_NAME;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.client;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrial;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrialAdmin;
@@ -33,15 +34,13 @@ import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 
 class ClinicalTrialRepositoryTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
-
   private DynamoDbClient client;
   private ClinicalTrialRepository repository;
 
   @BeforeEach
   void setUp() {
-    client = LocalDynamoDbTable.create(TABLE_NAME);
-    repository = LocalDynamoDbTable.repositoryOf(client, TABLE_NAME);
+    client = LocalDynamoDbTable.create();
+    repository = LocalDynamoDbTable.init(client);
   }
 
   @Test

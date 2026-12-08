@@ -1,8 +1,8 @@
 package no.unit.nva.clinicaltrial.service;
 
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.applicationAdmin;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodYear;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
-import static no.unit.nva.testutils.RandomDataGenerator.randomInteger;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 
 class PeriodServiceTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final Long FIRST_VERSION = 1L;
 
   private ClinicalTrialRepository repository;
@@ -25,13 +24,13 @@ class PeriodServiceTest {
 
   @BeforeEach
   void setUp() {
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
     service = new PeriodService(repository);
   }
 
   @Test
   void shouldPersistPeriodWhenCallerIsApplicationAdmin() throws Exception {
-    var periodIdentifier = randomYear();
+    var periodIdentifier = randomPeriodYear();
 
     service.save(new Period(periodIdentifier, null), applicationAdmin());
 
@@ -47,12 +46,8 @@ class PeriodServiceTest {
 
   @Test
   void shouldThrowForbiddenWhenCallerIsNotApplicationAdmin() {
-    var period = new Period(randomYear(), null);
+    var period = new Period(randomPeriodYear(), null);
 
     assertThrows(ForbiddenException.class, () -> service.save(period, randomUser()));
-  }
-
-  private static String randomYear() {
-    return String.valueOf(1900 + randomInteger(200));
   }
 }
