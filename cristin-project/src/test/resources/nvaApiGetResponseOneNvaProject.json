@@ -202,5 +202,5 @@
     ]
   },
   "webPage": "https://www.external.url",
-  "clinicalTrialEligible": true
+  "clinicalTrialEligible": false
 }

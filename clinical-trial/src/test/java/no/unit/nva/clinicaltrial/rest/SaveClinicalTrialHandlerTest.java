@@ -20,6 +20,7 @@ import static org.hamcrest.Matchers.is;
 import com.amazonaws.services.lambda.runtime.Context;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import no.unit.nva.clinicaltrial.rest.model.ClinicalTrialRequest;
@@ -33,6 +34,7 @@ import no.unit.nva.cristin.projects.model.nva.HealthProjectType;
 import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.Person;
+import no.unit.nva.cristin.projects.model.nva.ProjectStatus;
 import no.unit.nva.cristin.projects.model.nva.Role;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.model.ApprovalStatus;
@@ -248,6 +250,9 @@ class SaveClinicalTrialHandlerTest {
                     person(projectManagerIdentifier), List.of(new Role(PROJECT_MANAGER, null)))))
         .withHealthProjectData(new HealthProjectData(HealthProjectType.DRUGSTUDY, null, null))
         .withApprovals(List.of(new Approval(null, null, ApprovalStatus.APPROVED, null, null, null)))
+        .withStatus(ProjectStatus.ACTIVE)
+        .withStartDate(Instant.parse("2026-03-01T00:00:00Z"))
+        .withEndDate(Instant.parse("2026-11-30T00:00:00Z"))
         .build();
   }
 

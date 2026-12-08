@@ -36,6 +36,7 @@ tasks.named('test', Test) {
     environment "ALLOWED_ORIGIN", "*"
     environment "CRISTIN_API_URL", "https://api.cristin-test.uio.no/v2"
     environment "BASE_PATH", "cristin"
+    environment "CURRENT_PERIOD", "2026"
     environment "DOMAIN_NAME", "api.dev.nva.aws.unit.no"
     environment "COGNITO_URI", "https://example.cognito.org"
     environment "CRISTIN_BOT_FILTER_BYPASS_HEADER_NAME", "Hello"
