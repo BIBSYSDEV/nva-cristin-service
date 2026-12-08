@@ -1,7 +1,8 @@
 package no.unit.nva.clinicaltrial.rest;
 
 import static java.net.HttpURLConnection.HTTP_CREATED;
-import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getPeriodIdentifier;
+import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getIdentifier;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
 import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 
 import com.amazonaws.services.lambda.runtime.Context;
@@ -21,8 +22,6 @@ import nva.commons.core.JacocoGenerated;
 public class SavePeriodHandler extends ApiGatewayHandler<Void, Void> {
 
   private static final String PERIOD_ALREADY_EXISTS = "Reporting period already exists";
-  private static final String BAD_GATEWAY_EXCEPTION = "Something went wrong!";
-
   private final transient PeriodService service;
 
   @JacocoGenerated
@@ -36,13 +35,12 @@ public class SavePeriodHandler extends ApiGatewayHandler<Void, Void> {
   }
 
   @Override
-  protected void validateRequest(Void input, RequestInfo requestInfo, Context context)
-      throws ApiGatewayException {}
+  protected void validateRequest(Void input, RequestInfo requestInfo, Context context) {}
 
   @Override
   protected Void processInput(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
-    save(new Period(getPeriodIdentifier(requestInfo), null), fromRequestInfo(requestInfo));
+    save(new Period(getIdentifier(requestInfo), null), fromRequestInfo(requestInfo));
     return null;
   }
 
@@ -52,7 +50,7 @@ public class SavePeriodHandler extends ApiGatewayHandler<Void, Void> {
     } catch (ConditionFailedException conditionFailed) {
       throw new ConflictException(PERIOD_ALREADY_EXISTS);
     } catch (ItemNotFoundException notFound) {
-      throw new BadGatewayException(BAD_GATEWAY_EXCEPTION);
+      throw new BadGatewayException(ERROR_MESSAGE_BACKEND_FETCH_FAILED);
     }
   }
 

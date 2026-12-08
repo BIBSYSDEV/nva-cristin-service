@@ -1,6 +1,7 @@
 package no.unit.nva.clinicaltrial.rest.model;
 
 import static no.unit.nva.clinicaltrial.rest.util.RestUtil.clinicalTrialId;
+import static no.unit.nva.clinicaltrial.rest.util.RestUtil.periodId;
 import static no.unit.nva.clinicaltrial.rest.util.RestUtil.projectId;
 import static no.unit.nva.clinicaltrial.rest.util.RestUtil.submissionId;
 import static no.unit.nva.cristin.model.Constants.PROJECT_LOOKUP_CONTEXT_URL;
@@ -42,7 +43,7 @@ public record ClinicalTrialResponse(
   private static SubmissionSummary summaryOf(Submission submission) {
     return new SubmissionSummary(
         submissionId(submission.projectIdentifier(), submission.periodIdentifier()),
-        submission.periodIdentifier(),
+        periodId(submission.periodIdentifier()),
         submission.status());
   }
 }

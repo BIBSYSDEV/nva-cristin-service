@@ -1,6 +1,5 @@
 package no.unit.nva.clinicaltrial.rest.model;
 
-import static no.unit.nva.clinicaltrial.rest.util.RestUtil.periodId;
 import static no.unit.nva.clinicaltrial.rest.util.RestUtil.periodsId;
 import static no.unit.nva.cristin.model.Constants.PROJECT_LOOKUP_CONTEXT_URL;
 
@@ -23,10 +22,6 @@ public record ListPeriodsResponse(
   }
 
   private static List<PeriodResponse> responsesOf(List<Period> periods) {
-    return periods.stream().map(ListPeriodsResponse::responseOf).toList();
-  }
-
-  private static PeriodResponse responseOf(Period period) {
-    return new PeriodResponse(periodId(period.identifier()), period.identifier());
+    return periods.stream().map(PeriodResponse::withoutContext).toList();
   }
 }

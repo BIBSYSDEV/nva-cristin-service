@@ -18,6 +18,7 @@ Globals:
         DOMAIN_NAME: !Ref ApiDomain
         API_HOST: !Ref ApiDomain # TODO: replace DOMAIN_NAME with API_HOST (New name needed for Cognito test users)
         BASE_PATH: !Ref CustomDomainBasePath
+        CLINICAL_TRIAL_BASE_PATH: !Ref ClinicalTrialBasePath
         COGNITO_HOST: !Ref CognitoAuthorizationUri
         COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
         COGNITO_CLIENT_APP_ID: !Ref CognitoUserPoolAppClientId
@@ -225,13 +226,31 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref ClinicalTrialTable
-          BASE_PATH: !Ref ClinicalTrialBasePath
       Events:
         ListPeriodsEvent:
           Type: Api
           Properties:
             RestApiId: !Ref NvaClinicalTrialApi
             Path: /period
+            Method: get
+
+  NvaFetchPeriodFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: clinical-trial
+      Description: Fetches single clinical trial period
+      Handler: no.unit.nva.clinicaltrial.rest.FetchPeriodHandler::handleRequest
+      Policies:
+        - !Ref ReadClinicalTrialTablePolicy
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ClinicalTrialTable
+      Events:
+        FetchPeriodEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref NvaClinicalTrialApi
+            Path: /period/{identifier}
             Method: get
 
   NvaSavePeriodFunction:
@@ -245,13 +264,12 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref ClinicalTrialTable
-          BASE_PATH: !Ref ClinicalTrialBasePath
       Events:
         CreatePeriodEvent:
           Type: Api
           Properties:
             RestApiId: !Ref NvaClinicalTrialApi
-            Path: /period/{periodIdentifier}
+            Path: /period/{identifier}
             Method: post
 
   ReadCristinAuthenticationPolicy:

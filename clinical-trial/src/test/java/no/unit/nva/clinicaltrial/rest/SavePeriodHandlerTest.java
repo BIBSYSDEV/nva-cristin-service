@@ -36,7 +36,7 @@ import org.zalando.problem.Problem;
 
 class SavePeriodHandlerTest {
 
-  private static final String PERIOD_IDENTIFIER = "periodIdentifier";
+  private static final String IDENTIFIER = "identifier";
 
   private ClinicalTrialRepository repository;
   private ByteArrayOutputStream output;
@@ -112,7 +112,7 @@ class SavePeriodHandlerTest {
 
   private HandlerRequestBuilder<Void> requestBuilder(String periodIdentifier, URI customer) {
     return new HandlerRequestBuilder<Void>(dtoObjectMapper)
-        .withPathParameters(Map.of(PERIOD_IDENTIFIER, periodIdentifier))
+        .withPathParameters(Map.of(IDENTIFIER, periodIdentifier))
         .withUserName(randomString())
         .withPersonCristinId(personId(randomPersonIdentifier()))
         .withCurrentCustomer(customer);

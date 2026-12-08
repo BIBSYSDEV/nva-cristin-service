@@ -1,0 +1,133 @@
+package no.unit.nva.clinicaltrial.rest;
+
+import static java.net.HttpURLConnection.HTTP_BAD_GATEWAY;
+import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
+import static java.net.HttpURLConnection.HTTP_OK;
+import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.personId;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomCustomer;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodYear;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
+import static no.unit.nva.testutils.RandomDataGenerator.randomString;
+import static nva.commons.apigateway.AccessRight.MANAGE_CUSTOMERS;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+
+import com.amazonaws.services.lambda.runtime.Context;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.URI;
+import java.util.Map;
+import no.unit.nva.clinicaltrial.rest.model.PeriodResponse;
+import no.unit.nva.clinicaltrial.service.PeriodService;
+import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
+import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
+import no.unit.nva.cristin.persistence.model.Period;
+import no.unit.nva.stubs.FakeContext;
+import no.unit.nva.testutils.HandlerRequestBuilder;
+import nva.commons.apigateway.GatewayResponse;
+import nva.commons.core.Environment;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.zalando.problem.Problem;
+
+class FetchPeriodHandlerTest {
+
+  private static final String IDENTIFIER = "identifier";
+  private static final String ETAG = "ETag";
+  private static final String ACCESS_CONTROL_EXPOSE_HEADERS = "Access-Control-Expose-Headers";
+  private static final String PERIOD_ID = randomPeriodYear();
+
+  private ClinicalTrialRepository repository;
+  private ByteArrayOutputStream output;
+  private FetchPeriodHandler handler;
+
+  @BeforeEach
+  void setUp() {
+    repository = LocalDynamoDbTable.init();
+    output = new ByteArrayOutputStream();
+    handler = new FetchPeriodHandler(new PeriodService(repository), new Environment());
+  }
+
+  @Test
+  void shouldReturnPeriod() throws Exception {
+    repository.save(randomUser(), new Period(PERIOD_ID, null));
+
+    handler.handleRequest(applicationAdminRequest(), output, context());
+
+    var response = GatewayResponse.fromOutputStream(output, PeriodResponse.class);
+    assertThat(response.getStatusCode(), is(HTTP_OK));
+    assertThat(response.getBodyObject(PeriodResponse.class).identifier(), is(PERIOD_ID));
+  }
+
+  @Test
+  void shouldReturnVersionAsEntityTag() throws Exception {
+    repository.save(randomUser(), new Period(PERIOD_ID, null));
+
+    handler.handleRequest(applicationAdminRequest(), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, PeriodResponse.class).getHeaders().get(ETAG),
+        is("\"1\""));
+  }
+
+  @Test
+  void shouldExposeEntityTagHeader() throws Exception {
+    repository.save(randomUser(), new Period(PERIOD_ID, null));
+
+    handler.handleRequest(applicationAdminRequest(), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, PeriodResponse.class)
+            .getHeaders()
+            .get(ACCESS_CONTROL_EXPOSE_HEADERS),
+        is(ETAG));
+  }
+
+  @Test
+  void shouldReturnNotFoundWhenPeriodDoesNotExist() throws Exception {
+    handler.handleRequest(applicationAdminRequest(), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, Problem.class).getStatusCode(),
+        is(HTTP_NOT_FOUND));
+  }
+
+  @Test
+  void shouldReturnBadGatewayWhenServiceIsUnreachable() throws Exception {
+    var handlerWithFailingService = new FetchPeriodHandler(failingService(), new Environment());
+
+    handlerWithFailingService.handleRequest(applicationAdminRequest(), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, Problem.class).getStatusCode(),
+        is(HTTP_BAD_GATEWAY));
+  }
+
+  private PeriodService failingService() {
+    return new PeriodService(repository) {
+      @Override
+      public Period find(String periodIdentifier) {
+        throw new IllegalStateException(randomString());
+      }
+    };
+  }
+
+  private InputStream applicationAdminRequest() throws Exception {
+    var customer = randomCustomer();
+    return requestBuilder(customer).withAccessRights(customer, MANAGE_CUSTOMERS).build();
+  }
+
+  private HandlerRequestBuilder<Void> requestBuilder(URI customer) {
+    return new HandlerRequestBuilder<Void>(dtoObjectMapper)
+        .withPathParameters(Map.of(IDENTIFIER, FetchPeriodHandlerTest.PERIOD_ID))
+        .withUserName(randomString())
+        .withPersonCristinId(personId(randomPersonIdentifier()))
+        .withCurrentCustomer(customer);
+  }
+
+  private Context context() {
+    return new FakeContext();
+  }
+}
