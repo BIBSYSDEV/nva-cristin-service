@@ -9,7 +9,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Set;
 import no.unit.nva.cristin.model.JsonPropertyNames;
-import no.unit.nva.cristin.persistence.model.ApprovalIdentifier;
+import no.unit.nva.identifiers.ApprovalIdentifier;
 
 @JsonTypeInfo(use = NAME, property = JsonPropertyNames.TYPE)
 @JsonTypeName(LinkedApproval.APPROVAL_TYPE)

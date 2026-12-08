@@ -15,6 +15,7 @@ import java.util.UUID;
 import no.unit.nva.cristin.persistence.model.actor.Client;
 import no.unit.nva.cristin.persistence.model.actor.ClientType;
 import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.identifiers.ApprovalIdentifier;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
