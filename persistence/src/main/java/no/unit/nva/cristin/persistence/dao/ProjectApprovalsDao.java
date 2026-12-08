@@ -26,7 +26,7 @@ public record ProjectApprovalsDao(
   public static ProjectApprovalsDao from(
       ProjectApprovals projectApprovals, long version, Instant modifiedDate) {
     return new ProjectApprovalsDao(
-        Dao.projectKeyOf(projectApprovals.projectIdentifier().value()),
+        Dao.projectKeyOf(projectApprovals.projectIdentifier()),
         PROJECT_APPROVALS_SORT_KEY,
         projectApprovals.approvals(),
         version,
@@ -35,14 +35,13 @@ public record ProjectApprovalsDao(
 
   public static Key keyOf(ProjectIdentifier projectIdentifier) {
     return Key.builder()
-        .partitionValue(Dao.projectKeyOf(projectIdentifier.value()))
+        .partitionValue(Dao.projectKeyOf(projectIdentifier))
         .sortValue(PROJECT_APPROVALS_SORT_KEY)
         .build();
   }
 
   @Override
   public ProjectApprovals toEntity() {
-    return new ProjectApprovals(
-        ProjectIdentifier.fromValue(Dao.projectIdentifierOf(partitionKey)), approvals, version);
+    return new ProjectApprovals(Dao.projectIdentifierOf(partitionKey), approvals, version);
   }
 }

@@ -29,6 +29,7 @@ import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 import no.unit.nva.cristin.persistence.model.actor.ClientType;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -291,38 +292,38 @@ class ClinicalTrialRepositoryTest {
   }
 
   private Map<String, AttributeValue> persistedSubmissionItem(
-      String projectIdentifier, String periodIdentifier) {
+      ProjectIdentifier projectIdentifier, String periodIdentifier) {
     return client
         .getItem(
             GetItemRequest.builder()
                 .tableName(TABLE_NAME)
                 .key(
                     Map.of(
-                        "PK", string("PROJECT#" + projectIdentifier),
+                        "PK", string("PROJECT#" + projectIdentifier.value()),
                         "SK", string("SUBMISSION#" + periodIdentifier)))
                 .build())
         .item();
   }
 
-  private Map<String, AttributeValue> persistedItem(String projectIdentifier) {
+  private Map<String, AttributeValue> persistedItem(ProjectIdentifier projectIdentifier) {
     return client
         .getItem(
             GetItemRequest.builder()
                 .tableName(TABLE_NAME)
                 .key(
                     Map.of(
-                        "PK", string("PROJECT#" + projectIdentifier),
+                        "PK", string("PROJECT#" + projectIdentifier.value()),
                         "SK", string("CLINICAL_TRIAL")))
                 .build())
         .item();
   }
 
-  private Map<String, AttributeValue> persistedVersion(String projectIdentifier) {
+  private Map<String, AttributeValue> persistedVersion(ProjectIdentifier projectIdentifier) {
     return versionRows(projectIdentifier).getFirst();
   }
 
-  private List<Map<String, AttributeValue>> versionRows(String projectIdentifier) {
-    return rowsOf("HISTORY#PROJECT#" + projectIdentifier + "#CLINICAL_TRIAL");
+  private List<Map<String, AttributeValue>> versionRows(ProjectIdentifier projectIdentifier) {
+    return rowsOf("HISTORY#PROJECT#" + projectIdentifier.value() + "#CLINICAL_TRIAL");
   }
 
   private List<Map<String, AttributeValue>> rowsOf(String partitionKey) {
@@ -354,7 +355,7 @@ class ClinicalTrialRepositoryTest {
 
     repository.save(randomUser(), persisted(clinicalTrial));
 
-    assertThat(rowsOf("PROJECT#" + clinicalTrial.projectIdentifier()), hasSize(1));
+    assertThat(rowsOf("PROJECT#" + clinicalTrial.projectIdentifier().value()), hasSize(1));
     assertThat(versionRows(clinicalTrial.projectIdentifier()), hasSize(2));
   }
 
@@ -384,7 +385,7 @@ class ClinicalTrialRepositoryTest {
     assertThat(failure.storedVersion(), is(1L));
   }
 
-  private Submission submissionOf(String projectIdentifier, String periodIdentifier) {
+  private Submission submissionOf(ProjectIdentifier projectIdentifier, String periodIdentifier) {
     return new Submission(
         projectIdentifier, periodIdentifier, List.of(), SubmissionStatus.SUBMITTED, null);
   }

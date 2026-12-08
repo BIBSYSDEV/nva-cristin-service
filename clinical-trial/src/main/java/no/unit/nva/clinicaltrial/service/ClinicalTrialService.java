@@ -46,7 +46,7 @@ public class ClinicalTrialService {
       throws ApiGatewayException, ConditionFailedException, ItemNotFoundException {
     var projectIdentifier = clinicalTrial.projectIdentifier();
     var project =
-        withLinkedApprovals(projectsApi.executeFetch(projectIdentifier), projectIdentifier);
+        withLinkedApprovals(projectsApi.executeFetch(projectIdentifier.value()), projectIdentifier);
     var writer = ClinicalTrialAccess.writer(project, actor);
     verifyEligible(project);
     saveClinicalTrial(clinicalTrial, writer);
@@ -70,18 +70,18 @@ public class ClinicalTrialService {
         .map(Submission::withdraw);
   }
 
-  private NvaProject withLinkedApprovals(NvaProject project, String projectIdentifier) {
+  private NvaProject withLinkedApprovals(NvaProject project, ProjectIdentifier projectIdentifier) {
     repository
-        .findProjectApprovals(ProjectIdentifier.fromValue(projectIdentifier))
+        .findProjectApprovals(projectIdentifier)
         .map(ProjectApprovals::approvals)
         .map(LinkedApproval::from)
         .ifPresent(project::setLinkedApprovals);
     return project;
   }
 
-  public ClinicalTrialWithSubmissions find(String projectIdentifier, Actor actor)
+  public ClinicalTrialWithSubmissions find(ProjectIdentifier projectIdentifier, Actor actor)
       throws ApiGatewayException {
-    ClinicalTrialAccess.verifyReader(projectsApi.executeFetch(projectIdentifier), actor);
+    ClinicalTrialAccess.verifyReader(projectsApi.executeFetch(projectIdentifier.value()), actor);
     return repository
         .findClinicalTrialWithSubmissions(projectIdentifier)
         .orElseThrow(() -> new NotFoundException(CLINICAL_TRIAL_DOES_NOT_EXIST));

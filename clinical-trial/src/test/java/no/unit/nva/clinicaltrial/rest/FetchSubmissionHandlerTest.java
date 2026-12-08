@@ -31,6 +31,7 @@ import no.unit.nva.cristin.persistence.model.Inclusion;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.stubs.FakeContext;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.GatewayResponse;
@@ -48,7 +49,7 @@ class FetchSubmissionHandlerTest {
   private static final String ACCESS_CONTROL_EXPOSE_HEADERS = "Access-Control-Expose-Headers";
 
   private PersonIdentifier projectManagerIdentifier;
-  private String projectIdentifier;
+  private ProjectIdentifier projectIdentifier;
   private String periodIdentifier;
   private ClinicalTrialRepository repository;
   private ByteArrayOutputStream output;
@@ -158,6 +159,11 @@ class FetchSubmissionHandlerTest {
             List.of(new Inclusion(randomInstitutionIdentifier(), 9)),
             SubmissionStatus.SUBMITTED,
             null));
+  }
+
+  private InputStream request(ProjectIdentifier project, PersonIdentifier personIdentifier)
+      throws Exception {
+    return request(project.value(), personIdentifier);
   }
 
   private InputStream request(String project, PersonIdentifier personIdentifier) throws Exception {

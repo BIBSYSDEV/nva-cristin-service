@@ -24,6 +24,7 @@ import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 import no.unit.nva.cristin.persistence.model.actor.System;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
@@ -39,7 +40,7 @@ class SubmissionServiceTest {
 
   private ClinicalTrialRepository repository;
   private String periodIdentifier;
-  private String projectIdentifier;
+  private ProjectIdentifier projectIdentifier;
 
   @BeforeEach
   void setUp() throws Exception {

@@ -27,6 +27,7 @@ import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.stubs.FakeContext;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.GatewayResponse;
@@ -39,11 +40,12 @@ import org.zalando.problem.Problem;
 class FetchClinicalTrialHandlerTest {
 
   private static final String PROJECT_IDENTIFIER = "identifier";
+  private static final String NEGATIVE_PROJECT_ID = "-5";
   private static final String ETAG = "ETag";
   private static final String ACCESS_CONTROL_EXPOSE_HEADERS = "Access-Control-Expose-Headers";
 
   private PersonIdentifier projectManagerIdentifier;
-  private String projectIdentifier;
+  private ProjectIdentifier projectIdentifier;
   private ClinicalTrialRepository repository;
   private ByteArrayOutputStream output;
   private FetchClinicalTrialHandler handler;
@@ -144,8 +146,23 @@ class FetchClinicalTrialHandlerTest {
         is(HTTP_BAD_REQUEST));
   }
 
+  @Test
+  void shouldReturnBadRequestWhenProjectIdentifierIsNegative() throws Exception {
+    handler.handleRequest(
+        request(NEGATIVE_PROJECT_ID, projectManagerIdentifier), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, Problem.class).getStatusCode(),
+        is(HTTP_BAD_REQUEST));
+  }
+
   private void persistClinicalTrial() throws Exception {
     repository.save(randomUser(), new ClinicalTrial(projectIdentifier, Reportable.YES, null));
+  }
+
+  private InputStream request(ProjectIdentifier project, PersonIdentifier personIdentifier)
+      throws Exception {
+    return request(project.value(), personIdentifier);
   }
 
   private InputStream request(String project, PersonIdentifier personIdentifier) throws Exception {

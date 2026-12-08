@@ -39,6 +39,7 @@ import no.unit.nva.cristin.persistence.model.Period;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.actor.System;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.stubs.FakeContext;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.GatewayResponse;
@@ -64,7 +65,7 @@ class SaveSubmissionHandlerTest {
   private static final String UPDATE_OPERATION_ID = "UpdateSubmission";
 
   private PersonIdentifier projectManagerIdentifier;
-  private String projectIdentifier;
+  private ProjectIdentifier projectIdentifier;
   private String periodIdentifier;
   private ClinicalTrialRepository repository;
   private ByteArrayOutputStream output;
@@ -260,6 +261,10 @@ class SaveSubmissionHandlerTest {
         .build();
   }
 
+  private InputStream postRequest(ProjectIdentifier project) throws Exception {
+    return postRequest(project.value());
+  }
+
   private InputStream postRequest(String project) throws Exception {
     return requestBuilder(project)
         .withRequestContextValue(OPERATION_NAME, CREATE_OPERATION_ID)
@@ -273,6 +278,11 @@ class SaveSubmissionHandlerTest {
     return version == null
         ? builder.build()
         : builder.withHeaders(Map.of(IF_MATCH, version)).build();
+  }
+
+  private HandlerRequestBuilder<SubmissionRequest> requestBuilder(ProjectIdentifier project)
+      throws Exception {
+    return requestBuilder(project.value());
   }
 
   private HandlerRequestBuilder<SubmissionRequest> requestBuilder(String project) throws Exception {

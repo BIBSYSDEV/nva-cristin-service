@@ -37,6 +37,7 @@ import no.unit.nva.cristin.projects.model.nva.Person;
 import no.unit.nva.cristin.projects.model.nva.ProjectStatus;
 import no.unit.nva.cristin.projects.model.nva.Role;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.model.ApprovalStatus;
 import no.unit.nva.stubs.FakeContext;
 import no.unit.nva.testutils.HandlerRequestBuilder;
@@ -84,7 +85,7 @@ class SaveClinicalTrialHandlerTest {
         creating(
                 new HandlerRequestBuilder<ClinicalTrialRequest>(dtoObjectMapper)
                     .withBody(new ClinicalTrialRequest(Reportable.YES))
-                    .withPathParameters(Map.of(IDENTIFIER, randomProjectIdentifier()))
+                    .withPathParameters(Map.of(IDENTIFIER, randomProjectIdentifier().value()))
                     .withScope(BACKEND_SCOPE_AS_DEFINED_IN_IDENTITY_SERVICE)
                     .withClientId(randomString())
                     .withCurrentCustomer(randomCustomer()))
@@ -101,7 +102,7 @@ class SaveClinicalTrialHandlerTest {
     var request =
         new HandlerRequestBuilder<String>(dtoObjectMapper)
             .withBody("{\"reportable\":\"Maybe\"}")
-            .withPathParameters(Map.of(IDENTIFIER, randomProjectIdentifier()))
+            .withPathParameters(Map.of(IDENTIFIER, randomProjectIdentifier().value()))
             .withUserName(randomString())
             .withPersonCristinId(personId(projectManagerIdentifier))
             .withCurrentCustomer(randomCustomer())
@@ -119,7 +120,8 @@ class SaveClinicalTrialHandlerTest {
   @Test
   void shouldReturnBadRequestWhenReportableIsMissing() throws Exception {
     var request =
-        creating(requestBuilder(randomProjectIdentifier(), projectManagerIdentifier, null)).build();
+        creating(requestBuilder(randomProjectIdentifier().value(), projectManagerIdentifier, null))
+            .build();
 
     handler.handleRequest(request, output, context());
 
@@ -205,8 +207,17 @@ class SaveClinicalTrialHandlerTest {
         is(HTTP_FORBIDDEN));
   }
 
+  private InputStream postRequest(ProjectIdentifier projectIdentifier) throws Exception {
+    return postRequest(projectIdentifier.value());
+  }
+
   private InputStream postRequest(String projectIdentifier) throws Exception {
     return creating(requestBuilder(projectIdentifier, projectManagerIdentifier)).build();
+  }
+
+  private InputStream putRequest(ProjectIdentifier projectIdentifier, String version)
+      throws Exception {
+    return putRequest(projectIdentifier.value(), version);
   }
 
   private InputStream putRequest(String projectIdentifier, String version) throws Exception {
@@ -224,6 +235,11 @@ class SaveClinicalTrialHandlerTest {
   private HandlerRequestBuilder<ClinicalTrialRequest> updating(
       HandlerRequestBuilder<ClinicalTrialRequest> builder) {
     return builder.withRequestContextValue(OPERATION_NAME, UPDATE_OPERATION_ID);
+  }
+
+  private HandlerRequestBuilder<ClinicalTrialRequest> requestBuilder(
+      ProjectIdentifier projectIdentifier, PersonIdentifier personIdentifier) throws Exception {
+    return requestBuilder(projectIdentifier.value(), personIdentifier, Reportable.YES);
   }
 
   private HandlerRequestBuilder<ClinicalTrialRequest> requestBuilder(

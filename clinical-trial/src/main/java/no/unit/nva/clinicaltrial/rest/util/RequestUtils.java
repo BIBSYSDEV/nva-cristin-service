@@ -5,6 +5,7 @@ import static nva.commons.core.attempt.Try.attempt;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Optional;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.BadRequestException;
@@ -17,6 +18,8 @@ public final class RequestUtils {
   private static final String MISSING_PERIOD_IDENTIFIER =
       "Reporting period is missing from the request path";
   private static final String MISSING_IDENTIFIER = "Identifier is missing from the request path";
+  private static final String INVALID_PROJECT_IDENTIFIER =
+      "Project identifier must be a Cristin sequence number";
 
   private RequestUtils() {}
 
@@ -26,8 +29,11 @@ public final class RequestUtils {
         .map(JsonNode::asText);
   }
 
-  public static String getProjectIdentifier(RequestInfo requestInfo) throws ApiGatewayException {
-    return getValidIdentifier(requestInfo);
+  public static ProjectIdentifier getProjectIdentifier(RequestInfo requestInfo)
+      throws ApiGatewayException {
+    var identifier = getValidIdentifier(requestInfo);
+    return attempt(() -> ProjectIdentifier.fromValue(identifier))
+        .orElseThrow(_ -> new BadRequestException(INVALID_PROJECT_IDENTIFIER));
   }
 
   public static String getIdentifier(RequestInfo requestInfo) throws BadRequestException {

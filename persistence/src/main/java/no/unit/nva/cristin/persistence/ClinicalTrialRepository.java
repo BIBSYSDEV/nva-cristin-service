@@ -50,12 +50,12 @@ public class ClinicalTrialRepository {
     return table.item(ProjectApprovalsDao.keyOf(projectIdentifier), ProjectApprovalsDao.class);
   }
 
-  public Optional<ClinicalTrial> findClinicalTrial(String projectIdentifier) {
+  public Optional<ClinicalTrial> findClinicalTrial(ProjectIdentifier projectIdentifier) {
     return table.item(ClinicalTrialDao.keyOf(projectIdentifier), ClinicalTrialDao.class);
   }
 
   public Optional<ClinicalTrialWithSubmissions> findClinicalTrialWithSubmissions(
-      String projectIdentifier) {
+      ProjectIdentifier projectIdentifier) {
     var rows = table.partition(Dao.projectPartition(projectIdentifier));
     return rows.stream()
         .filter(ClinicalTrialDao.class::isInstance)
@@ -73,7 +73,8 @@ public class ClinicalTrialRepository {
         .toList();
   }
 
-  public List<Version<ClinicalTrial>> findClinicalTrialVersions(String projectIdentifier) {
+  public List<Version<ClinicalTrial>> findClinicalTrialVersions(
+      ProjectIdentifier projectIdentifier) {
     return table.versionsOf(ClinicalTrialDao.keyOf(projectIdentifier), ClinicalTrial.class);
   }
 
@@ -93,13 +94,14 @@ public class ClinicalTrialRepository {
     return table.versionsOf(PeriodDao.keyOf(periodIdentifier), Period.class);
   }
 
-  public Optional<Submission> findSubmission(String projectIdentifier, String periodIdentifier) {
+  public Optional<Submission> findSubmission(
+      ProjectIdentifier projectIdentifier, String periodIdentifier) {
     return table.item(
         SubmissionDao.keyOf(projectIdentifier, periodIdentifier), SubmissionDao.class);
   }
 
   public List<Version<Submission>> findSubmissionVersions(
-      String projectIdentifier, String periodIdentifier) {
+      ProjectIdentifier projectIdentifier, String periodIdentifier) {
     return table.versionsOf(
         SubmissionDao.keyOf(projectIdentifier, periodIdentifier), Submission.class);
   }

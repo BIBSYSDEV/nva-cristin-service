@@ -16,6 +16,7 @@ import no.unit.nva.cristin.persistence.model.ClinicalTrialWithSubmissions;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;
 
@@ -71,7 +72,7 @@ class ClinicalTrialResponseTest {
     return new ClinicalTrialWithSubmissions(clinicalTrial, List.of());
   }
 
-  private URI clinicalTrialId(String projectIdentifier) {
+  private URI clinicalTrialId(ProjectIdentifier projectIdentifier) {
     return UriWrapper.fromUri(projectId(projectIdentifier)).addChild(CLINICAL_TRIAL_PATH).getUri();
   }
 }

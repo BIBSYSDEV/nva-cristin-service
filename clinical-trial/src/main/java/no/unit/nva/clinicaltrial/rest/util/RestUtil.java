@@ -6,6 +6,7 @@ import static no.unit.nva.cristin.model.Constants.PROJECT_PATH_NVA;
 import static no.unit.nva.utils.UriUtils.getNvaApiId;
 
 import java.net.URI;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.core.Environment;
 import nva.commons.core.paths.UriWrapper;
 
@@ -32,15 +33,15 @@ public final class RestUtil {
     return new UriWrapper(HTTPS, DOMAIN_NAME).addChild(CLINICAL_TRIAL_BASE_PATH);
   }
 
-  public static URI projectId(String projectIdentifier) {
-    return getNvaApiId(projectIdentifier, PROJECT_PATH_NVA);
+  public static URI projectId(ProjectIdentifier projectIdentifier) {
+    return getNvaApiId(projectIdentifier.value(), PROJECT_PATH_NVA);
   }
 
-  public static URI clinicalTrialId(String projectIdentifier) {
+  public static URI clinicalTrialId(ProjectIdentifier projectIdentifier) {
     return UriWrapper.fromUri(projectId(projectIdentifier)).addChild(CLINICAL_TRIAL_PATH).getUri();
   }
 
-  public static URI submissionId(String projectIdentifier, String periodIdentifier) {
+  public static URI submissionId(ProjectIdentifier projectIdentifier, String periodIdentifier) {
     return UriWrapper.fromUri(clinicalTrialId(projectIdentifier))
         .addChild(periodIdentifier)
         .getUri();
