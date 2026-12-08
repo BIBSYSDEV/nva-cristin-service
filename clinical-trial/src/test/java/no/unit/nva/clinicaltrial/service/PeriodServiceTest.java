@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 
 class PeriodServiceTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final Long FIRST_VERSION = 1L;
 
   private ClinicalTrialRepository repository;
@@ -25,7 +24,7 @@ class PeriodServiceTest {
 
   @BeforeEach
   void setUp() {
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
     service = new PeriodService(repository);
   }
 

@@ -23,7 +23,7 @@ import no.unit.nva.clinicaltrial.service.PeriodService;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
 import no.unit.nva.cristin.persistence.model.Period;
-import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.stubs.FakeContext;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.GatewayResponse;
@@ -36,7 +36,6 @@ import org.zalando.problem.Problem;
 
 class SavePeriodHandlerTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final String PERIOD_IDENTIFIER = "periodIdentifier";
 
   private ClinicalTrialRepository repository;
@@ -45,7 +44,7 @@ class SavePeriodHandlerTest {
 
   @BeforeEach
   void setUp() {
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
     output = new ByteArrayOutputStream();
     handler = new SavePeriodHandler(new PeriodService(repository), new Environment());
   }
@@ -94,7 +93,7 @@ class SavePeriodHandlerTest {
   private PeriodService failingService() {
     return new PeriodService(repository) {
       @Override
-      public void save(Period period, User user) throws ApiGatewayException {
+      public void save(Period period, Actor actor) throws ApiGatewayException {
         throw new BadGatewayException(randomString());
       }
     };
@@ -111,8 +110,7 @@ class SavePeriodHandlerTest {
     return requestBuilder(periodIdentifier, randomCustomer()).build();
   }
 
-  private HandlerRequestBuilder<Void> requestBuilder(String periodIdentifier, URI customer)
-      throws Exception {
+  private HandlerRequestBuilder<Void> requestBuilder(String periodIdentifier, URI customer) {
     return new HandlerRequestBuilder<Void>(dtoObjectMapper)
         .withPathParameters(Map.of(PERIOD_IDENTIFIER, periodIdentifier))
         .withUserName(randomString())

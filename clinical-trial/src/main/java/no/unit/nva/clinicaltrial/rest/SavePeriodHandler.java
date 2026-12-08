@@ -2,14 +2,14 @@ package no.unit.nva.clinicaltrial.rest;
 
 import static java.net.HttpURLConnection.HTTP_CREATED;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getPeriodIdentifier;
-import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import no.unit.nva.clinicaltrial.service.PeriodService;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.Period;
-import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.cristin.persistence.model.actor.Actor;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
@@ -42,13 +42,13 @@ public class SavePeriodHandler extends ApiGatewayHandler<Void, Void> {
   @Override
   protected Void processInput(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
-    save(new Period(getPeriodIdentifier(requestInfo), null), userFrom(requestInfo));
+    save(new Period(getPeriodIdentifier(requestInfo), null), fromRequestInfo(requestInfo));
     return null;
   }
 
-  private void save(Period period, User user) throws ApiGatewayException {
+  private void save(Period period, Actor actor) throws ApiGatewayException {
     try {
-      service.save(period, user);
+      service.save(period, actor);
     } catch (ConditionFailedException conditionFailed) {
       throw new ConflictException(PERIOD_ALREADY_EXISTS);
     } catch (ItemNotFoundException notFound) {

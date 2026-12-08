@@ -1,5 +1,6 @@
 package no.unit.nva.cristin.persistence;
 
+import static no.unit.nva.cristin.persistence.LocalDynamoDbTable.TABLE_NAME;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -19,7 +20,6 @@ import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
 class PeriodPersistenceTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final String ADMIN_PROCESS = "period-administration";
 
   private DynamoDbClient client;
@@ -27,8 +27,8 @@ class PeriodPersistenceTest {
 
   @BeforeEach
   void setUp() {
-    client = LocalDynamoDbTable.create(TABLE_NAME);
-    repository = LocalDynamoDbTable.repositoryOf(client, TABLE_NAME);
+    client = LocalDynamoDbTable.create();
+    repository = LocalDynamoDbTable.init(client);
   }
 
   @Test

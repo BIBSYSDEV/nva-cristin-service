@@ -46,7 +46,6 @@ import org.zalando.problem.Problem;
 
 class SaveClinicalTrialHandlerTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final String PROJECT_MANAGER = "ProjectManager";
   private static final String IDENTIFIER = "identifier";
   private static final String IF_MATCH = "If-Match";
@@ -63,7 +62,7 @@ class SaveClinicalTrialHandlerTest {
   @BeforeEach
   void setUp() {
     projectManagerIdentifier = randomPersonIdentifier();
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
     var service = new ClinicalTrialService(_ -> projectManagedBy(), repository);
     output = new ByteArrayOutputStream();
     handler = new SaveClinicalTrialHandler(service, new Environment());

@@ -38,7 +38,6 @@ import org.zalando.problem.Problem;
 
 class FetchClinicalTrialHandlerTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final String PROJECT_IDENTIFIER = "identifier";
   private static final String ETAG = "ETag";
   private static final String ACCESS_CONTROL_EXPOSE_HEADERS = "Access-Control-Expose-Headers";
@@ -53,7 +52,7 @@ class FetchClinicalTrialHandlerTest {
   void setUp() {
     projectManagerIdentifier = randomPersonIdentifier();
     projectIdentifier = randomProjectIdentifier();
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
     var service =
         new ClinicalTrialService(_ -> projectManagedBy(projectManagerIdentifier), repository);
     output = new ByteArrayOutputStream();
