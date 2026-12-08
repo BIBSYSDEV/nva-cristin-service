@@ -214,6 +214,26 @@ Resources:
       RestApiId: !Ref NvaClinicalTrialApi
       Stage: !Ref NvaClinicalTrialApi.Stage
 
+  NvaListPeriodsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: clinical-trial
+      Description: Lists the clinical trial reporting periods that submissions are reported into
+      Handler: no.unit.nva.clinicaltrial.rest.ListPeriodsHandler::handleRequest
+      Policies:
+        - !Ref ReadClinicalTrialTablePolicy
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ClinicalTrialTable
+          BASE_PATH: !Ref ClinicalTrialBasePath
+      Events:
+        ListPeriodsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref NvaClinicalTrialApi
+            Path: /period
+            Method: get
+
   NvaSavePeriodFunction:
     Type: AWS::Serverless::Function
     Properties:
