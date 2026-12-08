@@ -14,7 +14,6 @@ dependencies {
     runtimeOnly(nvaCatalog.jackson.core)
     implementation(nvaCatalog.jackson.databind)
     api(nvaLibs.core)
-    testImplementation(nvaCatalog.aws.sdk2.dynamo)
     testImplementation(nvaLibs.json)
     testFixturesApi(nvaLibs.identifiers)
     testFixturesImplementation(testFixtures(project(":persistence")))

@@ -13,6 +13,7 @@ import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.random
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
+import static nva.commons.apigateway.RequestInfoConstants.BACKEND_SCOPE_AS_DEFINED_IN_IDENTITY_SERVICE;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
@@ -46,7 +47,6 @@ import org.zalando.problem.Problem;
 
 class SaveClinicalTrialHandlerTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final String PROJECT_MANAGER = "ProjectManager";
   private static final String IDENTIFIER = "identifier";
   private static final String IF_MATCH = "If-Match";
@@ -63,7 +63,7 @@ class SaveClinicalTrialHandlerTest {
   @BeforeEach
   void setUp() {
     projectManagerIdentifier = randomPersonIdentifier();
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
     var service = new ClinicalTrialService(_ -> projectManagedBy(), repository);
     output = new ByteArrayOutputStream();
     handler = new SaveClinicalTrialHandler(service, new Environment());
@@ -72,6 +72,24 @@ class SaveClinicalTrialHandlerTest {
   @Test
   void shouldReturnCreatedWhenProjectManagerCreatesClinicalTrial() throws Exception {
     handler.handleRequest(postRequest(randomProjectIdentifier()), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, Void.class).getStatusCode(), is(HTTP_CREATED));
+  }
+
+  @Test
+  void shouldReturnCreatedWhenBackendClientCreatesClinicalTrial() throws Exception {
+    var request =
+        creating(
+                new HandlerRequestBuilder<ClinicalTrialRequest>(dtoObjectMapper)
+                    .withBody(new ClinicalTrialRequest(Reportable.YES))
+                    .withPathParameters(Map.of(IDENTIFIER, randomProjectIdentifier()))
+                    .withScope(BACKEND_SCOPE_AS_DEFINED_IN_IDENTITY_SERVICE)
+                    .withClientId(randomString())
+                    .withCurrentCustomer(randomCustomer()))
+            .build();
+
+    handler.handleRequest(request, output, context());
 
     assertThat(
         GatewayResponse.fromOutputStream(output, Void.class).getStatusCode(), is(HTTP_CREATED));

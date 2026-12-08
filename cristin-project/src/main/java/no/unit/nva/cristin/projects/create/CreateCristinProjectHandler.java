@@ -3,7 +3,7 @@ package no.unit.nva.cristin.projects.create;
 import static java.util.Objects.isNull;
 import static java.util.stream.Collectors.toSet;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
-import static no.unit.nva.cristin.projects.actor.RequestActor.actorFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
@@ -108,7 +108,7 @@ public class CreateCristinProjectHandler extends ApiGatewayHandler<NvaProject, N
       return apiClient.createProjectInCristin(input);
     }
 
-    var actor = actorFrom(requestInfo);
+    var actor = fromRequestInfo(requestInfo);
     var approvals = approvalIdentifiersOf(linkedApprovals);
     var created = apiClient.createProjectInCristin(input);
     saveApprovals(actor, identifierOf(created), approvals);

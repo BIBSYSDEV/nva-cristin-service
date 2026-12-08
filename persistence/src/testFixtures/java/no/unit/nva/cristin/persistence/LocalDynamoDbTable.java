@@ -12,27 +12,34 @@ import software.amazon.dynamodb.services.local.embedded.DynamoDBEmbedded;
 
 public final class LocalDynamoDbTable {
 
+  public static final String TABLE_NAME = "clinical-trial";
   private static final String PARTITION_KEY = "PK";
   private static final String SORT_KEY = "SK";
   private static final Long CAPACITY_DOES_NOT_MATTER = 1000L;
 
   private LocalDynamoDbTable() {}
 
-  public static ClinicalTrialRepository repositoryOf(DynamoDbClient client, String tableName) {
+  public static ClinicalTrialRepository init() {
     return new ClinicalTrialRepository(
         new VersionedTable(
-            DynamoDbEnhancedClient.builder().dynamoDbClient(client).build(), tableName));
+            DynamoDbEnhancedClient.builder().dynamoDbClient(create()).build(), TABLE_NAME));
   }
 
-  public static DynamoDbClient create(String tableName) {
+  public static ClinicalTrialRepository init(DynamoDbClient client) {
+    return new ClinicalTrialRepository(
+        new VersionedTable(
+            DynamoDbEnhancedClient.builder().dynamoDbClient(client).build(), TABLE_NAME));
+  }
+
+  public static DynamoDbClient create() {
     var client = DynamoDBEmbedded.create(null, true).dynamoDbClient();
-    client.createTable(createTableRequest(tableName));
+    client.createTable(createTableRequest());
     return client;
   }
 
-  private static CreateTableRequest createTableRequest(String tableName) {
+  private static CreateTableRequest createTableRequest() {
     return CreateTableRequest.builder()
-        .tableName(tableName)
+        .tableName(TABLE_NAME)
         .attributeDefinitions(stringAttribute(PARTITION_KEY), stringAttribute(SORT_KEY))
         .keySchema(keyElement(PARTITION_KEY, KeyType.HASH), keyElement(SORT_KEY, KeyType.RANGE))
         .provisionedThroughput(

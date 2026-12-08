@@ -5,13 +5,13 @@ as clinical trials, and how many participants each organization has included in 
 
 ## Terms
 
-| Term          | Meaning                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------- |
-| ClinicalTrial | The project as a clinical trial. One per project.                                                 |
-| Submission    | Inclusions per organization for one period, with a status. One per project per period.            |
-| Inclusion     | Number of participants included at one organization during one period.                            |
-| Period        | Shared reporting window, such as `2026-H1`. Opened and closed by the admin side, not by this API. |
-| Version       | Version of entity, including the caller                                                           |
+| Term          | Meaning                                                                                |
+| ------------- | -------------------------------------------------------------------------------------- |
+| ClinicalTrial | The project as a clinical trial. One per project.                                      |
+| Submission    | Inclusions per organization for one period, with a status. One per project per period. |
+| Inclusion     | Number of participants included at one organization during one period.                 |
+| Period        | Period identified by a year such as `2026`                                             |
+| Version       | Version of entity, including the caller                                                |
 
 ## Endpoints
 
@@ -23,6 +23,12 @@ as clinical trials, and how many participants each organization has included in 
 | GET    | [response](#submission-response)                                         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `FetchSubmissionHandler`    | `SubmissionService.find(projectIdentifier, periodIdentifier)` |
 | POST   | [request](#submission-request), [response](#submission-response)         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `SaveSubmissionHandler`     | `SubmissionService.save(submissionWrite)`                     |
 | PUT    | [request](#submission-request), [response](#submission-response)         | `/project/{identifier}/clinical-trial/{periodIdentifier}` | `SaveSubmissionHandler`     | `SubmissionService.save(submissionWrite)`                     |
+| POST   | no body                                                                  | `/period/{identifier}`                                    | `SavePeriodHandler`         | `PeriodService.save(period, user)`                            |
+| GET    | [response](#list-periods-response)                                       | `/period`                                                 | `ListPeriodsHandler`        | `PeriodService.list(user)`                                    |
+| GET    | [response](#fetch-period-response)                                       | `/period/{identifier}`                                    | `FetchPeriodHandler`        | `PeriodService.find(periodIdentifier, user)`                  |
+
+The project paths are served under the `cristin` base path, the period path under its own
+`clinical-trial` base path and its own OpenAPI document, `docs/clinical-trial-swagger.yaml`.
 
 A write is one command: `ClinicalTrialWrite` / `SubmissionWrite`, built by the handler from the
 entity, version , action and the caller.
@@ -73,14 +79,14 @@ anything has been saved there yet. Both fields are omitted when the project is n
   "submissions": [
     {
       "type": "Submission",
-      "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026-H1",
-      "period": "2026-H1",
+      "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026",
+      "period": "https://api.nva.unit.no/clinical-trial/period/2026",
       "status": "Submitted"
     },
     {
       "type": "Submission",
-      "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2025-H2",
-      "period": "2025-H2",
+      "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2025",
+      "period": "https://api.nva.unit.no/clinical-trial/period/2025",
       "status": "Reported"
     }
   ]
@@ -108,9 +114,9 @@ Submissions are listed without their inclusions; a submission is read in full th
 {
   "type": "Submission",
   "@context": "https://bibsysdev.github.io/src/project-context.json",
-  "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026-H1",
+  "id": "https://api.nva.unit.no/cristin/project/987654/clinical-trial/2026",
   "project": "https://api.nva.unit.no/cristin/project/987654",
-  "period": "2026-H1",
+  "period": "https://api.nva.unit.no/clinical-trial/period/2026",
   "status": "Submitted",
   "inclusions": [
     {
@@ -122,14 +128,47 @@ Submissions are listed without their inclusions; a submission is read in full th
 }
 ```
 
+### Fetch period response
+
+The current version is returned as an `ETag` header. There is no conditional request that consumes
+it yet.
+
+```json
+{
+  "type": "Period",
+  "@context": "https://bibsysdev.github.io/src/project-context.json",
+  "id": "https://api.nva.unit.no/clinical-trial/period/2026",
+  "identifier": "2026"
+}
+```
+
+### List periods response
+
+Any authenticated caller may list or read a period; only an application admin may create one.
+
+```json
+{
+  "type": "PeriodList",
+  "@context": "https://bibsysdev.github.io/src/project-context.json",
+  "id": "https://api.nva.unit.no/clinical-trial/period",
+  "periods": [
+    {
+      "type": "Period",
+      "id": "https://api.nva.unit.no/clinical-trial/period/2026",
+      "identifier": "2026"
+    }
+  ]
+}
+```
+
 ## Storage
 
 | Type             | PK                                | SK                     | Attributes                                                        |
 | ---------------- | --------------------------------- | ---------------------- | ----------------------------------------------------------------- |
 | ClinicalTrial    | `PROJECT#987654`                  | `CLINICAL_TRIAL`       | `type`, `reportable`, `version`, `modifiedDate`                   |
-| Submission       | `PROJECT#987654`                  | `SUBMISSION#2026-H1`   | `type`, `status`, `inclusions[]`, `version`, `modifiedDate`       |
+| Submission       | `PROJECT#987654`                  | `SUBMISSION#2026`      | `type`, `status`, `inclusions[]`, `version`, `modifiedDate`       |
 | ProjectApprovals | `PROJECT#987654`                  | `APPROVALS`            | `type`, `approvals[]`, `version`, `modifiedDate`                  |
-| Period           | `PERIOD`                          | `2026-H1`              | `type`, `version`, `modifiedDate`                                 |
+| Period           | `PERIOD`                          | `2026`                 | `type`, `version`, `modifiedDate`                                 |
 | Version          | `HISTORY#<entity PK>#<entity SK>` | `<version, 19 digits>` | `type`, `entityType`, `entity`, `actor`, `action`, `modifiedDate` |
 
 An entity row is written whole: the table owns `version` and `modifiedDate`, and an attribute the

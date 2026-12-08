@@ -1,0 +1,242 @@
+openapi: 3.0.3
+info:
+  title: NVA Clinical Trial API
+  description: Reporting of clinical treatment studies (kliniske behandlingsstudier, KBS).
+  termsOfService: https://nva.sikt.no/
+  contact:
+    email: kontakt@sikt.no
+  license:
+    name: MIT/NLOD 2.0
+    url: https://data.norge.no/nlod/en/2.0
+  version: 1.0.0
+externalDocs:
+  description: Find out more about NVA
+  url: https://nva.sikt.no
+servers:
+  - url: https://api.nva.unit.no/clinical-trial
+  - url: https://api.dev.nva.aws.unit.no/clinical-trial
+  - url: https://api.sandbox.nva.aws.unit.no/clinical-trial
+  - url: https://api.test.nva.aws.unit.no/clinical-trial
+tags:
+  - name: Period
+paths:
+  /period:
+    get:
+      x-amazon-apigateway-integration:
+        uri:
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaListPeriodsFunction.Arn}/invocations
+        httpMethod: POST
+        type: "AWS_PROXY"
+      tags:
+        - Period
+      summary: List periods
+      description: List periods
+      operationId: ListPeriods
+      security:
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/frontend"]
+      responses:
+        "200":
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodList"
+        "401":
+          $ref: "#/components/responses/401"
+        "502":
+          $ref: "#/components/responses/502"
+  /period/{identifier}:
+    get:
+      x-amazon-apigateway-integration:
+        uri:
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaFetchPeriodFunction.Arn}/invocations
+        httpMethod: POST
+        type: "AWS_PROXY"
+      tags:
+        - Period
+      summary: Fetch period
+      description: Fetch single period
+      operationId: FetchPeriod
+      security:
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/frontend"]
+      parameters:
+        - $ref: "#/components/parameters/Identifier"
+      responses:
+        "200":
+          description: Ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodResponse"
+          headers:
+            ETag:
+              description: Current version of the period
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "404":
+          $ref: "#/components/responses/404"
+        "502":
+          $ref: "#/components/responses/502"
+    post:
+      x-amazon-apigateway-integration:
+        uri:
+          Fn::Sub: arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${NvaSavePeriodFunction.Arn}/invocations
+        httpMethod: POST
+        type: "AWS_PROXY"
+      tags:
+        - Period
+      summary: Create reporting period
+      description: Opens a shared reporting period that clinical trial submissions are reported into
+      operationId: CreatePeriod
+      security:
+        - CognitoUserPool: ["https://api.nva.unit.no/scopes/frontend"]
+      parameters:
+        - $ref: "#/components/parameters/Identifier"
+      responses:
+        "201":
+          description: Reporting period created
+        "400":
+          $ref: "#/components/responses/400"
+        "401":
+          $ref: "#/components/responses/401"
+        "403":
+          $ref: "#/components/responses/403"
+        "409":
+          $ref: "#/components/responses/409"
+        "500":
+          $ref: "#/components/responses/500"
+        "502":
+          $ref: "#/components/responses/502"
+components:
+  responses:
+    "400":
+      description: Bad Request
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    "401":
+      description: Unauthorized
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    "403":
+      description: Forbidden
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    "404":
+      description: Not Found
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    "409":
+      description: Conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    "500":
+      description: Internal Server Error
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    "502":
+      description: Bad Gateway
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  parameters:
+    Identifier:
+      name: identifier
+      in: path
+      description: Identifier of the reporting period, a four digit year
+      required: true
+      schema:
+        type: string
+        pattern: "^\\d{4}$"
+        example: "2026"
+  schemas:
+    PeriodList:
+      type: object
+      description: List over periods
+      properties:
+        type:
+          type: string
+        "@context":
+          type: string
+        id:
+          type: string
+        periods:
+          type: array
+          items:
+            $ref: "#/components/schemas/Period"
+    PeriodResponse:
+      type: object
+      description: One reporting period
+      properties:
+        type:
+          type: string
+        "@context":
+          type: string
+        id:
+          type: string
+          format: uri
+        identifier:
+          type: string
+    Period:
+      type: object
+      description: Period
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+        identifier:
+          type: string
+    Problem:
+      type: object
+      description: NVA error reporting object
+      required:
+        - title
+        - detail
+        - status
+      properties:
+        title:
+          type: string
+          description: Human-readable description of the error status
+        detail:
+          type: string
+          description: A more detailed error message describing the error and potential mitigations
+        status:
+          type: integer
+          description: The HTTP status code associated with the problem
+        requestId:
+          type: string
+          description: Identifier of the request causing the problem
+        instance:
+          type: string
+          description: The requested path associated with the error
+        type:
+          type: string
+          description: A URI describing the error and mitigations, in generic cases, this is about:blank
+  securitySchemes:
+    CognitoUserPool:
+      type: apiKey
+      name: Authorization
+      in: header
+      x-amazon-apigateway-authtype: cognito_user_pools
+      x-amazon-apigateway-authorizer:
+        type: cognito_user_pools
+        providerARNs:
+          - Ref: CognitoAuthorizerArn
+          - Ref: ExternalCognitoAuthorizerArn

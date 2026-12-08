@@ -1,6 +1,7 @@
 package no.unit.nva.clinicaltrial.service;
 
 import static java.util.stream.Collectors.toSet;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_PERIOD_DOES_NOT_EXIST;
 
 import java.util.List;
 import java.util.Objects;
@@ -11,7 +12,7 @@ import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.Inclusion;
 import no.unit.nva.cristin.persistence.model.Submission;
-import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.OrganizationIdentifier;
@@ -30,7 +31,6 @@ public class SubmissionService {
   private static final String CLINICAL_TRIAL_IS_NOT_REPORTABLE =
       "Inclusions can be reported only while reportable is Yes";
   private static final String SUBMISSION_DOES_NOT_EXIST = "Submission does not exist";
-  private static final String PERIOD_DOES_NOT_EXIST = "Reporting period does not exist";
   private static final String MISSING_INSTITUTION =
       "Each inclusion must name an organization by its organization identifier";
   private static final String INVALID_COUNT = "Inclusion count must be zero or greater";
@@ -52,19 +52,19 @@ public class SubmissionService {
         ClinicalTrialRepository.defaultRepository());
   }
 
-  public void save(Submission submission, User user)
+  public void save(Submission submission, Actor actor)
       throws ApiGatewayException, ConditionFailedException, ItemNotFoundException {
     var project = projectsApi.executeFetch(submission.projectIdentifier());
-    var writer = ProjectAccess.granted(project, user);
+    var writer = ClinicalTrialAccess.writer(project, actor);
     verifyClinicalTrialIsReportable(submission.projectIdentifier());
     verifyPeriodExists(submission.periodIdentifier());
     verifyInclusions(submission.inclusions());
     repository.save(writer, submission.submit());
   }
 
-  public Submission find(String projectIdentifier, String periodIdentifier, User user)
+  public Submission find(String projectIdentifier, String periodIdentifier, Actor actor)
       throws ApiGatewayException {
-    ProjectAccess.reader(projectsApi.executeFetch(projectIdentifier), user);
+    ClinicalTrialAccess.verifyReader(projectsApi.executeFetch(projectIdentifier), actor);
     return repository
         .findSubmission(projectIdentifier, periodIdentifier)
         .orElseThrow(() -> new NotFoundException(SUBMISSION_DOES_NOT_EXIST));
@@ -83,7 +83,7 @@ public class SubmissionService {
 
   private void verifyPeriodExists(String periodIdentifier) throws NotFoundException {
     if (repository.findPeriod(periodIdentifier).isEmpty()) {
-      throw new NotFoundException(PERIOD_DOES_NOT_EXIST);
+      throw new NotFoundException(ERROR_MESSAGE_PERIOD_DOES_NOT_EXIST);
     }
   }
 

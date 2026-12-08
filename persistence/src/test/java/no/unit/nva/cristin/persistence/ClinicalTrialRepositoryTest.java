@@ -1,17 +1,21 @@
 package no.unit.nva.cristin.persistence;
 
+import static no.unit.nva.cristin.persistence.LocalDynamoDbTable.TABLE_NAME;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.client;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrial;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrialAdmin;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomClient;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodIdentifier;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodYear;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.time.Year;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,6 +24,7 @@ import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.Action;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
+import no.unit.nva.cristin.persistence.model.Period;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
@@ -33,15 +38,17 @@ import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 
 class ClinicalTrialRepositoryTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
+  private static final String FIRST_PERIOD_ID = randomPeriodYear();
+  private static final String SECOND_PERIOD_ID =
+      Year.parse(FIRST_PERIOD_ID).plusYears(1).toString();
 
   private DynamoDbClient client;
   private ClinicalTrialRepository repository;
 
   @BeforeEach
   void setUp() {
-    client = LocalDynamoDbTable.create(TABLE_NAME);
-    repository = LocalDynamoDbTable.repositoryOf(client, TABLE_NAME);
+    client = LocalDynamoDbTable.create();
+    repository = LocalDynamoDbTable.init(client);
   }
 
   @Test
@@ -111,6 +118,16 @@ class ClinicalTrialRepositoryTest {
         randomUser(), new Submission(project, period, List.of(), SubmissionStatus.WITHDRAWN, null));
 
     assertThat(persistedSubmissionItem(project, period).get("status").s(), is("Withdrawn"));
+  }
+
+  @Test
+  void shouldFindAllPersistedPeriods() throws Exception {
+    repository.save(randomUser(), new Period(FIRST_PERIOD_ID, null));
+    repository.save(randomUser(), new Period(SECOND_PERIOD_ID, null));
+
+    assertThat(
+        repository.listPeriods().stream().map(Period::identifier).toList(),
+        containsInAnyOrder(FIRST_PERIOD_ID, SECOND_PERIOD_ID));
   }
 
   @Test

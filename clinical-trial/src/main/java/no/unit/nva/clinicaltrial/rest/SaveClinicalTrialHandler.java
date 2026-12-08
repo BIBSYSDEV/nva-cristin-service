@@ -4,7 +4,7 @@ import static java.net.HttpURLConnection.HTTP_CREATED;
 import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static no.unit.nva.clinicaltrial.rest.EntityTag.VERSION_DOES_NOT_MATCH;
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getProjectIdentifier;
-import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.util.Optional;
@@ -14,7 +14,7 @@ import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
 import no.unit.nva.cristin.persistence.model.Reportable;
-import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.cristin.persistence.model.actor.Actor;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
@@ -57,7 +57,7 @@ public class SaveClinicalTrialHandler extends ApiGatewayHandler<ClinicalTrialReq
       throws ApiGatewayException {
     operation = ClinicalTrialOperation.fromRequest(requestInfo);
     var clinicalTrial = createClinicalTrial(input, requestInfo);
-    save(clinicalTrial, userFrom(requestInfo));
+    save(clinicalTrial, fromRequestInfo(requestInfo));
     return null;
   }
 
@@ -78,9 +78,9 @@ public class SaveClinicalTrialHandler extends ApiGatewayHandler<ClinicalTrialReq
     return operation.isCreate() ? HTTP_CREATED : HTTP_NO_CONTENT;
   }
 
-  private void save(ClinicalTrial clinicalTrial, User user) throws ApiGatewayException {
+  private void save(ClinicalTrial clinicalTrial, Actor actor) throws ApiGatewayException {
     try {
-      service.save(clinicalTrial, user);
+      service.save(clinicalTrial, actor);
     } catch (ConditionFailedException conditionFailed) {
       throw operation.isCreate()
           ? new ConflictException(PROJECT_ALREADY_HAS_CLINICAL_TRIAL)

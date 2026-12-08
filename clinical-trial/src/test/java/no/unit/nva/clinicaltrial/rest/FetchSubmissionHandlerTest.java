@@ -42,7 +42,6 @@ import org.zalando.problem.Problem;
 
 class FetchSubmissionHandlerTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final String PROJECT_IDENTIFIER = "identifier";
   private static final String PERIOD_IDENTIFIER = "periodIdentifier";
   private static final String ETAG = "ETag";
@@ -60,7 +59,7 @@ class FetchSubmissionHandlerTest {
     projectManagerIdentifier = randomPersonIdentifier();
     projectIdentifier = randomProjectIdentifier();
     periodIdentifier = randomPeriodIdentifier();
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
     var service =
         new SubmissionService(_ -> projectManagedBy(projectManagerIdentifier), repository);
     output = new ByteArrayOutputStream();

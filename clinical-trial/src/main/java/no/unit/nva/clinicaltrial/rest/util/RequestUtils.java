@@ -12,9 +12,11 @@ import nva.commons.apigateway.exceptions.BadRequestException;
 public final class RequestUtils {
 
   private static final String OPERATION_NAME = "operationName";
+  private static final String IDENTIFIER = "identifier";
   private static final String PERIOD_IDENTIFIER = "periodIdentifier";
   private static final String MISSING_PERIOD_IDENTIFIER =
       "Reporting period is missing from the request path";
+  private static final String MISSING_IDENTIFIER = "Identifier is missing from the request path";
 
   private RequestUtils() {}
 
@@ -26,6 +28,11 @@ public final class RequestUtils {
 
   public static String getProjectIdentifier(RequestInfo requestInfo) throws ApiGatewayException {
     return getValidIdentifier(requestInfo);
+  }
+
+  public static String getIdentifier(RequestInfo requestInfo) throws BadRequestException {
+    return attempt(() -> requestInfo.getPathParameter(IDENTIFIER))
+        .orElseThrow(_ -> new BadRequestException(MISSING_IDENTIFIER));
   }
 
   public static String getPeriodIdentifier(RequestInfo requestInfo) throws BadRequestException {

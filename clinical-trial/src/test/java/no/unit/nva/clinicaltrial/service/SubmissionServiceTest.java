@@ -35,7 +35,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class SubmissionServiceTest {
 
-  private static final String TABLE_NAME = "clinical-trial";
   private static final String ADMIN_PROCESS = "period-administration";
 
   private ClinicalTrialRepository repository;
@@ -44,7 +43,7 @@ class SubmissionServiceTest {
 
   @BeforeEach
   void setUp() throws Exception {
-    repository = LocalDynamoDbTable.repositoryOf(LocalDynamoDbTable.create(TABLE_NAME), TABLE_NAME);
+    repository = LocalDynamoDbTable.init();
     periodIdentifier = randomPeriodIdentifier();
     projectIdentifier = randomProjectIdentifier();
     repository.save(new System(ADMIN_PROCESS), new Period(periodIdentifier, null));

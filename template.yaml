@@ -18,6 +18,7 @@ Globals:
         DOMAIN_NAME: !Ref ApiDomain
         API_HOST: !Ref ApiDomain # TODO: replace DOMAIN_NAME with API_HOST (New name needed for Cognito test users)
         BASE_PATH: !Ref CustomDomainBasePath
+        CLINICAL_TRIAL_BASE_PATH: !Ref ClinicalTrialBasePath
         COGNITO_HOST: !Ref CognitoAuthorizationUri
         COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
         COGNITO_CLIENT_APP_ID: !Ref CognitoUserPoolAppClientId
@@ -31,7 +32,7 @@ Globals:
     Cors:
       AllowOrigin: "'*'"
       AllowMethods: "'OPTIONS, GET, POST, PATCH, DELETE, PUT'"
-      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token, Access-Control-Allow-Origin'"
+      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,Access-Control-Allow-Origin,If-None-Match,If-Match'"
 
 Conditions:
   IsCustomDomainBasePathCristin: !Equals [!Ref CustomDomainBasePath, "cristin"]
@@ -59,6 +60,10 @@ Parameters:
     Type: String
     Description: Base path mapping in CustomDomain
     Default: "cristin"
+  ClinicalTrialBasePath:
+    Type: String
+    Description: Base path mapping in CustomDomain for the clinical trial API
+    Default: "clinical-trial"
   CristinApiUrl:
     Type: String
     Description: Url for Cristin API
@@ -184,6 +189,88 @@ Resources:
         DefaultAuthorizer: NONE
       EndpointConfiguration:
         Type: REGIONAL
+
+  NvaClinicalTrialApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      DefinitionBody:
+        "Fn::Transform":
+          Name: AWS::Include
+          Parameters:
+            Location: ./docs/clinical-trial-swagger.yaml
+      AccessLogSetting:
+        DestinationArn: !GetAtt ApiAccessLogGroup.Arn
+        Format: '{ "apiId": "$context.apiId", "requestId": "$context.requestId", "integrationId": "$context.integration.requestId", "requestTime": "$context.requestTime", "requestTimeEpoch": "$context.requestTimeEpoch", "ip": "$context.identity.sourceIp", "httpMethod": "$context.httpMethod", "path": "$context.path", "status": "$context.status", "latency": "$context.integration.latency", "userAgent": "$context.identity.userAgent", "error.message": "$context.error.message" }'
+      StageName: Prod
+      Auth:
+        DefaultAuthorizer: NONE
+      EndpointConfiguration:
+        Type: REGIONAL
+
+  NvaClinicalTrialApiBasePathMapping:
+    Type: AWS::ApiGateway::BasePathMapping
+    Properties:
+      BasePath: !Ref ClinicalTrialBasePath
+      DomainName: !Ref ApiDomain
+      RestApiId: !Ref NvaClinicalTrialApi
+      Stage: !Ref NvaClinicalTrialApi.Stage
+
+  NvaListPeriodsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: clinical-trial
+      Description: Lists the clinical trial reporting periods that submissions are reported into
+      Handler: no.unit.nva.clinicaltrial.rest.ListPeriodsHandler::handleRequest
+      Policies:
+        - !Ref ReadClinicalTrialTablePolicy
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ClinicalTrialTable
+      Events:
+        ListPeriodsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref NvaClinicalTrialApi
+            Path: /period
+            Method: get
+
+  NvaFetchPeriodFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: clinical-trial
+      Description: Fetches single clinical trial period
+      Handler: no.unit.nva.clinicaltrial.rest.FetchPeriodHandler::handleRequest
+      Policies:
+        - !Ref ReadClinicalTrialTablePolicy
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ClinicalTrialTable
+      Events:
+        FetchPeriodEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref NvaClinicalTrialApi
+            Path: /period/{identifier}
+            Method: get
+
+  NvaSavePeriodFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: clinical-trial
+      Description: Creates and updates clinical trial period
+      Handler: no.unit.nva.clinicaltrial.rest.SavePeriodHandler::handleRequest
+      Policies:
+        - !Ref WriteClinicalTrialTablePolicy
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ClinicalTrialTable
+      Events:
+        CreatePeriodEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref NvaClinicalTrialApi
+            Path: /period/{identifier}
+            Method: post
 
   ReadCristinAuthenticationPolicy:
     Type: AWS::IAM::ManagedPolicy

@@ -1,6 +1,8 @@
 package no.unit.nva.clinicaltrial.rest.model;
 
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
+import static no.unit.nva.cristin.model.Constants.DOMAIN_NAME;
+import static no.unit.nva.cristin.model.Constants.HTTPS;
 import static no.unit.nva.cristin.model.Constants.PROJECT_LOOKUP_CONTEXT_URL;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.organizationId;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.projectId;
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.Test;
 class SubmissionResponseTest {
 
   private static final String CLINICAL_TRIAL_PATH = "clinical-trial";
+  private static final String PERIOD_PATH = "period";
 
   @Test
   void shouldLinkToItselfAndToItsProject() {
@@ -39,7 +42,7 @@ class SubmissionResponseTest {
 
     var response = SubmissionResponse.from(submission);
 
-    assertThat(response.period(), is(submission.periodIdentifier()));
+    assertThat(response.period(), is(periodUri(submission.periodIdentifier())));
     assertThat(response.context(), is(URI.create(PROJECT_LOOKUP_CONTEXT_URL)));
   }
 
@@ -74,6 +77,14 @@ class SubmissionResponseTest {
         List.of(new Inclusion(institution, 9)),
         SubmissionStatus.SUBMITTED,
         1L);
+  }
+
+  private URI periodUri(String periodIdentifier) {
+    return new UriWrapper(HTTPS, DOMAIN_NAME)
+        .addChild(CLINICAL_TRIAL_PATH)
+        .addChild(PERIOD_PATH)
+        .addChild(periodIdentifier)
+        .getUri();
   }
 
   private URI submissionId(Submission submission) {

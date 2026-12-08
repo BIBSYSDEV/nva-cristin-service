@@ -8,4 +8,4 @@ import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 
 @JsonTypeInfo(use = Id.NAME, property = "type")
 @JsonTypeName("Submission")
-public record SubmissionSummary(URI id, String period, SubmissionStatus status) {}
+public record SubmissionSummary(URI id, URI period, SubmissionStatus status) {}

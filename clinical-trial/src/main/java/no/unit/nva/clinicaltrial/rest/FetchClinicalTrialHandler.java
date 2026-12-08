@@ -1,7 +1,7 @@
 package no.unit.nva.clinicaltrial.rest;
 
 import static no.unit.nva.clinicaltrial.rest.util.RequestUtils.getProjectIdentifier;
-import static no.unit.nva.cristin.projects.actor.RequestActor.userFrom;
+import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static org.apache.hc.core5.http.HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS;
 import static org.apache.hc.core5.http.HttpHeaders.ETAG;
 
@@ -41,7 +41,7 @@ public class FetchClinicalTrialHandler extends ApiGatewayHandler<Void, ClinicalT
   protected ClinicalTrialResponse processInput(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
     var clinicalTrialWithSubmissions =
-        service.find(getProjectIdentifier(requestInfo), userFrom(requestInfo));
+        service.find(getProjectIdentifier(requestInfo), fromRequestInfo(requestInfo));
     addHeaders(clinicalTrialWithSubmissions);
     return ClinicalTrialResponse.from(clinicalTrialWithSubmissions);
   }
