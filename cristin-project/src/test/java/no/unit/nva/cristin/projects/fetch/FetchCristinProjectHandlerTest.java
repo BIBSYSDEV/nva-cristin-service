@@ -6,6 +6,7 @@ import static java.net.HttpURLConnection.HTTP_UNAUTHORIZED;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_CRISTIN_PROJECT_MATCHING_ID_IS_NOT_VALID;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_INVALID_PATH_PARAMETER_FOR_IDENTIFIER;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_INVALID_PROJECT_IDENTIFIER;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_SERVER_ERROR;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_UNSUPPORTED_CONTENT_TYPE;
 import static no.unit.nva.cristin.common.client.ApiClient.RETURNED_403_FORBIDDEN_TRY_AGAIN_LATER;
@@ -59,6 +60,7 @@ import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.ProjectStatus;
 import no.unit.nva.cristin.testing.HttpResponseFaker;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.AccessRight;
 import nva.commons.apigateway.GatewayResponse;
@@ -84,6 +86,7 @@ public class FetchCristinProjectHandlerTest {
   private static final String CRISTIN_PROJECT_WITHOUT_INSTITUTION_AND_PARTICIPANTS_JSON =
       "cristinProjectWithoutInstitutionAndParticipants.json";
   private static final String NOT_AN_ID = "Not an ID";
+  private static final String LEADING_ZERO_PROJECT_ID = "007";
   private static final String DEFAULT_IDENTIFIER = "9999";
 
   private static final Long STORED_VERSION = 1L;
@@ -148,6 +151,14 @@ public class FetchCristinProjectHandlerTest {
 
     assertEquals(HttpURLConnection.HTTP_BAD_GATEWAY, gatewayResponse.getStatusCode());
     assertThat(gatewayResponse.getBody(), containsString(ERROR_MESSAGE_BACKEND_FETCH_FAILED));
+  }
+
+  @Test
+  void shouldReturnBadRequestWhenIdentifierIsNotACristinSequenceNumber() throws Exception {
+    var gatewayResponse = sendQueryWithId(LEADING_ZERO_PROJECT_ID);
+
+    assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
+    assertThat(gatewayResponse.getBody(), containsString(ERROR_MESSAGE_INVALID_PROJECT_IDENTIFIER));
   }
 
   @Test
@@ -457,10 +468,13 @@ public class FetchCristinProjectHandlerTest {
   @Test
   void shouldReturnLinkedApprovalsWhenProjectHasThem() throws Exception {
     var approval = randomApprovalIdentifier();
-    when(repository.findProjectApprovals(DEFAULT_IDENTIFIER))
+    when(repository.findProjectApprovals(ProjectIdentifier.fromValue(DEFAULT_IDENTIFIER)))
         .thenReturn(
             Optional.of(
-                new ProjectApprovals(DEFAULT_IDENTIFIER, Set.of(approval), STORED_VERSION)));
+                new ProjectApprovals(
+                    ProjectIdentifier.fromValue(DEFAULT_IDENTIFIER),
+                    Set.of(approval),
+                    STORED_VERSION)));
 
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 
@@ -471,7 +485,8 @@ public class FetchCristinProjectHandlerTest {
 
   @Test
   void shouldReturnProjectWithoutLinkedApprovalsWhenNoneAreStored() throws Exception {
-    when(repository.findProjectApprovals(DEFAULT_IDENTIFIER)).thenReturn(Optional.empty());
+    when(repository.findProjectApprovals(ProjectIdentifier.fromValue(DEFAULT_IDENTIFIER)))
+        .thenReturn(Optional.empty());
 
     var gatewayResponse = sendQueryWithId(DEFAULT_IDENTIFIER);
 

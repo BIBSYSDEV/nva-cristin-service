@@ -33,6 +33,7 @@ import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import nva.commons.apigateway.exceptions.NotFoundException;
@@ -278,7 +279,11 @@ class ClinicalTrialServiceTest {
 
   private void linkApproval(String projectIdentifier, User user) throws Exception {
     repository.save(
-        user, new ProjectApprovals(projectIdentifier, Set.of(randomApprovalIdentifier()), null));
+        user,
+        new ProjectApprovals(
+            ProjectIdentifier.fromValue(projectIdentifier),
+            Set.of(randomApprovalIdentifier()),
+            null));
   }
 
   private String reportableTrialOf(ClinicalTrialService service, User user) throws Exception {

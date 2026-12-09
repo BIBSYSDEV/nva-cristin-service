@@ -15,6 +15,7 @@ import java.util.Set;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.identifiers.ApprovalIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -22,6 +23,10 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 
 class ProjectApprovalsPersistenceTest {
+
+  private static final String PROJECT_ID = "987654";
+  private static final String STORED_PARTITION_KEY = "PROJECT#987654";
+  private static final String STORED_SORT_KEY = "APPROVALS";
 
   private DynamoDbClient client;
   private ClinicalTrialRepository repository;
@@ -55,7 +60,8 @@ class ProjectApprovalsPersistenceTest {
 
   @Test
   void shouldPersistEmptyApprovalsWhenNoneAreLinked() throws Exception {
-    var projectApprovals = new ProjectApprovals(randomProjectIdentifier(), null, null);
+    var projectApprovals =
+        new ProjectApprovals(ProjectIdentifier.fromValue(randomProjectIdentifier()), null, null);
 
     repository.save(randomUser(), projectApprovals);
 
@@ -110,7 +116,9 @@ class ProjectApprovalsPersistenceTest {
     repository.save(
         randomUser(),
         new ProjectApprovals(
-            clinicalTrial.projectIdentifier(), Set.of(randomApprovalIdentifier()), null));
+            ProjectIdentifier.fromValue(clinicalTrial.projectIdentifier()),
+            Set.of(randomApprovalIdentifier()),
+            null));
 
     var found =
         repository
@@ -119,8 +127,36 @@ class ProjectApprovalsPersistenceTest {
     assertThat(found.clinicalTrial().projectIdentifier(), is(clinicalTrial.projectIdentifier()));
   }
 
+  @Test
+  void shouldPersistProjectApprovalsUnderCristinProjectPartitionKey() throws Exception {
+    var approval = randomApprovalIdentifier();
+
+    repository.save(
+        randomUser(),
+        new ProjectApprovals(ProjectIdentifier.fromValue(PROJECT_ID), Set.of(approval), null));
+
+    var stored = itemAt(STORED_PARTITION_KEY).get("approvals").l();
+    assertThat(stored.getFirst().s(), is(approval.value().toString()));
+  }
+
+  private Map<String, AttributeValue> itemAt(String partitionKey) {
+    return client
+        .getItem(
+            GetItemRequest.builder()
+                .tableName(TABLE_NAME)
+                .key(
+                    Map.of(
+                        "PK",
+                        AttributeValue.fromS(partitionKey),
+                        "SK",
+                        AttributeValue.fromS(STORED_SORT_KEY)))
+                .build())
+        .item();
+  }
+
   private ProjectApprovals projectApprovals(ApprovalIdentifier approval) {
-    return new ProjectApprovals(randomProjectIdentifier(), Set.of(approval), null);
+    return new ProjectApprovals(
+        ProjectIdentifier.fromValue(randomProjectIdentifier()), Set.of(approval), null);
   }
 
   private Map<String, AttributeValue> persistedItem(ProjectApprovals projectApprovals) {
@@ -131,7 +167,8 @@ class ProjectApprovalsPersistenceTest {
                 .key(
                     Map.of(
                         "PK",
-                        AttributeValue.fromS("PROJECT#" + projectApprovals.projectIdentifier()),
+                        AttributeValue.fromS(
+                            "PROJECT#" + projectApprovals.projectIdentifier().value()),
                         "SK",
                         AttributeValue.fromS("APPROVALS")))
                 .build())

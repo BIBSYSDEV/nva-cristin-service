@@ -80,6 +80,7 @@ import no.unit.nva.cristin.testing.HttpResponseFaker;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.model.DateInfo;
 import no.unit.nva.model.Organization;
 import no.unit.nva.testutils.HandlerRequestBuilder;
@@ -694,7 +695,10 @@ class CreateCristinProjectHandlerTest {
     executeRequest(request);
 
     verify(repository)
-        .save(caller(), new ProjectApprovals(CREATED_PROJECT_IDENTIFIER, Set.of(approval), null));
+        .save(
+            caller(),
+            new ProjectApprovals(
+                ProjectIdentifier.fromValue(CREATED_PROJECT_IDENTIFIER), Set.of(approval), null));
   }
 
   @Test

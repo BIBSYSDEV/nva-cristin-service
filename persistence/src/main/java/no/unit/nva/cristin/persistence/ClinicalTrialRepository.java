@@ -17,6 +17,7 @@ import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.Version;
 import no.unit.nva.cristin.persistence.model.actor.Actor;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.core.Environment;
 import nva.commons.core.JacocoGenerated;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
@@ -45,7 +46,7 @@ public class ClinicalTrialRepository {
     table.save(actor, entities);
   }
 
-  public Optional<ProjectApprovals> findProjectApprovals(String projectIdentifier) {
+  public Optional<ProjectApprovals> findProjectApprovals(ProjectIdentifier projectIdentifier) {
     return table.item(ProjectApprovalsDao.keyOf(projectIdentifier), ProjectApprovalsDao.class);
   }
 

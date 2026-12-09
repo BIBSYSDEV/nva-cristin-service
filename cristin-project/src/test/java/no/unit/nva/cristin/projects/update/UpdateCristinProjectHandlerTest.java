@@ -106,6 +106,7 @@ import no.unit.nva.exception.GatewayTimeoutException;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.AccessRight;
 import nva.commons.apigateway.GatewayResponse;
@@ -124,6 +125,7 @@ import org.mockito.ArgumentCaptor;
 class UpdateCristinProjectHandlerTest {
 
   private static final String PROJECT_IDENTIFIER = "identifier";
+  private static final String LEADING_ZERO_PROJECT_ID = "007";
   private static final Map<String, String> validPath =
       Map.of(PROJECT_IDENTIFIER, randomIntegerAsString());
   public static final String PATCH_REQUEST_JSON = "nvaApiPatchRequest.json";
@@ -339,6 +341,29 @@ class UpdateCristinProjectHandlerTest {
     verify(updateApiClient).patch(any(), any());
     verify(repository)
         .save(caller(), new ProjectApprovals(projectIdentifier(), Set.of(approval), null));
+  }
+
+  @Test
+  void shouldNotPatchCristinWhenProjectIdentifierIsNotACristinSequenceNumber() throws Exception {
+    handler = spy(handler);
+    doReturn(true).when(handler).hasResourceAccess(any());
+    var input =
+        (ObjectNode)
+            OBJECT_MAPPER.readTree(IoUtils.stringFromResources(Path.of(PATCH_REQUEST_JSON)));
+    input.set(
+        LINKED_APPROVALS,
+        OBJECT_MAPPER
+            .createArrayNode()
+            .add(approval(randomApprovalIdentifier().toId(DOMAIN_NAME).toString())));
+
+    handler.handleRequest(
+        callerRequest(input.toString(), Map.of(PROJECT_IDENTIFIER, LEADING_ZERO_PROJECT_ID)),
+        output,
+        context);
+
+    assertEquals(
+        HTTP_BAD_REQUEST, GatewayResponse.fromOutputStream(output, Void.class).getStatusCode());
+    verify(updateApiClient, never()).patch(any(), any());
   }
 
   @Test
@@ -580,6 +605,11 @@ class UpdateCristinProjectHandlerTest {
   }
 
   private InputStream callerRequest(String body) throws JsonProcessingException {
+    return callerRequest(body, validPath);
+  }
+
+  private InputStream callerRequest(String body, Map<String, String> pathParameters)
+      throws JsonProcessingException {
     var customerId = CALLER_CUSTOMER.toId(DOMAIN_NAME);
     return new HandlerRequestBuilder<String>(OBJECT_MAPPER)
         .withBody(body)
@@ -588,12 +618,12 @@ class UpdateCristinProjectHandlerTest {
         .withCurrentCustomer(customerId)
         .withTopLevelCristinOrgId(organizationId(CALLER_ORGANIZATION))
         .withAccessRights(customerId, MANAGE_OWN_RESOURCES)
-        .withPathParameters(validPath)
+        .withPathParameters(pathParameters)
         .build();
   }
 
-  private static String projectIdentifier() {
-    return validPath.get(PROJECT_IDENTIFIER);
+  private static ProjectIdentifier projectIdentifier() {
+    return ProjectIdentifier.fromValue(validPath.get(PROJECT_IDENTIFIER));
   }
 
   private static User caller() {

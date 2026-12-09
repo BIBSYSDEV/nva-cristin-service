@@ -1,8 +1,10 @@
 package no.unit.nva.cristin.projects.fetch;
 
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_INVALID_PROJECT_IDENTIFIER;
 import static no.unit.nva.cristin.common.Utils.getValidIdentifier;
 import static no.unit.nva.cristin.projects.update.UpdateProjectResourceAccessCheck.USER_IDENTIFIER;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
+import static nva.commons.core.attempt.Try.attempt;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.net.HttpURLConnection;
@@ -16,6 +18,7 @@ import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.exception.UnauthorizedException;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.BadRequestException;
@@ -62,10 +65,17 @@ public class FetchCristinProjectHandler extends CristinHandler<Void, NvaProject>
   protected NvaProject processInput(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
     validateQueryParameters(requestInfo);
-    var id = getValidIdentifier(requestInfo);
+    var projectIdentifier = projectIdentifierOf(requestInfo);
 
-    var project = fetchProject(id, requestInfo);
-    return withLinkedApprovals(project, id);
+    var project = fetchProject(projectIdentifier.value(), requestInfo);
+    return withLinkedApprovals(project, projectIdentifier);
+  }
+
+  private static ProjectIdentifier projectIdentifierOf(RequestInfo requestInfo)
+      throws ApiGatewayException {
+    var identifier = getValidIdentifier(requestInfo);
+    return attempt(() -> ProjectIdentifier.fromValue(identifier))
+        .orElseThrow(_ -> new BadRequestException(ERROR_MESSAGE_INVALID_PROJECT_IDENTIFIER));
   }
 
   private NvaProject fetchProject(String id, RequestInfo requestInfo) throws ApiGatewayException {
@@ -86,7 +96,7 @@ public class FetchCristinProjectHandler extends CristinHandler<Void, NvaProject>
     }
   }
 
-  private NvaProject withLinkedApprovals(NvaProject project, String projectIdentifier) {
+  private NvaProject withLinkedApprovals(NvaProject project, ProjectIdentifier projectIdentifier) {
     repository
         .findProjectApprovals(projectIdentifier)
         .map(ProjectApprovals::approvals)

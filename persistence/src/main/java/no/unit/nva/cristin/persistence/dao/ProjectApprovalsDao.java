@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.Set;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
 import no.unit.nva.identifiers.ApprovalIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
 @JsonTypeName("ProjectApprovals")
@@ -25,22 +26,23 @@ public record ProjectApprovalsDao(
   public static ProjectApprovalsDao from(
       ProjectApprovals projectApprovals, long version, Instant modifiedDate) {
     return new ProjectApprovalsDao(
-        Dao.projectKeyOf(projectApprovals.projectIdentifier()),
+        Dao.projectKeyOf(projectApprovals.projectIdentifier().value()),
         PROJECT_APPROVALS_SORT_KEY,
         projectApprovals.approvals(),
         version,
         modifiedDate);
   }
 
-  public static Key keyOf(String projectIdentifier) {
+  public static Key keyOf(ProjectIdentifier projectIdentifier) {
     return Key.builder()
-        .partitionValue(Dao.projectKeyOf(projectIdentifier))
+        .partitionValue(Dao.projectKeyOf(projectIdentifier.value()))
         .sortValue(PROJECT_APPROVALS_SORT_KEY)
         .build();
   }
 
   @Override
   public ProjectApprovals toEntity() {
-    return new ProjectApprovals(Dao.projectIdentifierOf(partitionKey), approvals, version);
+    return new ProjectApprovals(
+        ProjectIdentifier.fromValue(Dao.projectIdentifierOf(partitionKey)), approvals, version);
   }
 }

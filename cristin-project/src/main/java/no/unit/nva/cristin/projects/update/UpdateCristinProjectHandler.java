@@ -1,6 +1,7 @@
 package no.unit.nva.cristin.projects.update;
 
 import static java.util.stream.Collectors.toSet;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_INVALID_PROJECT_IDENTIFIER;
 import static no.unit.nva.cristin.common.Utils.getValidIdentifier;
 import static no.unit.nva.cristin.common.Utils.readJsonFromInput;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
@@ -12,6 +13,7 @@ import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
 import static nva.commons.apigateway.AccessRight.MANAGE_ALL_PROJECTS;
+import static nva.commons.core.attempt.Try.attempt;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -34,6 +36,7 @@ import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.ApprovalIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.validation.Validator;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.MediaType;
@@ -115,8 +118,9 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
 
     var caller = fromRequestInfo(requestInfo);
     var approvals = approvalIdentifiersOf(objectNode.get(LINKED_APPROVALS));
+    var projectIdentifier = projectIdentifierOf(requestInfo);
     patchCristin(hasCristinFields, requestInfo, cristinJson);
-    persistLinkedApprovals(getValidIdentifier(requestInfo), approvals, caller);
+    persistLinkedApprovals(projectIdentifier, approvals, caller);
 
     return null;
   }
@@ -130,8 +134,15 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
     }
   }
 
+  private static ProjectIdentifier projectIdentifierOf(RequestInfo requestInfo)
+      throws ApiGatewayException {
+    var identifier = getValidIdentifier(requestInfo);
+    return attempt(() -> ProjectIdentifier.fromValue(identifier))
+        .orElseThrow(_ -> new BadRequestException(ERROR_MESSAGE_INVALID_PROJECT_IDENTIFIER));
+  }
+
   private void persistLinkedApprovals(
-      String projectIdentifier, Set<ApprovalIdentifier> approvals, Actor caller)
+      ProjectIdentifier projectIdentifier, Set<ApprovalIdentifier> approvals, Actor caller)
       throws ApiGatewayException {
     var persistedApprovals = findApproval(projectIdentifier);
     if (persistedApprovals.approvals().equals(approvals)) {
@@ -141,7 +152,7 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
         new ProjectApprovals(projectIdentifier, approvals, persistedApprovals.version()), caller);
   }
 
-  private ProjectApprovals findApproval(String projectIdentifier) {
+  private ProjectApprovals findApproval(ProjectIdentifier projectIdentifier) {
     return repository
         .findProjectApprovals(projectIdentifier)
         .orElseGet(() -> new ProjectApprovals(projectIdentifier, Set.of(), null));

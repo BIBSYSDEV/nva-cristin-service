@@ -7,16 +7,14 @@ import static no.unit.nva.cristin.projects.actor.RequestActor.fromRequestInfo;
 import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
-import static no.unit.nva.utils.UriUtils.extractLastPathElement;
+import static nva.commons.core.attempt.Try.attempt;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.net.HttpURLConnection;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import no.unit.nva.access.HandlerAccessCheck;
 import no.unit.nva.common.IdCreatedLogger;
-import no.unit.nva.cristin.common.Utils;
 import no.unit.nva.cristin.common.client.CristinAuthenticator;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
@@ -26,6 +24,7 @@ import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.ApprovalIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.validation.Validator;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.MediaType;
@@ -117,20 +116,19 @@ public class CreateCristinProjectHandler extends ApiGatewayHandler<NvaProject, N
     return created;
   }
 
+  private static ProjectIdentifier identifierOf(NvaProject created) throws ApiGatewayException {
+    return attempt(() -> ProjectIdentifier.fromUri(created.getId()))
+        .orElseThrow(_ -> new BadGatewayException(CREATED_PROJECT_HAS_NO_IDENTIFIER));
+  }
+
   private void saveApprovals(
-      Actor actor, String projectIdentifier, Set<ApprovalIdentifier> approvals)
+      Actor actor, ProjectIdentifier projectIdentifier, Set<ApprovalIdentifier> approvals)
       throws ApiGatewayException {
     try {
       repository.save(actor, new ProjectApprovals(projectIdentifier, approvals, null));
     } catch (ConditionFailedException | ItemNotFoundException failed) {
       throw new ConflictException(PROJECT_ALREADY_HAS_LINKED_APPROVALS);
     }
-  }
-
-  private static String identifierOf(NvaProject created) throws ApiGatewayException {
-    return Optional.ofNullable(extractLastPathElement(created.getId()))
-        .filter(Utils::isPositiveInteger)
-        .orElseThrow(() -> new BadGatewayException(CREATED_PROJECT_HAS_NO_IDENTIFIER));
   }
 
   private static Set<ApprovalIdentifier> approvalIdentifiersOf(

@@ -15,6 +15,7 @@ import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.NotFoundException;
@@ -71,7 +72,7 @@ public class ClinicalTrialService {
 
   private NvaProject withLinkedApprovals(NvaProject project, String projectIdentifier) {
     repository
-        .findProjectApprovals(projectIdentifier)
+        .findProjectApprovals(ProjectIdentifier.fromValue(projectIdentifier))
         .map(ProjectApprovals::approvals)
         .map(LinkedApproval::from)
         .ifPresent(project::setLinkedApprovals);
