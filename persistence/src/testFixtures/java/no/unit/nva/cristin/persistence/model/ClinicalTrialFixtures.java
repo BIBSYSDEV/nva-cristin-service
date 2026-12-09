@@ -19,6 +19,7 @@ import no.unit.nva.identifiers.ApprovalIdentifier;
 import no.unit.nva.identifiers.CustomerIdentifier;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
+import no.unit.nva.identifiers.ProjectIdentifier;
 
 public final class ClinicalTrialFixtures {
 
@@ -28,8 +29,8 @@ public final class ClinicalTrialFixtures {
     return new CustomerIdentifier(UUID.randomUUID()).toId(DOMAIN_NAME);
   }
 
-  public static URI projectId(String projectIdentifier) {
-    return getNvaApiId(projectIdentifier, PROJECT_PATH_NVA);
+  public static URI projectId(ProjectIdentifier projectIdentifier) {
+    return getNvaApiId(projectIdentifier.value(), PROJECT_PATH_NVA);
   }
 
   public static URI personId(PersonIdentifier personIdentifier) {
@@ -114,7 +115,7 @@ public final class ClinicalTrialFixtures {
     return new Inclusion(randomInstitutionIdentifier(), randomInteger());
   }
 
-  public static String randomProjectIdentifier() {
-    return randomInteger().toString();
+  public static ProjectIdentifier randomProjectIdentifier() {
+    return ProjectIdentifier.fromValue(randomInteger().toString());
   }
 }

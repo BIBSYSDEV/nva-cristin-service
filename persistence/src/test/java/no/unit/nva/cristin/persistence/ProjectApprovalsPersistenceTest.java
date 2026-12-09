@@ -60,8 +60,7 @@ class ProjectApprovalsPersistenceTest {
 
   @Test
   void shouldPersistEmptyApprovalsWhenNoneAreLinked() throws Exception {
-    var projectApprovals =
-        new ProjectApprovals(ProjectIdentifier.fromValue(randomProjectIdentifier()), null, null);
+    var projectApprovals = new ProjectApprovals(randomProjectIdentifier(), null, null);
 
     repository.save(randomUser(), projectApprovals);
 
@@ -116,9 +115,7 @@ class ProjectApprovalsPersistenceTest {
     repository.save(
         randomUser(),
         new ProjectApprovals(
-            ProjectIdentifier.fromValue(clinicalTrial.projectIdentifier()),
-            Set.of(randomApprovalIdentifier()),
-            null));
+            clinicalTrial.projectIdentifier(), Set.of(randomApprovalIdentifier()), null));
 
     var found =
         repository
@@ -155,8 +152,7 @@ class ProjectApprovalsPersistenceTest {
   }
 
   private ProjectApprovals projectApprovals(ApprovalIdentifier approval) {
-    return new ProjectApprovals(
-        ProjectIdentifier.fromValue(randomProjectIdentifier()), Set.of(approval), null);
+    return new ProjectApprovals(randomProjectIdentifier(), Set.of(approval), null);
   }
 
   private Map<String, AttributeValue> persistedItem(ProjectApprovals projectApprovals) {

@@ -11,6 +11,7 @@ import java.util.List;
 import no.unit.nva.cristin.persistence.model.Inclusion;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
 @JsonTypeName("Submission")
@@ -35,7 +36,7 @@ public record SubmissionDao(
         modifiedDate);
   }
 
-  public static Key keyOf(String projectIdentifier, String periodIdentifier) {
+  public static Key keyOf(ProjectIdentifier projectIdentifier, String periodIdentifier) {
     return Key.builder()
         .partitionValue(Dao.projectKeyOf(projectIdentifier))
         .sortValue(sortKeyOf(periodIdentifier))

@@ -277,23 +277,20 @@ class ClinicalTrialServiceTest {
     assertThrows(NotFoundException.class, () -> service.save(clinicalTrial(null), randomUser()));
   }
 
-  private void linkApproval(String projectIdentifier, User user) throws Exception {
+  private void linkApproval(ProjectIdentifier projectIdentifier, User user) throws Exception {
     repository.save(
-        user,
-        new ProjectApprovals(
-            ProjectIdentifier.fromValue(projectIdentifier),
-            Set.of(randomApprovalIdentifier()),
-            null));
+        user, new ProjectApprovals(projectIdentifier, Set.of(randomApprovalIdentifier()), null));
   }
 
-  private String reportableTrialOf(ClinicalTrialService service, User user) throws Exception {
+  private ProjectIdentifier reportableTrialOf(ClinicalTrialService service, User user)
+      throws Exception {
     var clinicalTrial = clinicalTrial(Reportable.YES, null);
     service.save(clinicalTrial, user);
     return clinicalTrial.projectIdentifier();
   }
 
   private String submissionOf(
-      String project, List<Inclusion> inclusions, SubmissionStatus status, User user)
+      ProjectIdentifier project, List<Inclusion> inclusions, SubmissionStatus status, User user)
       throws Exception {
     var period = randomPeriodIdentifier();
     repository.save(user, new Submission(project, period, inclusions, status, null));

@@ -6,7 +6,7 @@ dependencies {
     api(nvaCatalog.aws.lambda.core)
     api(nvaCatalog.jackson.annotations)
     api(nvaLibs.apigateway)
-    implementation(nvaLibs.identifiers)
+    api(nvaLibs.identifiers)
     api(project(":cristin-commons"))
     api(project(":persistence"))
     api(project(":cristin-project"))

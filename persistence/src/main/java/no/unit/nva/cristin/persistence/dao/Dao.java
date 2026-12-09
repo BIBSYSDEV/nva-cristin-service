@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import com.fasterxml.jackson.databind.JavaType;
 import java.time.Instant;
+import no.unit.nva.identifiers.ProjectIdentifier;
 import software.amazon.awssdk.enhanced.dynamodb.AttributeValueType;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableMetadata;
@@ -51,16 +52,16 @@ public sealed interface Dao permits VersionDao, VersionedDao {
     return EnhancedDocument.fromJson(json);
   }
 
-  static Key projectPartition(String projectIdentifier) {
+  static Key projectPartition(ProjectIdentifier projectIdentifier) {
     return Key.builder().partitionValue(projectKeyOf(projectIdentifier)).build();
   }
 
-  static String projectKeyOf(String projectIdentifier) {
-    return PROJECT_KEY_PREFIX + projectIdentifier;
+  static String projectKeyOf(ProjectIdentifier projectIdentifier) {
+    return PROJECT_KEY_PREFIX + projectIdentifier.value();
   }
 
-  static String projectIdentifierOf(String partitionKey) {
-    return partitionKey.substring(PROJECT_KEY_PREFIX.length());
+  static ProjectIdentifier projectIdentifierOf(String partitionKey) {
+    return ProjectIdentifier.fromValue(partitionKey.substring(PROJECT_KEY_PREFIX.length()));
   }
 
   static <D> D fromDocument(EnhancedDocument document, Class<D> daoType) {

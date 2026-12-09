@@ -101,7 +101,7 @@ class SubmissionPersistenceTest {
                 .key(
                     Map.of(
                         "PK",
-                        AttributeValue.fromS("PROJECT#" + submission.projectIdentifier()),
+                        AttributeValue.fromS("PROJECT#" + submission.projectIdentifier().value()),
                         "SK",
                         AttributeValue.fromS("SUBMISSION#" + submission.periodIdentifier())))
                 .build())

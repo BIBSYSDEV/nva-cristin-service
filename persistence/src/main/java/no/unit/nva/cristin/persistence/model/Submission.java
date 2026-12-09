@@ -3,9 +3,10 @@ package no.unit.nva.cristin.persistence.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.List;
 import java.util.Objects;
+import no.unit.nva.identifiers.ProjectIdentifier;
 
 public record Submission(
-    String projectIdentifier,
+    ProjectIdentifier projectIdentifier,
     String periodIdentifier,
     List<Inclusion> inclusions,
     SubmissionStatus status,
