@@ -7,8 +7,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import java.time.Instant;
 import java.util.Set;
-import no.unit.nva.cristin.persistence.model.ApprovalIdentifier;
 import no.unit.nva.cristin.persistence.model.ProjectApprovals;
+import no.unit.nva.identifiers.ApprovalIdentifier;
 import software.amazon.awssdk.enhanced.dynamodb.Key;
 
 @JsonTypeName("ProjectApprovals")
