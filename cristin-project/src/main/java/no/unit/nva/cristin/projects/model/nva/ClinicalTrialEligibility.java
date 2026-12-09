@@ -2,7 +2,6 @@ package no.unit.nva.cristin.projects.model.nva;
 
 import static no.unit.nva.cristin.projects.model.nva.HealthProjectType.DRUGSTUDY;
 import static no.unit.nva.cristin.projects.model.nva.HealthProjectType.OTHERCLIN;
-import static no.unit.nva.cristin.projects.model.nva.ProjectStatus.ACTIVE;
 import static no.unit.nva.model.ApprovalStatus.APPROVED;
 
 import java.time.Instant;
@@ -32,14 +31,9 @@ public final class ClinicalTrialEligibility {
   }
 
   public boolean isEligible() {
-    return isActive()
-        && runsDuringReportingPeriod()
+    return runsDuringReportingPeriod()
         && isClinicalHealthProject()
         && (hasApprovedApproval() || hasLinkedApproval());
-  }
-
-  private boolean isActive() {
-    return ACTIVE == project.getStatus();
   }
 
   private boolean runsDuringReportingPeriod() {
