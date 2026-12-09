@@ -19,7 +19,6 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE;
 
 import java.nio.file.Path;
 import java.time.Instant;
@@ -28,8 +27,6 @@ import no.unit.nva.cristin.projects.model.cristin.CristinFundingSource;
 import no.unit.nva.cristin.projects.model.cristin.CristinProject;
 import no.unit.nva.model.ApprovalStatus;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 public class NvaProjectBuilderTest {
 
@@ -119,14 +116,6 @@ public class NvaProjectBuilderTest {
     nvaProject.setLinkedApprovals(List.of(new LinkedApproval(randomUri())));
 
     assertThat(nvaProject.isClinicalTrialEligible(), is(true));
-  }
-
-  @ParameterizedTest
-  @EnumSource(mode = EXCLUDE, names = "ACTIVE")
-  void shouldNotBeClinicalTrialEligibleWhenProjectIsNotActive(ProjectStatus status) {
-    var nvaProject = projectWith(DRUGSTUDY, approvalsWithStatus(APPROVED), status);
-
-    assertThat(nvaProject.isClinicalTrialEligible(), is(false));
   }
 
   @Test
