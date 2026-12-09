@@ -1,5 +1,6 @@
 package no.unit.nva.cristin.projects.create;
 
+import static java.net.HttpURLConnection.HTTP_BAD_GATEWAY;
 import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_CONFLICT;
 import static java.net.HttpURLConnection.HTTP_CREATED;
@@ -713,6 +714,20 @@ class CreateCristinProjectHandlerTest {
     var response = executeRequest(request);
 
     assertThat(response.getStatusCode(), equalTo(HTTP_CONFLICT));
+  }
+
+  @Test
+  void shouldReturnBadGatewayWhenCreatedProjectHasNoIdentifier() throws Exception {
+    var approval = randomApprovalIdentifier();
+    var created = projectCreatedAs(CREATED_PROJECT_IDENTIFIER);
+    mockUpstreamWithoutProjectIdentifier(created);
+    var request = created.toCristinProject().toNvaProject();
+    request.setId(null);
+    request.setLinkedApprovals(List.of(new LinkedApproval(approval.toId(DOMAIN_NAME))));
+
+    var response = executeRequest(request);
+
+    assertThat(response.getStatusCode(), equalTo(HTTP_BAD_GATEWAY));
   }
 
   @Test

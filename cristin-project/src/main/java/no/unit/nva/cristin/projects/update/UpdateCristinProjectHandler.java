@@ -1,6 +1,7 @@
 package no.unit.nva.cristin.projects.update;
 
 import static java.util.stream.Collectors.toSet;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_INVALID_PROJECT_IDENTIFIER;
 import static no.unit.nva.cristin.common.Utils.getValidIdentifier;
 import static no.unit.nva.cristin.common.Utils.readJsonFromInput;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
@@ -12,6 +13,7 @@ import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
 import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
 import static nva.commons.apigateway.AccessRight.MANAGE_ALL_PROJECTS;
+import static nva.commons.core.attempt.Try.attempt;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -116,9 +118,9 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
 
     var caller = fromRequestInfo(requestInfo);
     var approvals = approvalIdentifiersOf(objectNode.get(LINKED_APPROVALS));
+    var projectIdentifier = projectIdentifierOf(requestInfo);
     patchCristin(hasCristinFields, requestInfo, cristinJson);
-    persistLinkedApprovals(
-        ProjectIdentifier.fromValue(getValidIdentifier(requestInfo)), approvals, caller);
+    persistLinkedApprovals(projectIdentifier, approvals, caller);
 
     return null;
   }
@@ -130,6 +132,13 @@ public class UpdateCristinProjectHandler extends ApiGatewayHandler<String, Void>
       logger.info(BOTH_ACCESS_RIGHT_AND_PROJECT_OWNERSHIP_ALLOWING_UPDATE);
       cristinApiClient.updateProjectInCristin(getValidIdentifier(requestInfo), cristinJson);
     }
+  }
+
+  private static ProjectIdentifier projectIdentifierOf(RequestInfo requestInfo)
+      throws ApiGatewayException {
+    var identifier = getValidIdentifier(requestInfo);
+    return attempt(() -> ProjectIdentifier.fromValue(identifier))
+        .orElseThrow(_ -> new BadRequestException(ERROR_MESSAGE_INVALID_PROJECT_IDENTIFIER));
   }
 
   private void persistLinkedApprovals(
