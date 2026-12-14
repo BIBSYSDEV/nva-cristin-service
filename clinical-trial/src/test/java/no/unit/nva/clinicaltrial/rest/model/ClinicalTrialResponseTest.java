@@ -1,9 +1,12 @@
 package no.unit.nva.clinicaltrial.rest.model;
 
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.NORWAY;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
 import static no.unit.nva.cristin.model.Constants.PROJECT_LOOKUP_CONTEXT_URL;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrial;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.organizationId;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.projectId;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodIdentifier;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
@@ -11,6 +14,7 @@ import static org.hamcrest.Matchers.is;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import no.unit.nva.clinicaltrial.service.ClinicalTrialWithSubmissionsAndOrganizations;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
@@ -18,6 +22,7 @@ import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 import no.unit.nva.identifiers.ProjectIdentifier;
+import no.unit.nva.model.Organization;
 import nva.commons.core.paths.UriWrapper;
 import org.junit.jupiter.api.Test;
 
@@ -70,8 +75,29 @@ class ClinicalTrialResponseTest {
     assertThat(response.submissions().getFirst().status(), is(SubmissionStatus.SUBMITTED));
   }
 
-  private ClinicalTrialWithSubmissionsAndOrganizations reported(ClinicalTrial clinicalTrial) {
-    return new ClinicalTrialWithSubmissionsAndOrganizations(clinicalTrial, List.of(), Set.of());
+  @Test
+  void shouldCarryOrganizationsThatMayReportInclusions() {
+    var institution = randomInstitutionIdentifier();
+    var labels = Map.of("nb", "Norges universitet");
+    var organization =
+        new Organization.Builder()
+            .withId(organizationId(institution))
+            .withLabels(labels)
+            .withAcronym("NU")
+            .withCountry(NORWAY)
+            .build();
+
+    var response = ClinicalTrialResponse.from(reported(clinicalTrial(1L), organization));
+
+    assertThat(
+        response.organizations(),
+        is(Set.of(new OrganizationResponse(organizationId(institution), labels, "NU", NORWAY))));
+  }
+
+  private ClinicalTrialWithSubmissionsAndOrganizations reported(
+      ClinicalTrial clinicalTrial, Organization... organizations) {
+    return new ClinicalTrialWithSubmissionsAndOrganizations(
+        clinicalTrial, List.of(), Set.of(organizations));
   }
 
   private URI clinicalTrialId(ProjectIdentifier projectIdentifier) {
