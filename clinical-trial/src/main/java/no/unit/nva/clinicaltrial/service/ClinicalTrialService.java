@@ -1,8 +1,25 @@
 package no.unit.nva.clinicaltrial.service;
 
+import static java.util.Collections.unmodifiableSet;
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
+import static no.unit.nva.cristin.model.Constants.NONE;
+import static no.unit.nva.cristin.model.JsonPropertyNames.DEPTH;
+import static no.unit.nva.cristin.model.JsonPropertyNames.IDENTIFIER;
+import static nva.commons.core.attempt.Try.attempt;
+
+import java.net.URI;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import no.unit.nva.client.FetchApiClient;
+import no.unit.nva.cristin.organization.common.client.v20230526.FetchCristinOrgClient20230526;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
@@ -14,8 +31,12 @@ import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
+import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
+import no.unit.nva.cristin.projects.model.nva.Role;
+import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
+import no.unit.nva.model.Organization;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.NotFoundException;
@@ -24,14 +45,19 @@ import nva.commons.core.JacocoGenerated;
 public class ClinicalTrialService {
 
   private static final String CLINICAL_TRIAL_DOES_NOT_EXIST = "Clinical trial does not exist";
+  private static final String NORWAY = "NO";
   private static final String PROJECT_NOT_ELIGIBLE = "Project is not eligible for a clinical trial";
 
   private final transient FetchApiClient<String, NvaProject> projectsApi;
+  private final transient FetchApiClient<Map<String, String>, Organization> organizationsApi;
   private final transient ClinicalTrialRepository repository;
 
   public ClinicalTrialService(
-      FetchApiClient<String, NvaProject> projectsApi, ClinicalTrialRepository repository) {
+      FetchApiClient<String, NvaProject> projectsApi,
+      FetchApiClient<Map<String, String>, Organization> organizationsApi,
+      ClinicalTrialRepository repository) {
     this.projectsApi = projectsApi;
+    this.organizationsApi = organizationsApi;
     this.repository = repository;
   }
 
@@ -39,6 +65,7 @@ public class ClinicalTrialService {
   public static ClinicalTrialService defaultService() {
     return new ClinicalTrialService(
         new FetchCristinProjectApiClient()::queryOneCristinProjectUsingIdIntoNvaProject,
+        new FetchCristinOrgClient20230526(),
         ClinicalTrialRepository.defaultRepository());
   }
 
@@ -79,12 +106,79 @@ public class ClinicalTrialService {
     return project;
   }
 
-  public ClinicalTrialWithSubmissions find(ProjectIdentifier projectIdentifier, Actor actor)
+  public ClinicalTrialWithSubmissionsAndOrganizations find(
+      ProjectIdentifier projectIdentifier, Actor actor) throws ApiGatewayException {
+    var project = projectsApi.executeFetch(projectIdentifier.value());
+    ClinicalTrialAccess.verifyReader(project, actor);
+    var reported =
+        repository
+            .findClinicalTrialWithSubmissions(projectIdentifier)
+            .orElseThrow(() -> new NotFoundException(CLINICAL_TRIAL_DOES_NOT_EXIST));
+    return new ClinicalTrialWithSubmissionsAndOrganizations(
+        reported.clinicalTrial(), reported.submissions(), organizationsOf(project));
+  }
+
+  private Set<Organization> organizationsOf(NvaProject project) throws ApiGatewayException {
+    var organizations = new LinkedHashSet<Organization>();
+    for (var identifier : organizations(project)) {
+      fetchOrganization(identifier)
+          .map(ClinicalTrialService::topLevelOf)
+          .filter(ClinicalTrialService::isNorwegian)
+          .ifPresent(organizations::add);
+    }
+    return unmodifiableSet(organizations);
+  }
+
+  private static Organization topLevelOf(Organization organization) {
+    return partOf(organization).map(ClinicalTrialService::topLevelOf).orElse(organization);
+  }
+
+  private static Optional<Organization> partOf(Organization organization) {
+    return Optional.ofNullable(organization.getPartOf()).stream()
+        .flatMap(List::stream)
+        .filter(Objects::nonNull)
+        .findFirst();
+  }
+
+  private Optional<Organization> fetchOrganization(OrganizationIdentifier organizationIdentifier)
       throws ApiGatewayException {
-    ClinicalTrialAccess.verifyReader(projectsApi.executeFetch(projectIdentifier.value()), actor);
-    return repository
-        .findClinicalTrialWithSubmissions(projectIdentifier)
-        .orElseThrow(() -> new NotFoundException(CLINICAL_TRIAL_DOES_NOT_EXIST));
+    try {
+      return Optional.of(organizationsApi.executeFetch(lookupOf(organizationIdentifier)));
+    } catch (NotFoundException organizationIsUnknown) {
+      return Optional.empty();
+    }
+  }
+
+  private static Collection<OrganizationIdentifier> organizations(NvaProject project) {
+    return project.getContributors().stream()
+        .filter(Objects::nonNull)
+        .map(NvaContributor::roles)
+        .flatMap(List::stream)
+        .map(Role::affiliation)
+        .filter(Objects::nonNull)
+        .map(Organization::getId)
+        .filter(Objects::nonNull)
+        .map(ClinicalTrialService::organizationIdentifierOf)
+        .flatMap(Optional::stream)
+        .collect(
+            toMap(
+                OrganizationIdentifier::institutionNumber,
+                identity(),
+                (affiliation, _) -> affiliation,
+                LinkedHashMap::new))
+        .values();
+  }
+
+  private static Optional<OrganizationIdentifier> organizationIdentifierOf(URI affiliation) {
+    return attempt(() -> OrganizationIdentifier.fromUri(affiliation)).toOptional();
+  }
+
+  private static Map<String, String> lookupOf(OrganizationIdentifier organizationIdentifier) {
+    return Map.of(IDENTIFIER, organizationIdentifier.value(), DEPTH, NONE);
+  }
+
+  private static boolean isNorwegian(Organization organization) {
+    return NORWAY.equals(organization.getCountry());
   }
 
   private static void verifyEligible(NvaProject project) throws ConflictException {

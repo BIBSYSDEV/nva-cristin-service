@@ -7,6 +7,7 @@ import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static java.net.HttpURLConnection.HTTP_PRECON_FAILED;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.lookingUp;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.personId;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomCustomer;
@@ -66,7 +67,7 @@ class SaveClinicalTrialHandlerTest {
   void setUp() {
     projectManagerIdentifier = randomPersonIdentifier();
     repository = LocalDynamoDbTable.init();
-    var service = new ClinicalTrialService(_ -> projectManagedBy(), repository);
+    var service = new ClinicalTrialService(_ -> projectManagedBy(), lookingUp(), repository);
     output = new ByteArrayOutputStream();
     handler = new SaveClinicalTrialHandler(service, new Environment());
   }

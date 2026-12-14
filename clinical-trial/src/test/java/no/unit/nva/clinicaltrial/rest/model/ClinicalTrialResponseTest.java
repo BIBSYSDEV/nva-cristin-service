@@ -11,8 +11,9 @@ import static org.hamcrest.Matchers.is;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Set;
+import no.unit.nva.clinicaltrial.service.ClinicalTrialWithSubmissionsAndOrganizations;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
-import no.unit.nva.cristin.persistence.model.ClinicalTrialWithSubmissions;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
@@ -62,14 +63,15 @@ class ClinicalTrialResponseTest {
 
     var response =
         ClinicalTrialResponse.from(
-            new ClinicalTrialWithSubmissions(clinicalTrial, List.of(submission)));
+            new ClinicalTrialWithSubmissionsAndOrganizations(
+                clinicalTrial, List.of(submission), Set.of()));
 
     assertThat(response.submissions(), hasSize(1));
     assertThat(response.submissions().getFirst().status(), is(SubmissionStatus.SUBMITTED));
   }
 
-  private ClinicalTrialWithSubmissions reported(ClinicalTrial clinicalTrial) {
-    return new ClinicalTrialWithSubmissions(clinicalTrial, List.of());
+  private ClinicalTrialWithSubmissionsAndOrganizations reported(ClinicalTrial clinicalTrial) {
+    return new ClinicalTrialWithSubmissionsAndOrganizations(clinicalTrial, List.of(), Set.of());
   }
 
   private URI clinicalTrialId(ProjectIdentifier projectIdentifier) {
