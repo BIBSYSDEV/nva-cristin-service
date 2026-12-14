@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 import java.net.URI;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 import no.unit.nva.clinicaltrial.service.ClinicalTrialWithSubmissionsAndOrganizations;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
@@ -29,32 +28,16 @@ public record ClinicalTrialResponse(
     Set<Organization> organizations,
     List<SubmissionSummary> submissions) {
 
-  public static ClinicalTrialResponse from(ClinicalTrialWithSubmissionsAndOrganizations reported) {
-    var clinicalTrial = reported.clinicalTrial();
+  public static ClinicalTrialResponse from(ClinicalTrialWithSubmissionsAndOrganizations trial) {
+    var clinicalTrial = trial.clinicalTrial();
     var projectIdentifier = clinicalTrial.projectIdentifier();
     return new ClinicalTrialResponse(
         URI.create(PROJECT_LOOKUP_CONTEXT_URL),
         clinicalTrialId(projectIdentifier),
         projectId(projectIdentifier),
         clinicalTrial.reportable(),
-        organizationsWithRequiredFields(reported.organizations()),
-        summariesOf(reported.submissions()));
-  }
-
-  private static Set<Organization> organizationsWithRequiredFields(
-      Set<Organization> organizations) {
-    return organizations.stream()
-        .map(ClinicalTrialResponse::toOrganization)
-        .collect(Collectors.toSet());
-  }
-
-  private static Organization toOrganization(Organization organization) {
-    return new Organization.Builder()
-        .withId(organization.getId())
-        .withAcronym(organization.getAcronym())
-        .withLabels(organization.getLabels())
-        .withCountry(organization.getCountry())
-        .build();
+        trial.organizations(),
+        summariesOf(trial.submissions()));
   }
 
   private static List<SubmissionSummary> summariesOf(List<Submission> submissions) {

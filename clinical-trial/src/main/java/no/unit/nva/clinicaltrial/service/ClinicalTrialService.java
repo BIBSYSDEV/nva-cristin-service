@@ -126,9 +126,19 @@ public class ClinicalTrialService {
       fetchOrganization(identifier)
           .map(ClinicalTrialService::topLevelOf)
           .filter(ClinicalTrialService::isNorwegian)
+          .map(ClinicalTrialService::toOrganization)
           .ifPresent(organizations::add);
     }
     return unmodifiableSet(organizations);
+  }
+
+  private static Organization toOrganization(Organization organization) {
+    return new Organization.Builder()
+        .withId(organization.getId())
+        .withAcronym(organization.getAcronym())
+        .withLabels(organization.getLabels())
+        .withCountry(organization.getCountry())
+        .build();
   }
 
   private static Organization topLevelOf(Organization organization) {
