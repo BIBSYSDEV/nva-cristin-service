@@ -3,6 +3,7 @@ package no.unit.nva.clinicaltrial.service;
 import static java.util.Collections.unmodifiableSet;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
 import static no.unit.nva.cristin.model.Constants.NONE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.DEPTH;
 import static no.unit.nva.cristin.model.JsonPropertyNames.IDENTIFIER;
@@ -38,6 +39,7 @@ import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.model.Organization;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
+import nva.commons.apigateway.exceptions.BadGatewayException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.NotFoundException;
 import nva.commons.core.JacocoGenerated;
@@ -146,6 +148,8 @@ public class ClinicalTrialService {
       return Optional.of(organizationsApi.executeFetch(lookupOf(organizationIdentifier)));
     } catch (NotFoundException organizationIsUnknown) {
       return Optional.empty();
+    } catch (ApiGatewayException organizationsAreUnavailable) {
+      throw new BadGatewayException(ERROR_MESSAGE_BACKEND_FETCH_FAILED);
     }
   }
 

@@ -41,7 +41,8 @@ public record ClinicalTrialResponse(
         summariesOf(reported.submissions()));
   }
 
-  private static Set<Organization> organizationsWithRequiredFields(Set<Organization> organizations) {
+  private static Set<Organization> organizationsWithRequiredFields(
+      Set<Organization> organizations) {
     return organizations.stream()
         .map(ClinicalTrialResponse::toOrganization)
         .collect(Collectors.toSet());

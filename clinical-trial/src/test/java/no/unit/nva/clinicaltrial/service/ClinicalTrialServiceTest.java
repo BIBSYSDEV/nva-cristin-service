@@ -45,6 +45,8 @@ import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.model.Organization;
+import nva.commons.apigateway.exceptions.BadGatewayException;
+import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import nva.commons.apigateway.exceptions.NotFoundException;
@@ -157,6 +159,23 @@ class ClinicalTrialServiceTest {
     var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
 
     assertThat(found.organizations(), contains(organization));
+  }
+
+  @Test
+  void shouldThrowBadGatewayWhenOrganizationLookupIsRejected() throws Exception {
+    var clinicalTrial = persistedClinicalTrial();
+    var project = projectWithContributors(contributorAffiliatedWith(randomInstitutionIdentifier()));
+    var service =
+        new ClinicalTrialService(
+            _ -> project,
+            _ -> {
+              throw new BadRequestException(randomString());
+            },
+            repository);
+
+    assertThrows(
+        BadGatewayException.class,
+        () -> service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin()));
   }
 
   @Test
