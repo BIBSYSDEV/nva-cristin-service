@@ -91,7 +91,14 @@ class ClinicalTrialResponseTest {
 
     assertThat(
         response.organizations(),
-        is(Set.of(new OrganizationResponse(organizationId(institution), labels, "NU", NORWAY))));
+        is(
+            Set.of(
+                new Organization.Builder()
+                    .withId(organizationId(institution))
+                    .withLabels(labels)
+                    .withAcronym("NU")
+                    .withCountry(NORWAY)
+                    .build())));
   }
 
   private ClinicalTrialWithSubmissionsAndOrganizations reported(
