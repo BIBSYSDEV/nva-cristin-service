@@ -1,8 +1,6 @@
 package no.unit.nva.clinicaltrial.service;
 
 import static java.util.Collections.unmodifiableSet;
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
 import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
 import static no.unit.nva.cristin.model.Constants.NONE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.DEPTH;
@@ -10,8 +8,6 @@ import static no.unit.nva.cristin.model.JsonPropertyNames.IDENTIFIER;
 import static nva.commons.core.attempt.Try.attempt;
 
 import java.net.URI;
-import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -124,8 +120,8 @@ public class ClinicalTrialService {
     var organizations = new LinkedHashSet<Organization>();
     for (var identifier : organizations(project)) {
       fetchOrganization(identifier)
-          .map(ClinicalTrialService::topLevelOf)
           .filter(ClinicalTrialService::isNorwegian)
+          .map(ClinicalTrialService::topLevelOf)
           .map(ClinicalTrialService::toOrganization)
           .ifPresent(organizations::add);
     }
@@ -163,7 +159,7 @@ public class ClinicalTrialService {
     }
   }
 
-  private static Collection<OrganizationIdentifier> organizations(NvaProject project) {
+  private static List<OrganizationIdentifier> organizations(NvaProject project) {
     return project.getContributors().stream()
         .filter(Objects::nonNull)
         .map(NvaContributor::roles)
@@ -174,13 +170,8 @@ public class ClinicalTrialService {
         .filter(Objects::nonNull)
         .map(ClinicalTrialService::organizationIdentifierOf)
         .flatMap(Optional::stream)
-        .collect(
-            toMap(
-                OrganizationIdentifier::institutionNumber,
-                identity(),
-                (affiliation, _) -> affiliation,
-                LinkedHashMap::new))
-        .values();
+        .distinct()
+        .toList();
   }
 
   private static Optional<OrganizationIdentifier> organizationIdentifierOf(URI affiliation) {

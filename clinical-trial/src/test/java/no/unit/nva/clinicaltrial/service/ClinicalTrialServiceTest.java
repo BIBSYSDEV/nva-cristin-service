@@ -193,18 +193,36 @@ class ClinicalTrialServiceTest {
   @Test
   void shouldReportAnOrganizationOnceWhenContributorsShareItsInstitution() throws Exception {
     var institution = randomInstitutionIdentifier();
+    var topLevel = norwegianOrganization(institution);
     var clinicalTrial = persistedClinicalTrial();
     var service =
         serviceReturning(
             projectWithContributors(
                 contributorAffiliatedWith(unitIdentifier(institution, 1)),
                 contributorAffiliatedWith(unitIdentifier(institution, 2))),
-            norwegianOrganization(unitIdentifier(institution, 1)),
-            norwegianOrganization(unitIdentifier(institution, 2)));
+            norwegianOrganizationPartOf(unitIdentifier(institution, 1), topLevel),
+            norwegianOrganizationPartOf(unitIdentifier(institution, 2), topLevel));
 
     var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
 
-    assertThat(found.organizations(), hasSize(1));
+    assertThat(found.organizations(), contains(topLevel));
+  }
+
+  @Test
+  void shouldReturnOrganizationWhenAnotherAffiliationOfItsInstitutionIsUnknown() throws Exception {
+    var institution = randomInstitutionIdentifier();
+    var topLevel = norwegianOrganization(institution);
+    var clinicalTrial = persistedClinicalTrial();
+    var service =
+        serviceReturning(
+            projectWithContributors(
+                contributorAffiliatedWith(unitIdentifier(institution, 1)),
+                contributorAffiliatedWith(unitIdentifier(institution, 2))),
+            norwegianOrganizationPartOf(unitIdentifier(institution, 2), topLevel));
+
+    var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
+
+    assertThat(found.organizations(), contains(topLevel));
   }
 
   @Test
