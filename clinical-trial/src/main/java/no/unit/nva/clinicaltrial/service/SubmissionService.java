@@ -63,7 +63,7 @@ public class SubmissionService {
     verifyClinicalTrialIsReportable(submission.projectIdentifier());
     verifyPeriodExists(submission.periodIdentifier());
     verifyInclusions(submission.inclusions());
-    verifyInstitutionsMayBeReported(submission, project);
+    verifyOrganizationsMayBeSubmitted(submission, project);
     repository.save(writer, submission.submit());
   }
 
@@ -107,25 +107,25 @@ public class SubmissionService {
     }
   }
 
-  private void verifyInstitutionsMayBeReported(Submission submission, NvaProject project)
+  private void verifyOrganizationsMayBeSubmitted(Submission submission, NvaProject project)
       throws BadRequestException {
-    if (!institutionsThatMayBeReported(submission, project)
-        .containsAll(reportedInstitutions(submission.inclusions()))) {
+    if (!institutionsThatMayBeSubmitted(submission, project)
+        .containsAll(submittedInstitutions(submission.inclusions()))) {
       throw new BadRequestException(INSTITUTION_OUTSIDE_PROJECT);
     }
   }
 
-  private Set<String> institutionsThatMayBeReported(Submission submission, NvaProject project) {
+  private Set<String> institutionsThatMayBeSubmitted(Submission submission, NvaProject project) {
     return Stream.concat(
-            projectInstitutions(project).stream(), alreadyReportedInstitutions(submission).stream())
+            projectInstitutions(project).stream(), alreadySubmittedInstitutions(submission).stream())
         .collect(toSet());
   }
 
-  private Set<String> alreadyReportedInstitutions(Submission submission) {
+  private Set<String> alreadySubmittedInstitutions(Submission submission) {
     return repository
         .findSubmission(submission.projectIdentifier(), submission.periodIdentifier())
         .map(Submission::inclusions)
-        .map(SubmissionService::reportedInstitutions)
+        .map(SubmissionService::submittedInstitutions)
         .orElseGet(Set::of);
   }
 
@@ -135,7 +135,7 @@ public class SubmissionService {
         .collect(toSet());
   }
 
-  private static Set<String> reportedInstitutions(List<Inclusion> inclusions) {
+  private static Set<String> submittedInstitutions(List<Inclusion> inclusions) {
     return inclusions.stream()
         .map(Inclusion::organization)
         .map(OrganizationIdentifier::institutionNumber)
