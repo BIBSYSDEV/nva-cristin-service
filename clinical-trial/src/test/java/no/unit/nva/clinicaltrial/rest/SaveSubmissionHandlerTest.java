@@ -7,7 +7,11 @@ import static java.net.HttpURLConnection.HTTP_CREATED;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static java.net.HttpURLConnection.HTTP_PRECON_FAILED;
-import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganization;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizationsLookingUp;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
 import static no.unit.nva.clinicaltrial.service.SubmissionService.MISSING_INCLUSIONS;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.organizationId;
@@ -38,6 +42,8 @@ import no.unit.nva.cristin.persistence.model.ClinicalTrial;
 import no.unit.nva.cristin.persistence.model.Period;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.actor.System;
+import no.unit.nva.cristin.projects.model.nva.NvaProject;
+import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.stubs.FakeContext;
@@ -65,6 +71,7 @@ class SaveSubmissionHandlerTest {
   private static final String UPDATE_OPERATION_ID = "UpdateSubmission";
 
   private PersonIdentifier projectManagerIdentifier;
+  private OrganizationIdentifier institution;
   private ProjectIdentifier projectIdentifier;
   private String periodIdentifier;
   private ClinicalTrialRepository repository;
@@ -74,13 +81,17 @@ class SaveSubmissionHandlerTest {
   @BeforeEach
   void setUp() throws Exception {
     projectManagerIdentifier = randomPersonIdentifier();
+    institution = randomInstitutionIdentifier();
     projectIdentifier = randomProjectIdentifier();
     periodIdentifier = randomPeriodIdentifier();
     repository = LocalDynamoDbTable.init();
     repository.save(new System(ADMIN_PROCESS), new Period(periodIdentifier, null));
     repository.save(randomUser(), new ClinicalTrial(projectIdentifier, Reportable.YES, null));
     var service =
-        new SubmissionService(_ -> projectManagedBy(projectManagerIdentifier), repository);
+        new SubmissionService(
+            _ -> projectWithReportingInstitution(),
+            organizationsLookingUp(norwegianOrganization(institution)),
+            repository);
     output = new ByteArrayOutputStream();
     handler = new SaveSubmissionHandler(service, new Environment());
   }
@@ -235,6 +246,7 @@ class SaveSubmissionHandlerTest {
                 _ -> {
                   throw new BadGatewayException(randomString());
                 },
+                organizationsLookingUp(norwegianOrganization(institution)),
                 repository),
             new Environment());
 
@@ -288,12 +300,16 @@ class SaveSubmissionHandlerTest {
   private HandlerRequestBuilder<SubmissionRequest> requestBuilder(String project) throws Exception {
     return new HandlerRequestBuilder<SubmissionRequest>(dtoObjectMapper)
         .withBody(
-            new SubmissionRequest(
-                List.of(new InclusionRequest(organizationId(randomInstitutionIdentifier()), 3))))
+            new SubmissionRequest(List.of(new InclusionRequest(organizationId(institution), 3))))
         .withPathParameters(Map.of(IDENTIFIER, project, PERIOD_IDENTIFIER, periodIdentifier))
         .withUserName(randomString())
         .withPersonCristinId(personId(projectManagerIdentifier))
         .withCurrentCustomer(randomCustomer());
+  }
+
+  private NvaProject projectWithReportingInstitution() {
+    return projectWithContributors(
+        manager(projectManagerIdentifier), contributorAffiliatedWith(institution));
   }
 
   private Context context() {

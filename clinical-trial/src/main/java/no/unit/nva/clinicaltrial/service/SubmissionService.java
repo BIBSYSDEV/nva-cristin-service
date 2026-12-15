@@ -6,7 +6,9 @@ import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_PERIOD_DOES
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 import no.unit.nva.client.FetchApiClient;
+import no.unit.nva.cristin.organization.common.client.v20230526.FetchCristinOrgClient20230526;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
@@ -17,6 +19,7 @@ import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
+import no.unit.nva.model.Organization;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ConflictException;
@@ -36,13 +39,19 @@ public class SubmissionService {
       "Each inclusion must name an organization by its organization identifier";
   private static final String INVALID_COUNT = "Inclusion count must be zero or greater";
   private static final String INSTITUTION_REPEATED = "Each organization may be included only once";
+  private static final String INSTITUTION_OUTSIDE_PROJECT =
+      "Each inclusion must name an organization the clinical trial reports for";
 
   private final transient FetchApiClient<String, NvaProject> projectsApi;
+  private final transient OrganizationLookup organizationLookup;
   private final transient ClinicalTrialRepository repository;
 
   public SubmissionService(
-      FetchApiClient<String, NvaProject> projectsApi, ClinicalTrialRepository repository) {
+      FetchApiClient<String, NvaProject> projectsApi,
+      OrganizationLookup organizationLookup,
+      ClinicalTrialRepository repository) {
     this.projectsApi = projectsApi;
+    this.organizationLookup = organizationLookup;
     this.repository = repository;
   }
 
@@ -50,6 +59,7 @@ public class SubmissionService {
   public static SubmissionService defaultService() {
     return new SubmissionService(
         new FetchCristinProjectApiClient()::queryOneCristinProjectUsingIdIntoNvaProject,
+        new OrganizationLookup(new FetchCristinOrgClient20230526()),
         ClinicalTrialRepository.defaultRepository());
   }
 
@@ -60,6 +70,7 @@ public class SubmissionService {
     verifyClinicalTrialIsReportable(submission.projectIdentifier());
     verifyPeriodExists(submission.periodIdentifier());
     verifyInclusions(submission.inclusions());
+    verifyOrganizationsMayBeSubmitted(submission, project);
     repository.save(writer, submission.submit());
   }
 
@@ -98,9 +109,48 @@ public class SubmissionService {
     if (inclusions.stream().anyMatch(SubmissionService::hasInvalidCount)) {
       throw new BadRequestException(INVALID_COUNT);
     }
-    if (institutions(inclusions).size() != inclusions.size()) {
+    if (submittedInstitutions(inclusions).size() != inclusions.size()) {
       throw new BadRequestException(INSTITUTION_REPEATED);
     }
+  }
+
+  private void verifyOrganizationsMayBeSubmitted(Submission submission, NvaProject project)
+      throws ApiGatewayException {
+    if (!institutionsThatMayBeSubmitted(submission, project)
+        .containsAll(submittedInstitutions(submission.inclusions()))) {
+      throw new BadRequestException(INSTITUTION_OUTSIDE_PROJECT);
+    }
+  }
+
+  private Set<String> institutionsThatMayBeSubmitted(Submission submission, NvaProject project)
+      throws ApiGatewayException {
+    return Stream.concat(
+            projectInstitutions(project).stream(),
+            alreadySubmittedInstitutions(submission).stream())
+        .collect(toSet());
+  }
+
+  private Set<String> alreadySubmittedInstitutions(Submission submission) {
+    return repository
+        .findSubmission(submission.projectIdentifier(), submission.periodIdentifier())
+        .map(Submission::inclusions)
+        .map(SubmissionService::submittedInstitutions)
+        .orElseGet(Set::of);
+  }
+
+  private Set<String> projectInstitutions(NvaProject project) throws ApiGatewayException {
+    return organizationLookup.findOrganizationsToIncludeInClinicalTrial(project).stream()
+        .map(Organization::getId)
+        .map(OrganizationIdentifier::fromUri)
+        .map(OrganizationIdentifier::institutionNumber)
+        .collect(toSet());
+  }
+
+  private static Set<String> submittedInstitutions(List<Inclusion> inclusions) {
+    return inclusions.stream()
+        .map(Inclusion::organization)
+        .map(OrganizationIdentifier::institutionNumber)
+        .collect(toSet());
   }
 
   private static boolean hasNoInstitution(Inclusion inclusion) {
@@ -109,9 +159,5 @@ public class SubmissionService {
 
   private static boolean hasInvalidCount(Inclusion inclusion) {
     return Objects.isNull(inclusion.count()) || inclusion.count() < 0;
-  }
-
-  private static Set<OrganizationIdentifier> institutions(List<Inclusion> inclusions) {
-    return inclusions.stream().map(Inclusion::organization).collect(toSet());
   }
 }

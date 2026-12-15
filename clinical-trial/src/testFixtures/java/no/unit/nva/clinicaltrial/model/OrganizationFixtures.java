@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import no.unit.nva.client.FetchApiClient;
+import no.unit.nva.clinicaltrial.service.OrganizationLookup;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.model.Organization;
 import nva.commons.apigateway.exceptions.NotFoundException;
@@ -41,6 +42,10 @@ public final class OrganizationFixtures {
         .withId(organizationId(identifier))
         .withCountry(country)
         .build();
+  }
+
+  public static OrganizationLookup organizationsLookingUp(Organization... organizations) {
+    return new OrganizationLookup(lookingUp(organizations));
   }
 
   public static FetchApiClient<Map<String, String>, Organization> lookingUp(

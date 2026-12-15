@@ -5,6 +5,7 @@ import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_OK;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizationsLookingUp;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.personId;
@@ -62,7 +63,8 @@ class FetchSubmissionHandlerTest {
     periodIdentifier = randomPeriodIdentifier();
     repository = LocalDynamoDbTable.init();
     var service =
-        new SubmissionService(_ -> projectManagedBy(projectManagerIdentifier), repository);
+        new SubmissionService(
+            _ -> projectManagedBy(projectManagerIdentifier), organizationsLookingUp(), repository);
     output = new ByteArrayOutputStream();
     handler = new FetchSubmissionHandler(service, new Environment());
   }
@@ -130,6 +132,7 @@ class FetchSubmissionHandlerTest {
                 _ -> {
                   throw new BadGatewayException(randomString());
                 },
+                organizationsLookingUp(),
                 repository),
             new Environment());
 

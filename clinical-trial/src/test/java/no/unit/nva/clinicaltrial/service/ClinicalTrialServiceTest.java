@@ -1,9 +1,9 @@
 package no.unit.nva.clinicaltrial.service;
 
-import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.lookingUp;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganization;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganizationPartOf;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organization;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizationsLookingUp;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.clinicalHealthProjectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.eligibleProjectManagedBy;
@@ -162,15 +162,32 @@ class ClinicalTrialServiceTest {
   }
 
   @Test
+  void shouldThrowBadGatewayWhenOrganizationApiAnswersWithUnknownStatus() throws Exception {
+    var clinicalTrial = persistedClinicalTrial();
+    var project = projectWithContributors(contributorAffiliatedWith(randomInstitutionIdentifier()));
+    var service =
+        new ClinicalTrialService(
+            _ -> project,
+            new OrganizationLookup(_ -> {
+              throw new IllegalStateException(randomString());
+            }),
+            repository);
+
+    assertThrows(
+        BadGatewayException.class,
+        () -> service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin()));
+  }
+
+  @Test
   void shouldThrowBadGatewayWhenOrganizationLookupIsRejected() throws Exception {
     var clinicalTrial = persistedClinicalTrial();
     var project = projectWithContributors(contributorAffiliatedWith(randomInstitutionIdentifier()));
     var service =
         new ClinicalTrialService(
             _ -> project,
-            _ -> {
+            new OrganizationLookup(_ -> {
               throw new BadRequestException(randomString());
-            },
+            }),
             repository);
 
     assertThrows(
@@ -349,7 +366,7 @@ class ClinicalTrialServiceTest {
             _ -> {
               throw new NotFoundException(randomString());
             },
-            lookingUp(),
+            organizationsLookingUp(),
             repository);
 
     assertThrows(
@@ -361,7 +378,7 @@ class ClinicalTrialServiceTest {
     var user = randomUser();
     var service =
         new ClinicalTrialService(
-            _ -> projectManagedBy(user.personIdentifier()), lookingUp(), repository);
+            _ -> projectManagedBy(user.personIdentifier()), organizationsLookingUp(), repository);
 
     assertThrows(ConflictException.class, () -> service.save(clinicalTrial(null), user));
   }
@@ -372,7 +389,9 @@ class ClinicalTrialServiceTest {
     var clinicalTrial = clinicalTrial(null);
     var service =
         new ClinicalTrialService(
-            _ -> clinicalHealthProjectManagedBy(user.personIdentifier()), lookingUp(), repository);
+            _ -> clinicalHealthProjectManagedBy(user.personIdentifier()),
+            organizationsLookingUp(),
+            repository);
     linkApproval(clinicalTrial.projectIdentifier(), user);
 
     service.save(clinicalTrial, user);
@@ -389,7 +408,7 @@ class ClinicalTrialServiceTest {
     var clinicalTrial = clinicalTrial(null);
     var service =
         new ClinicalTrialService(
-            _ -> projectManagedBy(user.personIdentifier()), lookingUp(), repository);
+            _ -> projectManagedBy(user.personIdentifier()), organizationsLookingUp(), repository);
     linkApproval(clinicalTrial.projectIdentifier(), user);
 
     assertThrows(ConflictException.class, () -> service.save(clinicalTrial, user));
@@ -402,7 +421,7 @@ class ClinicalTrialServiceTest {
             _ -> {
               throw new NotFoundException(randomString());
             },
-            lookingUp(),
+            organizationsLookingUp(),
             repository);
 
     assertThrows(NotFoundException.class, () -> service.save(clinicalTrial(null), randomUser()));
@@ -435,12 +454,13 @@ class ClinicalTrialServiceTest {
   }
 
   private ClinicalTrialService serviceReturning(NvaProject project, Organization... organizations) {
-    return new ClinicalTrialService(_ -> project, lookingUp(organizations), repository);
+    return new ClinicalTrialService(
+        _ -> project, organizationsLookingUp(organizations), repository);
   }
 
   private ClinicalTrialService serviceReturningProjectManagedBy(PersonIdentifier personIdentifier) {
     FetchApiClient<String, NvaProject> projectsApi =
         _ -> eligibleProjectManagedBy(personIdentifier);
-    return new ClinicalTrialService(projectsApi, lookingUp(), repository);
+    return new ClinicalTrialService(projectsApi, organizationsLookingUp(), repository);
   }
 }
