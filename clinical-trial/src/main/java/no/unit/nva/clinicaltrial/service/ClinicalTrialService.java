@@ -5,9 +5,6 @@ import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FET
 import static no.unit.nva.cristin.model.Constants.NONE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.DEPTH;
 import static no.unit.nva.cristin.model.JsonPropertyNames.IDENTIFIER;
-import static nva.commons.core.attempt.Try.attempt;
-
-import java.net.URI;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +25,7 @@ import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.LinkedApproval;
-import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
-import no.unit.nva.cristin.projects.model.nva.Role;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.model.Organization;
@@ -118,7 +113,7 @@ public class ClinicalTrialService {
 
   private Set<Organization> organizationsOf(NvaProject project) throws ApiGatewayException {
     var organizations = new LinkedHashSet<Organization>();
-    for (var identifier : organizations(project)) {
+    for (var identifier : ProjectAffiliations.oneForEachInstitution(project)) {
       fetchOrganization(identifier)
           .filter(ClinicalTrialService::isNorwegian)
           .map(ClinicalTrialService::topLevelOf)
@@ -157,25 +152,6 @@ public class ClinicalTrialService {
     } catch (ApiGatewayException organizationsAreUnavailable) {
       throw new BadGatewayException(ERROR_MESSAGE_BACKEND_FETCH_FAILED);
     }
-  }
-
-  private static List<OrganizationIdentifier> organizations(NvaProject project) {
-    return project.getContributors().stream()
-        .filter(Objects::nonNull)
-        .map(NvaContributor::roles)
-        .flatMap(List::stream)
-        .map(Role::affiliation)
-        .filter(Objects::nonNull)
-        .map(Organization::getId)
-        .filter(Objects::nonNull)
-        .map(ClinicalTrialService::organizationIdentifierOf)
-        .flatMap(Optional::stream)
-        .distinct()
-        .toList();
-  }
-
-  private static Optional<OrganizationIdentifier> organizationIdentifierOf(URI affiliation) {
-    return attempt(() -> OrganizationIdentifier.fromUri(affiliation)).toOptional();
   }
 
   private static Map<String, String> lookupOf(OrganizationIdentifier organizationIdentifier) {

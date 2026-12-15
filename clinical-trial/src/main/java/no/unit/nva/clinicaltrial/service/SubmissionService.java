@@ -6,6 +6,7 @@ import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_PERIOD_DOES
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 import no.unit.nva.client.FetchApiClient;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
@@ -36,6 +37,8 @@ public class SubmissionService {
       "Each inclusion must name an organization by its organization identifier";
   private static final String INVALID_COUNT = "Inclusion count must be zero or greater";
   private static final String INSTITUTION_REPEATED = "Each organization may be included only once";
+  private static final String INSTITUTION_OUTSIDE_PROJECT =
+      "Each inclusion must name an institution a project contributor is affiliated with";
 
   private final transient FetchApiClient<String, NvaProject> projectsApi;
   private final transient ClinicalTrialRepository repository;
@@ -60,6 +63,7 @@ public class SubmissionService {
     verifyClinicalTrialIsReportable(submission.projectIdentifier());
     verifyPeriodExists(submission.periodIdentifier());
     verifyInclusions(submission.inclusions());
+    verifyInstitutionsMayBeReported(submission, project);
     repository.save(writer, submission.submit());
   }
 
@@ -101,6 +105,41 @@ public class SubmissionService {
     if (institutions(inclusions).size() != inclusions.size()) {
       throw new BadRequestException(INSTITUTION_REPEATED);
     }
+  }
+
+  private void verifyInstitutionsMayBeReported(Submission submission, NvaProject project)
+      throws BadRequestException {
+    if (!institutionsThatMayBeReported(submission, project)
+        .containsAll(reportedInstitutions(submission.inclusions()))) {
+      throw new BadRequestException(INSTITUTION_OUTSIDE_PROJECT);
+    }
+  }
+
+  private Set<String> institutionsThatMayBeReported(Submission submission, NvaProject project) {
+    return Stream.concat(
+            projectInstitutions(project).stream(), alreadyReportedInstitutions(submission).stream())
+        .collect(toSet());
+  }
+
+  private Set<String> alreadyReportedInstitutions(Submission submission) {
+    return repository
+        .findSubmission(submission.projectIdentifier(), submission.periodIdentifier())
+        .map(Submission::inclusions)
+        .map(SubmissionService::reportedInstitutions)
+        .orElseGet(Set::of);
+  }
+
+  private static Set<String> projectInstitutions(NvaProject project) {
+    return ProjectAffiliations.oneForEachInstitution(project).stream()
+        .map(OrganizationIdentifier::institutionNumber)
+        .collect(toSet());
+  }
+
+  private static Set<String> reportedInstitutions(List<Inclusion> inclusions) {
+    return inclusions.stream()
+        .map(Inclusion::organization)
+        .map(OrganizationIdentifier::institutionNumber)
+        .collect(toSet());
   }
 
   private static boolean hasNoInstitution(Inclusion inclusion) {

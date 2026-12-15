@@ -1,11 +1,14 @@
 package no.unit.nva.clinicaltrial.service;
 
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.unitIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -14,6 +17,8 @@ import static org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
+import no.unit.nva.clinicaltrial.model.ProjectFixtures;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
@@ -23,6 +28,8 @@ import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
 import no.unit.nva.cristin.persistence.model.SubmissionStatus;
 import no.unit.nva.cristin.persistence.model.actor.System;
+import no.unit.nva.cristin.projects.model.nva.NvaContributor;
+import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
 import nva.commons.apigateway.exceptions.BadRequestException;
@@ -56,7 +63,7 @@ class SubmissionServiceTest {
     var user = randomUser();
     var institution = randomInstitutionIdentifier();
     var submission = submissionOf(List.of(new Inclusion(institution, 3)), null);
-    var service = serviceFor(user.personIdentifier());
+    var service = serviceForProjectAffiliatedWith(user.personIdentifier(), institution);
 
     service.save(submission, user);
 
@@ -69,7 +76,7 @@ class SubmissionServiceTest {
   void shouldReplaceInclusionsWhenSubmissionIsUpdated() throws Exception {
     var user = randomUser();
     var institution = randomInstitutionIdentifier();
-    var service = serviceFor(user.personIdentifier());
+    var service = serviceForProjectAffiliatedWith(user.personIdentifier(), institution);
     var submission = submissionOf(List.of(new Inclusion(institution, 3)), null);
     service.save(submission, user);
 
@@ -94,8 +101,9 @@ class SubmissionServiceTest {
   @Test
   void shouldReturnSubmissionWhenCallerIsProjectManager() throws Exception {
     var user = randomUser();
-    var submission = submissionOf(List.of(new Inclusion(randomInstitutionIdentifier(), 3)), null);
-    var service = serviceFor(user.personIdentifier());
+    var institution = randomInstitutionIdentifier();
+    var submission = submissionOf(List.of(new Inclusion(institution, 3)), null);
+    var service = serviceForProjectAffiliatedWith(user.personIdentifier(), institution);
     service.save(submission, user);
 
     var found = service.find(projectIdentifier, periodIdentifier, user);
@@ -181,8 +189,9 @@ class SubmissionServiceTest {
   @Test
   void shouldSubmitWithdrawnSubmissionAgainWhenClinicalTrialIsReportable() throws Exception {
     var user = randomUser();
-    var service = serviceFor(user.personIdentifier());
-    var inclusions = List.of(new Inclusion(randomInstitutionIdentifier(), 3));
+    var institution = randomInstitutionIdentifier();
+    var service = serviceForProjectAffiliatedWith(user.personIdentifier(), institution);
+    var inclusions = List.of(new Inclusion(institution, 3));
     repository.save(
         user,
         new Submission(
@@ -233,6 +242,44 @@ class SubmissionServiceTest {
     assertThrows(BadRequestException.class, () -> service.save(submission, user));
   }
 
+  @Test
+  void shouldThrowBadRequestWhenInclusionNamesInstitutionOutsideTheProjectContributorAffiliations() {
+    var user = randomUser();
+    var submission = submissionOf(List.of(new Inclusion(randomInstitutionIdentifier(), 3)), null);
+    var service =
+        serviceForProjectAffiliatedWith(user.personIdentifier(), randomInstitutionIdentifier());
+
+    assertThrows(BadRequestException.class, () -> service.save(submission, user));
+  }
+
+  @Test
+  void shouldPersistSubmissionWhenInclusionNamesInstitutionOfAffiliatedUnit() throws Exception {
+    var user = randomUser();
+    var institution = randomInstitutionIdentifier();
+    var submission = submissionOf(List.of(new Inclusion(institution, 3)), null);
+    var service =
+        serviceForProjectAffiliatedWith(user.personIdentifier(), unitIdentifier(institution, 3));
+
+    service.save(submission, user);
+
+    assertThat(persisted(submission).inclusions(), is(submission.inclusions()));
+  }
+
+  @Test
+  void shouldUpdateSubmissionWhenInstitutionIsAlreadySubmitted() throws Exception {
+    var user = randomUser();
+    var institution = randomInstitutionIdentifier();
+    var submission = submissionOf(List.of(new Inclusion(institution, 3)), null);
+    serviceForProjectAffiliatedWith(user.personIdentifier(), institution).save(submission, user);
+    var noLongerAffiliated =
+        serviceForProjectAffiliatedWith(user.personIdentifier(), randomInstitutionIdentifier());
+
+    noLongerAffiliated.save(
+        withInclusions(persisted(submission), List.of(new Inclusion(institution, 7))), user);
+
+    assertThat(persisted(submission).inclusions(), is(List.of(new Inclusion(institution, 7))));
+  }
+
   private void reportableBecomes(Reportable reportable) throws Exception {
     var persisted = repository.findClinicalTrial(projectIdentifier).orElseThrow();
     repository.save(
@@ -260,5 +307,15 @@ class SubmissionServiceTest {
 
   private SubmissionService serviceFor(PersonIdentifier managerPersonIdentifier) {
     return new SubmissionService(_ -> projectManagedBy(managerPersonIdentifier), repository);
+  }
+
+  private SubmissionService serviceForProjectAffiliatedWith(
+      PersonIdentifier managerPersonIdentifier, OrganizationIdentifier... affiliations) {
+    var contributors =
+        Stream.concat(
+                Stream.of(manager(managerPersonIdentifier)),
+                Stream.of(affiliations).map(ProjectFixtures::contributorAffiliatedWith))
+            .toArray(NvaContributor[]::new);
+    return new SubmissionService(_ -> projectWithContributors(contributors), repository);
   }
 }
