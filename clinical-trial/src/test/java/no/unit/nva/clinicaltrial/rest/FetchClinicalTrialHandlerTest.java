@@ -6,6 +6,7 @@ import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_OK;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.lookingUp;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganization;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
@@ -17,8 +18,10 @@ import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.random
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.unitIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 
 import com.amazonaws.services.lambda.runtime.Context;
@@ -102,6 +105,30 @@ class FetchClinicalTrialHandlerTest {
             .getHeaders()
             .get(ACCESS_CONTROL_EXPOSE_HEADERS),
         is(ETAG));
+  }
+
+  @Test
+  void shouldServeOrganizationsThatMayReportInclusions() throws Exception {
+    persistClinicalTrial();
+    var institution = randomInstitutionIdentifier();
+    var affiliation = unitIdentifier(institution, 1);
+    var project =
+        projectWithContributors(
+            manager(projectManagerIdentifier), contributorAffiliatedWith(affiliation));
+    var handlerServingOrganizations =
+        new FetchClinicalTrialHandler(
+            new ClinicalTrialService(
+                _ -> project, lookingUp(norwegianOrganization(affiliation)), repository),
+            new Environment());
+
+    handlerServingOrganizations.handleRequest(
+        request(projectIdentifier, projectManagerIdentifier), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, ClinicalTrialResponse.class)
+            .getBodyObject(ClinicalTrialResponse.class)
+            .organizations(),
+        hasSize(1));
   }
 
   @Test

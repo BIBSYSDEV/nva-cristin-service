@@ -1,16 +1,13 @@
 package no.unit.nva.clinicaltrial.service;
 
 import static java.util.Collections.unmodifiableSet;
-import static java.util.function.Function.identity;
-import static java.util.stream.Collectors.toMap;
+import static no.unit.nva.cristin.common.ErrorMessages.ERROR_MESSAGE_BACKEND_FETCH_FAILED;
 import static no.unit.nva.cristin.model.Constants.NONE;
 import static no.unit.nva.cristin.model.JsonPropertyNames.DEPTH;
 import static no.unit.nva.cristin.model.JsonPropertyNames.IDENTIFIER;
 import static nva.commons.core.attempt.Try.attempt;
 
 import java.net.URI;
-import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +35,7 @@ import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.model.Organization;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
+import nva.commons.apigateway.exceptions.BadGatewayException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.NotFoundException;
 import nva.commons.core.JacocoGenerated;
@@ -122,11 +120,21 @@ public class ClinicalTrialService {
     var organizations = new LinkedHashSet<Organization>();
     for (var identifier : organizations(project)) {
       fetchOrganization(identifier)
-          .map(ClinicalTrialService::topLevelOf)
           .filter(ClinicalTrialService::isNorwegian)
+          .map(ClinicalTrialService::topLevelOf)
+          .map(ClinicalTrialService::toOrganization)
           .ifPresent(organizations::add);
     }
     return unmodifiableSet(organizations);
+  }
+
+  private static Organization toOrganization(Organization organization) {
+    return new Organization.Builder()
+        .withId(organization.getId())
+        .withAcronym(organization.getAcronym())
+        .withLabels(organization.getLabels())
+        .withCountry(organization.getCountry())
+        .build();
   }
 
   private static Organization topLevelOf(Organization organization) {
@@ -146,10 +154,12 @@ public class ClinicalTrialService {
       return Optional.of(organizationsApi.executeFetch(lookupOf(organizationIdentifier)));
     } catch (NotFoundException organizationIsUnknown) {
       return Optional.empty();
+    } catch (ApiGatewayException organizationsAreUnavailable) {
+      throw new BadGatewayException(ERROR_MESSAGE_BACKEND_FETCH_FAILED);
     }
   }
 
-  private static Collection<OrganizationIdentifier> organizations(NvaProject project) {
+  private static List<OrganizationIdentifier> organizations(NvaProject project) {
     return project.getContributors().stream()
         .filter(Objects::nonNull)
         .map(NvaContributor::roles)
@@ -160,13 +170,8 @@ public class ClinicalTrialService {
         .filter(Objects::nonNull)
         .map(ClinicalTrialService::organizationIdentifierOf)
         .flatMap(Optional::stream)
-        .collect(
-            toMap(
-                OrganizationIdentifier::institutionNumber,
-                identity(),
-                (affiliation, _) -> affiliation,
-                LinkedHashMap::new))
-        .values();
+        .distinct()
+        .toList();
   }
 
   private static Optional<OrganizationIdentifier> organizationIdentifierOf(URI affiliation) {

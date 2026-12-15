@@ -45,6 +45,8 @@ import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
 import no.unit.nva.model.Organization;
+import nva.commons.apigateway.exceptions.BadGatewayException;
+import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import nva.commons.apigateway.exceptions.NotFoundException;
@@ -160,6 +162,23 @@ class ClinicalTrialServiceTest {
   }
 
   @Test
+  void shouldThrowBadGatewayWhenOrganizationLookupIsRejected() throws Exception {
+    var clinicalTrial = persistedClinicalTrial();
+    var project = projectWithContributors(contributorAffiliatedWith(randomInstitutionIdentifier()));
+    var service =
+        new ClinicalTrialService(
+            _ -> project,
+            _ -> {
+              throw new BadRequestException(randomString());
+            },
+            repository);
+
+    assertThrows(
+        BadGatewayException.class,
+        () -> service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin()));
+  }
+
+  @Test
   void shouldNotIncludeOrganizationUnknownToCristin() throws Exception {
     var clinicalTrial = persistedClinicalTrial();
     var service =
@@ -174,18 +193,36 @@ class ClinicalTrialServiceTest {
   @Test
   void shouldReportAnOrganizationOnceWhenContributorsShareItsInstitution() throws Exception {
     var institution = randomInstitutionIdentifier();
+    var topLevel = norwegianOrganization(institution);
     var clinicalTrial = persistedClinicalTrial();
     var service =
         serviceReturning(
             projectWithContributors(
                 contributorAffiliatedWith(unitIdentifier(institution, 1)),
                 contributorAffiliatedWith(unitIdentifier(institution, 2))),
-            norwegianOrganization(unitIdentifier(institution, 1)),
-            norwegianOrganization(unitIdentifier(institution, 2)));
+            norwegianOrganizationPartOf(unitIdentifier(institution, 1), topLevel),
+            norwegianOrganizationPartOf(unitIdentifier(institution, 2), topLevel));
 
     var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
 
-    assertThat(found.organizations(), hasSize(1));
+    assertThat(found.organizations(), contains(topLevel));
+  }
+
+  @Test
+  void shouldReturnOrganizationWhenAnotherAffiliationOfItsInstitutionIsUnknown() throws Exception {
+    var institution = randomInstitutionIdentifier();
+    var topLevel = norwegianOrganization(institution);
+    var clinicalTrial = persistedClinicalTrial();
+    var service =
+        serviceReturning(
+            projectWithContributors(
+                contributorAffiliatedWith(unitIdentifier(institution, 1)),
+                contributorAffiliatedWith(unitIdentifier(institution, 2))),
+            norwegianOrganizationPartOf(unitIdentifier(institution, 2), topLevel));
+
+    var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
+
+    assertThat(found.organizations(), contains(topLevel));
   }
 
   @Test
