@@ -25,6 +25,7 @@ public final class ProjectAffiliations {
         .filter(Objects::nonNull)
         .map(NvaContributor::roles)
         .flatMap(List::stream)
+        .filter(Objects::nonNull)
         .map(Role::affiliation)
         .filter(Objects::nonNull)
         .map(Organization::getId)

@@ -102,7 +102,7 @@ public class SubmissionService {
     if (inclusions.stream().anyMatch(SubmissionService::hasInvalidCount)) {
       throw new BadRequestException(INVALID_COUNT);
     }
-    if (institutions(inclusions).size() != inclusions.size()) {
+    if (submittedInstitutions(inclusions).size() != inclusions.size()) {
       throw new BadRequestException(INSTITUTION_REPEATED);
     }
   }
@@ -117,7 +117,8 @@ public class SubmissionService {
 
   private Set<String> institutionsThatMayBeSubmitted(Submission submission, NvaProject project) {
     return Stream.concat(
-            projectInstitutions(project).stream(), alreadySubmittedInstitutions(submission).stream())
+            projectInstitutions(project).stream(),
+            alreadySubmittedInstitutions(submission).stream())
         .collect(toSet());
   }
 
@@ -148,9 +149,5 @@ public class SubmissionService {
 
   private static boolean hasInvalidCount(Inclusion inclusion) {
     return Objects.isNull(inclusion.count()) || inclusion.count() < 0;
-  }
-
-  private static Set<OrganizationIdentifier> institutions(List<Inclusion> inclusions) {
-    return inclusions.stream().map(Inclusion::organization).collect(toSet());
   }
 }

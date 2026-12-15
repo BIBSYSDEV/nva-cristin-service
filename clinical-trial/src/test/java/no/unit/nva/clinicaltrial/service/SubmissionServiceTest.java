@@ -243,7 +243,8 @@ class SubmissionServiceTest {
   }
 
   @Test
-  void shouldThrowBadRequestWhenInclusionNamesInstitutionOutsideTheProjectContributorAffiliations() {
+  void
+      shouldThrowBadRequestWhenInclusionNamesInstitutionOutsideTheProjectContributorAffiliations() {
     var user = randomUser();
     var submission = submissionOf(List.of(new Inclusion(randomInstitutionIdentifier(), 3)), null);
     var service =
@@ -278,6 +279,21 @@ class SubmissionServiceTest {
         withInclusions(persisted(submission), List.of(new Inclusion(institution, 7))), user);
 
     assertThat(persisted(submission).inclusions(), is(List.of(new Inclusion(institution, 7))));
+  }
+
+  @Test
+  void shouldThrowBadRequestWhenTwoUnitsOfOneInstitutionAreIncluded() {
+    var user = randomUser();
+    var institution = randomInstitutionIdentifier();
+    var submission =
+        submissionOf(
+            List.of(
+                new Inclusion(unitIdentifier(institution, 1), 3),
+                new Inclusion(unitIdentifier(institution, 2), 4)),
+            null);
+    var service = serviceForProjectAffiliatedWith(user.personIdentifier(), institution);
+
+    assertThrows(BadRequestException.class, () -> service.save(submission, user));
   }
 
   private void reportableBecomes(Reportable reportable) throws Exception {
