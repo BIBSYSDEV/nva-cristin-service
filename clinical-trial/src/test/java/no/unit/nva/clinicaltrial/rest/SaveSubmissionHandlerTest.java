@@ -7,6 +7,8 @@ import static java.net.HttpURLConnection.HTTP_CREATED;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static java.net.HttpURLConnection.HTTP_PRECON_FAILED;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganization;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizationsLookingUp;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
@@ -85,7 +87,11 @@ class SaveSubmissionHandlerTest {
     repository = LocalDynamoDbTable.init();
     repository.save(new System(ADMIN_PROCESS), new Period(periodIdentifier, null));
     repository.save(randomUser(), new ClinicalTrial(projectIdentifier, Reportable.YES, null));
-    var service = new SubmissionService(_ -> projectWithReportingInstitution(), repository);
+    var service =
+        new SubmissionService(
+            _ -> projectWithReportingInstitution(),
+            organizationsLookingUp(norwegianOrganization(institution)),
+            repository);
     output = new ByteArrayOutputStream();
     handler = new SaveSubmissionHandler(service, new Environment());
   }
@@ -240,6 +246,7 @@ class SaveSubmissionHandlerTest {
                 _ -> {
                   throw new BadGatewayException(randomString());
                 },
+                organizationsLookingUp(norwegianOrganization(institution)),
                 repository),
             new Environment());
 

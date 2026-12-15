@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 import no.unit.nva.client.FetchApiClient;
+import no.unit.nva.cristin.organization.common.client.v20230526.FetchCristinOrgClient20230526;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.exceptions.ConditionFailedException;
 import no.unit.nva.cristin.persistence.exceptions.ItemNotFoundException;
@@ -18,6 +19,7 @@ import no.unit.nva.cristin.projects.fetch.FetchCristinProjectApiClient;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
+import no.unit.nva.model.Organization;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
 import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ConflictException;
@@ -38,14 +40,18 @@ public class SubmissionService {
   private static final String INVALID_COUNT = "Inclusion count must be zero or greater";
   private static final String INSTITUTION_REPEATED = "Each organization may be included only once";
   private static final String INSTITUTION_OUTSIDE_PROJECT =
-      "Each inclusion must name an institution a project contributor is affiliated with";
+      "Each inclusion must name an organization the clinical trial reports for";
 
   private final transient FetchApiClient<String, NvaProject> projectsApi;
+  private final transient OrganizationLookup organizationLookup;
   private final transient ClinicalTrialRepository repository;
 
   public SubmissionService(
-      FetchApiClient<String, NvaProject> projectsApi, ClinicalTrialRepository repository) {
+      FetchApiClient<String, NvaProject> projectsApi,
+      OrganizationLookup organizationLookup,
+      ClinicalTrialRepository repository) {
     this.projectsApi = projectsApi;
+    this.organizationLookup = organizationLookup;
     this.repository = repository;
   }
 
@@ -53,6 +59,7 @@ public class SubmissionService {
   public static SubmissionService defaultService() {
     return new SubmissionService(
         new FetchCristinProjectApiClient()::queryOneCristinProjectUsingIdIntoNvaProject,
+        new OrganizationLookup(new FetchCristinOrgClient20230526()),
         ClinicalTrialRepository.defaultRepository());
   }
 
@@ -108,14 +115,15 @@ public class SubmissionService {
   }
 
   private void verifyOrganizationsMayBeSubmitted(Submission submission, NvaProject project)
-      throws BadRequestException {
+      throws ApiGatewayException {
     if (!institutionsThatMayBeSubmitted(submission, project)
         .containsAll(submittedInstitutions(submission.inclusions()))) {
       throw new BadRequestException(INSTITUTION_OUTSIDE_PROJECT);
     }
   }
 
-  private Set<String> institutionsThatMayBeSubmitted(Submission submission, NvaProject project) {
+  private Set<String> institutionsThatMayBeSubmitted(Submission submission, NvaProject project)
+      throws ApiGatewayException {
     return Stream.concat(
             projectInstitutions(project).stream(),
             alreadySubmittedInstitutions(submission).stream())
@@ -130,8 +138,10 @@ public class SubmissionService {
         .orElseGet(Set::of);
   }
 
-  private static Set<String> projectInstitutions(NvaProject project) {
-    return ProjectAffiliations.oneForEachInstitution(project).stream()
+  private Set<String> projectInstitutions(NvaProject project) throws ApiGatewayException {
+    return organizationLookup.findOrganizationsToIncludeInClinicalTrial(project).stream()
+        .map(Organization::getId)
+        .map(OrganizationIdentifier::fromUri)
         .map(OrganizationIdentifier::institutionNumber)
         .collect(toSet());
   }

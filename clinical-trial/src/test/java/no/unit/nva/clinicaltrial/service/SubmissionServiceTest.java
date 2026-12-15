@@ -1,5 +1,8 @@
 package no.unit.nva.clinicaltrial.service;
 
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organization;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizationsLookingUp;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
@@ -18,6 +21,7 @@ import static org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import no.unit.nva.clinicaltrial.model.OrganizationFixtures;
 import no.unit.nva.clinicaltrial.model.ProjectFixtures;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
@@ -32,6 +36,7 @@ import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
+import no.unit.nva.model.Organization;
 import nva.commons.apigateway.exceptions.BadRequestException;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
@@ -44,6 +49,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 class SubmissionServiceTest {
 
   private static final String ADMIN_PROCESS = "period-administration";
+  private static final String SWEDEN = "SE";
 
   private ClinicalTrialRepository repository;
   private String periodIdentifier;
@@ -118,6 +124,7 @@ class SubmissionServiceTest {
             _ -> {
               throw new NotFoundException(randomString());
             },
+            organizationsLookingUp(),
             repository);
 
     assertThrows(
@@ -296,6 +303,21 @@ class SubmissionServiceTest {
     assertThrows(BadRequestException.class, () -> service.save(submission, user));
   }
 
+  @Test
+  void shouldThrowBadRequestWhenInclusionNamesInstitutionOutsideNorway() {
+    var user = randomUser();
+    var institution = randomInstitutionIdentifier();
+    var submission = submissionOf(List.of(new Inclusion(institution, 3)), null);
+    var project =
+        projectWithContributors(
+            manager(user.personIdentifier()), contributorAffiliatedWith(institution));
+    var service =
+        new SubmissionService(
+            _ -> project, organizationsLookingUp(organization(institution, SWEDEN)), repository);
+
+    assertThrows(BadRequestException.class, () -> service.save(submission, user));
+  }
+
   private void reportableBecomes(Reportable reportable) throws Exception {
     var persisted = repository.findClinicalTrial(projectIdentifier).orElseThrow();
     repository.save(
@@ -322,7 +344,14 @@ class SubmissionServiceTest {
   }
 
   private SubmissionService serviceFor(PersonIdentifier managerPersonIdentifier) {
-    return new SubmissionService(_ -> projectManagedBy(managerPersonIdentifier), repository);
+    return new SubmissionService(
+        _ -> projectManagedBy(managerPersonIdentifier), organizationsLookingUp(), repository);
+  }
+
+  private static Organization[] norwegianOrganizations(OrganizationIdentifier... affiliations) {
+    return Stream.of(affiliations)
+        .map(OrganizationFixtures::norwegianOrganization)
+        .toArray(Organization[]::new);
   }
 
   private SubmissionService serviceForProjectAffiliatedWith(
@@ -332,6 +361,9 @@ class SubmissionServiceTest {
                 Stream.of(manager(managerPersonIdentifier)),
                 Stream.of(affiliations).map(ProjectFixtures::contributorAffiliatedWith))
             .toArray(NvaContributor[]::new);
-    return new SubmissionService(_ -> projectWithContributors(contributors), repository);
+    return new SubmissionService(
+        _ -> projectWithContributors(contributors),
+        organizationsLookingUp(norwegianOrganizations(affiliations)),
+        repository);
   }
 }

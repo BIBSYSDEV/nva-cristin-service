@@ -5,8 +5,8 @@ import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_OK;
-import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.lookingUp;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganization;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizationsLookingUp;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
@@ -30,6 +30,7 @@ import java.io.InputStream;
 import java.util.Map;
 import no.unit.nva.clinicaltrial.rest.model.ClinicalTrialResponse;
 import no.unit.nva.clinicaltrial.service.ClinicalTrialService;
+import no.unit.nva.clinicaltrial.service.OrganizationLookup;
 import no.unit.nva.cristin.persistence.ClinicalTrialRepository;
 import no.unit.nva.cristin.persistence.LocalDynamoDbTable;
 import no.unit.nva.cristin.persistence.model.ClinicalTrial;
@@ -65,7 +66,7 @@ class FetchClinicalTrialHandlerTest {
     repository = LocalDynamoDbTable.init();
     var service =
         new ClinicalTrialService(
-            _ -> projectManagedBy(projectManagerIdentifier), lookingUp(), repository);
+            _ -> projectManagedBy(projectManagerIdentifier), organizationsLookingUp(), repository);
     output = new ByteArrayOutputStream();
     handler = new FetchClinicalTrialHandler(service, new Environment());
   }
@@ -118,7 +119,9 @@ class FetchClinicalTrialHandlerTest {
     var handlerServingOrganizations =
         new FetchClinicalTrialHandler(
             new ClinicalTrialService(
-                _ -> project, lookingUp(norwegianOrganization(affiliation)), repository),
+                _ -> project,
+                organizationsLookingUp(norwegianOrganization(affiliation)),
+                repository),
             new Environment());
 
     handlerServingOrganizations.handleRequest(
@@ -142,9 +145,9 @@ class FetchClinicalTrialHandlerTest {
         new FetchClinicalTrialHandler(
             new ClinicalTrialService(
                 _ -> project,
-                _ -> {
+                new OrganizationLookup(_ -> {
                   throw new BadGatewayException(randomString());
-                },
+                }),
                 repository),
             new Environment());
 
@@ -184,7 +187,7 @@ class FetchClinicalTrialHandlerTest {
                 _ -> {
                   throw new BadGatewayException(randomString());
                 },
-                lookingUp(),
+                organizationsLookingUp(),
                 repository),
             new Environment());
 
