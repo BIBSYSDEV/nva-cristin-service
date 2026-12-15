@@ -1,17 +1,27 @@
 package no.unit.nva.clinicaltrial.service;
 
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.lookingUp;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganization;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganizationPartOf;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organization;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.clinicalHealthProjectManagedBy;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.eligibleProjectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrial;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrialAdmin;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomApprovalIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPeriodIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.unitIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -34,6 +44,7 @@ import no.unit.nva.cristin.persistence.model.actor.User;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.identifiers.ProjectIdentifier;
+import no.unit.nva.model.Organization;
 import nva.commons.apigateway.exceptions.ConflictException;
 import nva.commons.apigateway.exceptions.ForbiddenException;
 import nva.commons.apigateway.exceptions.NotFoundException;
@@ -43,6 +54,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class ClinicalTrialServiceTest {
+
+  private static final String SWEDEN = "SE";
 
   private ClinicalTrialRepository repository;
 
@@ -114,6 +127,83 @@ class ClinicalTrialServiceTest {
     var found = service.find(project, user);
 
     assertThat(found.submissions(), hasSize(1));
+  }
+
+  @Test
+  void shouldReturnTopLevelOrganizationOfContributorAffiliation() throws Exception {
+    var institution = randomInstitutionIdentifier();
+    var affiliation = unitIdentifier(institution, 1);
+    var topLevel = norwegianOrganization(institution);
+    var clinicalTrial = persistedClinicalTrial();
+    var service =
+        serviceReturning(
+            projectWithContributors(contributorAffiliatedWith(affiliation)),
+            norwegianOrganizationPartOf(affiliation, topLevel));
+
+    var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
+
+    assertThat(found.organizations(), contains(topLevel));
+  }
+
+  @Test
+  void shouldReturnAffiliationItselfWhenItIsTopLevelOrganization() throws Exception {
+    var institution = randomInstitutionIdentifier();
+    var organization = norwegianOrganization(institution);
+    var clinicalTrial = persistedClinicalTrial();
+    var service =
+        serviceReturning(
+            projectWithContributors(contributorAffiliatedWith(institution)), organization);
+
+    var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
+
+    assertThat(found.organizations(), contains(organization));
+  }
+
+  @Test
+  void shouldNotIncludeOrganizationUnknownToCristin() throws Exception {
+    var clinicalTrial = persistedClinicalTrial();
+    var service =
+        serviceReturning(
+            projectWithContributors(contributorAffiliatedWith(randomInstitutionIdentifier())));
+
+    var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
+
+    assertThat(found.organizations(), is(empty()));
+  }
+
+  @Test
+  void shouldReportAnOrganizationOnceWhenContributorsShareItsInstitution() throws Exception {
+    var institution = randomInstitutionIdentifier();
+    var clinicalTrial = persistedClinicalTrial();
+    var service =
+        serviceReturning(
+            projectWithContributors(
+                contributorAffiliatedWith(unitIdentifier(institution, 1)),
+                contributorAffiliatedWith(unitIdentifier(institution, 2))),
+            norwegianOrganization(unitIdentifier(institution, 1)),
+            norwegianOrganization(unitIdentifier(institution, 2)));
+
+    var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
+
+    assertThat(found.organizations(), hasSize(1));
+  }
+
+  @Test
+  void shouldReturnOnlyNorwegianOrganizations() throws Exception {
+    var norwegian = randomInstitutionIdentifier();
+    var foreign = randomInstitutionIdentifier();
+    var organization = norwegianOrganization(norwegian);
+    var clinicalTrial = persistedClinicalTrial();
+    var service =
+        serviceReturning(
+            projectWithContributors(
+                contributorAffiliatedWith(norwegian), contributorAffiliatedWith(foreign)),
+            organization,
+            organization(foreign, SWEDEN));
+
+    var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
+
+    assertThat(found.organizations(), contains(organization));
   }
 
   @ParameterizedTest
@@ -222,6 +312,7 @@ class ClinicalTrialServiceTest {
             _ -> {
               throw new NotFoundException(randomString());
             },
+            lookingUp(),
             repository);
 
     assertThrows(
@@ -232,7 +323,8 @@ class ClinicalTrialServiceTest {
   void shouldThrowConflictWhenProjectIsNotEligibleForClinicalTrial() {
     var user = randomUser();
     var service =
-        new ClinicalTrialService(_ -> projectManagedBy(user.personIdentifier()), repository);
+        new ClinicalTrialService(
+            _ -> projectManagedBy(user.personIdentifier()), lookingUp(), repository);
 
     assertThrows(ConflictException.class, () -> service.save(clinicalTrial(null), user));
   }
@@ -243,7 +335,7 @@ class ClinicalTrialServiceTest {
     var clinicalTrial = clinicalTrial(null);
     var service =
         new ClinicalTrialService(
-            _ -> clinicalHealthProjectManagedBy(user.personIdentifier()), repository);
+            _ -> clinicalHealthProjectManagedBy(user.personIdentifier()), lookingUp(), repository);
     linkApproval(clinicalTrial.projectIdentifier(), user);
 
     service.save(clinicalTrial, user);
@@ -259,7 +351,8 @@ class ClinicalTrialServiceTest {
     var user = randomUser();
     var clinicalTrial = clinicalTrial(null);
     var service =
-        new ClinicalTrialService(_ -> projectManagedBy(user.personIdentifier()), repository);
+        new ClinicalTrialService(
+            _ -> projectManagedBy(user.personIdentifier()), lookingUp(), repository);
     linkApproval(clinicalTrial.projectIdentifier(), user);
 
     assertThrows(ConflictException.class, () -> service.save(clinicalTrial, user));
@@ -272,6 +365,7 @@ class ClinicalTrialServiceTest {
             _ -> {
               throw new NotFoundException(randomString());
             },
+            lookingUp(),
             repository);
 
     assertThrows(NotFoundException.class, () -> service.save(clinicalTrial(null), randomUser()));
@@ -297,9 +391,19 @@ class ClinicalTrialServiceTest {
     return period;
   }
 
+  private ClinicalTrial persistedClinicalTrial() throws Exception {
+    var clinicalTrial = clinicalTrial(null);
+    repository.save(randomUser(), clinicalTrial);
+    return clinicalTrial;
+  }
+
+  private ClinicalTrialService serviceReturning(NvaProject project, Organization... organizations) {
+    return new ClinicalTrialService(_ -> project, lookingUp(organizations), repository);
+  }
+
   private ClinicalTrialService serviceReturningProjectManagedBy(PersonIdentifier personIdentifier) {
     FetchApiClient<String, NvaProject> projectsApi =
         _ -> eligibleProjectManagedBy(personIdentifier);
-    return new ClinicalTrialService(projectsApi, repository);
+    return new ClinicalTrialService(projectsApi, lookingUp(), repository);
   }
 }

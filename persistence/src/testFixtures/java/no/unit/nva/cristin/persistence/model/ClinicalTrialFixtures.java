@@ -95,6 +95,12 @@ public final class ClinicalTrialFixtures {
     return new OrganizationIdentifier(randomInteger() + ".0.0.0");
   }
 
+  public static OrganizationIdentifier unitIdentifier(
+      OrganizationIdentifier institutionIdentifier, int unitNumber) {
+    return new OrganizationIdentifier(
+        institutionIdentifier.institutionNumber() + "." + unitNumber + ".0.0");
+  }
+
   public static ApprovalIdentifier randomApprovalIdentifier() {
     return new ApprovalIdentifier(UUID.randomUUID());
   }

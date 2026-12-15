@@ -1,5 +1,7 @@
 package no.unit.nva.clinicaltrial.model;
 
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.organizationId;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.testutils.RandomDataGenerator.randomString;
 
 import java.time.Instant;
@@ -14,12 +16,15 @@ import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.Person;
 import no.unit.nva.cristin.projects.model.nva.ProjectStatus;
 import no.unit.nva.cristin.projects.model.nva.Role;
+import no.unit.nva.identifiers.OrganizationIdentifier;
 import no.unit.nva.identifiers.PersonIdentifier;
 import no.unit.nva.model.ApprovalStatus;
+import no.unit.nva.model.Organization;
 
 public final class ProjectFixtures {
 
   private static final String PROJECT_MANAGER_ROLE = "ProjectManager";
+  private static final String PROJECT_PARTICIPANT_ROLE = "ProjectParticipant";
   private static final Instant WITHIN_REPORTING_PERIOD = Instant.parse("2026-03-01T00:00:00Z");
   private static final Instant LATER_WITHIN_REPORTING_PERIOD =
       Instant.parse("2026-11-30T00:00:00Z");
@@ -49,15 +54,34 @@ public final class ProjectFixtures {
         .build();
   }
 
-  private static NvaProject.Builder projectWithManager(PersonIdentifier personIdentifier) {
-    return new NvaProject.Builder()
-        .withContributors(
-            List.of(
-                new NvaContributor(
-                    manager(personIdentifier), List.of(new Role(PROJECT_MANAGER_ROLE, null)))));
+  public static NvaProject projectWithContributors(NvaContributor... contributors) {
+    return new NvaProject.Builder().withContributors(List.of(contributors)).build();
   }
 
-  private static Person manager(PersonIdentifier personIdentifier) {
+  public static NvaContributor contributorAffiliatedWith(
+      OrganizationIdentifier organizationIdentifier) {
+    return contributorWithRole(
+        new Role(PROJECT_PARTICIPANT_ROLE, affiliation(organizationIdentifier)));
+  }
+
+  public static NvaContributor manager(PersonIdentifier personIdentifier) {
+    return new NvaContributor(
+        person(personIdentifier), List.of(new Role(PROJECT_MANAGER_ROLE, null)));
+  }
+
+  private static NvaContributor contributorWithRole(Role role) {
+    return new NvaContributor(person(randomPersonIdentifier()), List.of(role));
+  }
+
+  private static Organization affiliation(OrganizationIdentifier organizationIdentifier) {
+    return new Organization.Builder().withId(organizationId(organizationIdentifier)).build();
+  }
+
+  private static NvaProject.Builder projectWithManager(PersonIdentifier personIdentifier) {
+    return new NvaProject.Builder().withContributors(List.of(manager(personIdentifier)));
+  }
+
+  private static Person person(PersonIdentifier personIdentifier) {
     return new Person(
         Optional.ofNullable(personIdentifier).map(ClinicalTrialFixtures::personId).orElse(null),
         randomString(),

@@ -12,7 +12,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import java.net.URI;
 import java.util.List;
-import no.unit.nva.cristin.persistence.model.ClinicalTrialWithSubmissions;
+import no.unit.nva.clinicaltrial.service.ClinicalTrialWithSubmissionsAndOrganizations;
 import no.unit.nva.cristin.persistence.model.Reportable;
 import no.unit.nva.cristin.persistence.model.Submission;
 
@@ -25,7 +25,7 @@ public record ClinicalTrialResponse(
     Reportable reportable,
     List<SubmissionSummary> submissions) {
 
-  public static ClinicalTrialResponse from(ClinicalTrialWithSubmissions reported) {
+  public static ClinicalTrialResponse from(ClinicalTrialWithSubmissionsAndOrganizations reported) {
     var clinicalTrial = reported.clinicalTrial();
     var projectIdentifier = clinicalTrial.projectIdentifier();
     return new ClinicalTrialResponse(

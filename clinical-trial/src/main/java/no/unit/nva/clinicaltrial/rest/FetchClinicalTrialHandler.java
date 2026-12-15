@@ -10,7 +10,7 @@ import java.net.HttpURLConnection;
 import java.util.Map;
 import no.unit.nva.clinicaltrial.rest.model.ClinicalTrialResponse;
 import no.unit.nva.clinicaltrial.service.ClinicalTrialService;
-import no.unit.nva.cristin.persistence.model.ClinicalTrialWithSubmissions;
+import no.unit.nva.clinicaltrial.service.ClinicalTrialWithSubmissionsAndOrganizations;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.exceptions.ApiGatewayException;
@@ -40,18 +40,17 @@ public class FetchClinicalTrialHandler extends ApiGatewayHandler<Void, ClinicalT
   @Override
   protected ClinicalTrialResponse processInput(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
-    var clinicalTrialWithSubmissions =
+    var clinicalTrial =
         service.find(getProjectIdentifier(requestInfo), fromRequestInfo(requestInfo));
-    addHeaders(clinicalTrialWithSubmissions);
-    return ClinicalTrialResponse.from(clinicalTrialWithSubmissions);
+    addHeaders(clinicalTrial);
+    return ClinicalTrialResponse.from(clinicalTrial);
   }
 
-  private void addHeaders(ClinicalTrialWithSubmissions clinicalTrialWithSubmissions) {
+  private void addHeaders(ClinicalTrialWithSubmissionsAndOrganizations clinicalTrial) {
     addAdditionalHeaders(() ->
         Map.of(
             ETAG,
-            EntityTag.fromVersion(clinicalTrialWithSubmissions.clinicalTrial().version())
-                .headerValue(),
+            EntityTag.fromVersion(clinicalTrial.clinicalTrial().version()).headerValue(),
             ACCESS_CONTROL_EXPOSE_HEADERS,
             ETAG));
   }

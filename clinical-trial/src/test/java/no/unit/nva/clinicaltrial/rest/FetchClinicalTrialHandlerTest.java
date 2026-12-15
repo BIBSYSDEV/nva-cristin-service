@@ -5,10 +5,15 @@ import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.net.HttpURLConnection.HTTP_FORBIDDEN;
 import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_OK;
+import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.lookingUp;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.personId;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomCustomer;
+import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomPersonIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomProjectIdentifier;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomUser;
@@ -56,7 +61,8 @@ class FetchClinicalTrialHandlerTest {
     projectIdentifier = randomProjectIdentifier();
     repository = LocalDynamoDbTable.init();
     var service =
-        new ClinicalTrialService(_ -> projectManagedBy(projectManagerIdentifier), repository);
+        new ClinicalTrialService(
+            _ -> projectManagedBy(projectManagerIdentifier), lookingUp(), repository);
     output = new ByteArrayOutputStream();
     handler = new FetchClinicalTrialHandler(service, new Environment());
   }
@@ -99,6 +105,31 @@ class FetchClinicalTrialHandlerTest {
   }
 
   @Test
+  void shouldReturnBadGatewayWhenOrganizationsApiIsUnavailable() throws Exception {
+    persistClinicalTrial();
+    var project =
+        projectWithContributors(
+            manager(projectManagerIdentifier),
+            contributorAffiliatedWith(randomInstitutionIdentifier()));
+    var handlerWithUnavailableApi =
+        new FetchClinicalTrialHandler(
+            new ClinicalTrialService(
+                _ -> project,
+                _ -> {
+                  throw new BadGatewayException(randomString());
+                },
+                repository),
+            new Environment());
+
+    handlerWithUnavailableApi.handleRequest(
+        request(projectIdentifier, projectManagerIdentifier), output, context());
+
+    assertThat(
+        GatewayResponse.fromOutputStream(output, Problem.class).getStatusCode(),
+        is(HTTP_BAD_GATEWAY));
+  }
+
+  @Test
   void shouldReturnNotFoundWhenProjectHasNoClinicalTrial() throws Exception {
     handler.handleRequest(request(projectIdentifier, projectManagerIdentifier), output, context());
 
@@ -126,6 +157,7 @@ class FetchClinicalTrialHandlerTest {
                 _ -> {
                   throw new BadGatewayException(randomString());
                 },
+                lookingUp(),
                 repository),
             new Environment());
 
