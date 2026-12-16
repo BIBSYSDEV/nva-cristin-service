@@ -10,9 +10,6 @@ import static no.unit.nva.cristin.common.Utils.getValidPersonId;
 import static no.unit.nva.cristin.common.Utils.readJsonFromInput;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
 import static no.unit.nva.cristin.model.JsonPropertyNames.ORGANIZATION;
-import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
-import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
-import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -23,6 +20,7 @@ import no.unit.nva.cristin.common.client.CristinAuthenticator;
 import no.unit.nva.cristin.person.employment.query.QueryPersonEmploymentClient;
 import no.unit.nva.cristin.person.model.nva.Employment;
 import no.unit.nva.utils.AccessUtils;
+import no.unit.nva.utils.LogUtils;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.MediaType;
 import nva.commons.apigateway.RequestInfo;
@@ -82,9 +80,6 @@ public class UpdatePersonEmploymentHandler extends ApiGatewayHandler<String, Voi
       validateThirdPartyUpdate(objectNode, personId, employmentId, requestInfo);
     }
 
-    logger.info(
-        LOG_IDENTIFIERS, extractCristinIdentifier(requestInfo), extractOrgIdentifier(requestInfo));
-
     return apiClient.updatePersonEmploymentInCristin(
         personId, employmentId, cristinJson, extractCristinInstitutionIdentifier(requestInfo));
   }
@@ -102,6 +97,7 @@ public class UpdatePersonEmploymentHandler extends ApiGatewayHandler<String, Voi
   @Override
   protected void validateRequest(String input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
+    logger.info(LogUtils.requestReceived(UpdatePersonEmploymentHandler.class, requestInfo));
     validateHasAccessRights(requestInfo);
   }
 

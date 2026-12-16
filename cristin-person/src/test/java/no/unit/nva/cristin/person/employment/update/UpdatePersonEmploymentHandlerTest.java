@@ -39,6 +39,7 @@ import nva.commons.apigateway.GatewayResponse;
 import nva.commons.core.Environment;
 import nva.commons.core.ioutils.IoUtils;
 import nva.commons.core.paths.UriWrapper;
+import nva.commons.logutils.LogRecorder;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,6 +73,9 @@ public class UpdatePersonEmploymentHandlerTest {
   private static final String END_DATE_VALUE = "2030-01-01T00:00:00Z";
   private static final String THIRD_PARTY_CAN_NOT_REMOVE_DATA =
       "Third parties can not remove data. Only endDate can be null";
+  private static final String REQUEST_RECEIVED =
+      "Request received: operation=UpdatePersonEmploymentHandler";
+  private static final String ENTITY_THIRD_PARTY = "entity=THIRD_PARTY";
 
   private final HttpClient httpClientMock = mock(HttpClient.class);
   private final HttpClient queryHttpClientMock = mock(HttpClient.class);
@@ -319,6 +323,29 @@ public class UpdatePersonEmploymentHandlerTest {
 
     assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @Test
+  void shouldLogRequestReceivedWhenThirdPartyUpdatesEmployment() throws IOException {
+    var logRecorder = LogRecorder.forClass(UpdatePersonEmploymentHandler.class);
+    var input = OBJECT_MAPPER.createObjectNode();
+    input.put(FIELD_END_DATE, END_DATE_VALUE);
+
+    sendQueryAsThirdParty(input.toString(), EMPLOYMENT_AT_INSTITUTION_OF_TOP_ORG_ID, TOP_ORG_ID);
+
+    var logs = logRecorder.asString();
+    assertThat(logs, containsString(REQUEST_RECEIVED));
+    assertThat(logs, containsString(ENTITY_THIRD_PARTY));
+  }
+
+  @Test
+  void shouldLogRequestReceivedWhenClientWithoutAccessRightsIsForbidden() throws IOException {
+    var logRecorder = LogRecorder.forClass(UpdatePersonEmploymentHandler.class);
+
+    var gatewayResponse = queryWithoutRequiredAccessRights();
+
+    assertEquals(HttpURLConnection.HTTP_FORBIDDEN, gatewayResponse.getStatusCode());
+    assertThat(logRecorder.asString(), containsString(REQUEST_RECEIVED));
   }
 
   private GatewayResponse<Void> sendQueryAsThirdParty(
