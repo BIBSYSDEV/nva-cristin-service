@@ -5,9 +5,6 @@ import static no.unit.nva.cristin.common.Utils.extractCristinInstitutionIdentifi
 import static no.unit.nva.cristin.common.Utils.extractInstitution;
 import static no.unit.nva.cristin.common.Utils.getValidPersonId;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
-import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
-import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
-import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
 import static nva.commons.apigateway.AccessRight.MANAGE_CUSTOMERS;
 
 import com.amazonaws.services.lambda.runtime.Context;
@@ -17,6 +14,7 @@ import no.unit.nva.common.IdCreatedLogger;
 import no.unit.nva.cristin.common.client.CristinAuthenticator;
 import no.unit.nva.cristin.person.model.nva.Employment;
 import no.unit.nva.utils.AccessUtils;
+import no.unit.nva.utils.LogUtils;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.MediaType;
 import nva.commons.apigateway.RequestInfo;
@@ -73,8 +71,8 @@ public class CreatePersonEmploymentHandler extends ApiGatewayHandler<Employment,
   protected void validateRequest(Employment input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
 
+    logger.info(LogUtils.requestReceived(CreatePersonEmploymentHandler.class, requestInfo));
     validateHasAccessRights(requestInfo);
-    logUser(requestInfo);
     CreatePersonEmploymentValidator.validate(input);
     if (AccessUtils.isRestrictedToOwnInstitution(requestInfo)) {
       validateOrganizationIsAtOwnInstitution(input, requestInfo);
@@ -95,11 +93,6 @@ public class CreatePersonEmploymentHandler extends ApiGatewayHandler<Employment,
     if (!ownInstitution.equals(extractInstitution(input.getOrganization()))) {
       throw new ForbiddenException();
     }
-  }
-
-  private void logUser(RequestInfo requestInfo) {
-    logger.info(
-        LOG_IDENTIFIERS, extractCristinIdentifier(requestInfo), extractOrgIdentifier(requestInfo));
   }
 
   private String fullAccessValueOrInstitutionNumber(RequestInfo requestInfo)

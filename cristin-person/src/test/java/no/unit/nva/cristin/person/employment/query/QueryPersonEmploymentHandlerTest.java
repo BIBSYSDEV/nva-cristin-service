@@ -35,6 +35,7 @@ import nva.commons.apigateway.GatewayResponse;
 import nva.commons.core.Environment;
 import nva.commons.core.ioutils.IoUtils;
 import nva.commons.core.paths.UriWrapper;
+import nva.commons.logutils.LogRecorder;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,6 +67,9 @@ public class QueryPersonEmploymentHandlerTest {
   private static final String THIRD_PARTY_SCOPE =
       "https://api.nva.unit.no/scopes/third-party/employment-upsert";
   private static final String THIRD_PARTY_CLIENT_ID = "some-third-party-client-id";
+  private static final String REQUEST_RECEIVED =
+      "Request received: operation=QueryPersonEmploymentHandler";
+  private static final String ENTITY_THIRD_PARTY = "entity=THIRD_PARTY";
   private static final URI INSTITUTION_WITH_EXPECTED_HIT_IN_DUMMY_CRISTIN_RESPONSE =
       UriWrapper.fromUri(randomUri()).addChild("185.90.0.0").getUri();
   private static final String UNIT_IN_DUMMY_CRISTIN_RESPONSE = "185.39.55.20";
@@ -215,6 +219,27 @@ public class QueryPersonEmploymentHandlerTest {
 
     assertEquals(HttpURLConnection.HTTP_OK, gatewayResponse.getStatusCode());
     assertThat(response.getHits().size(), equalTo(SIZE_OF_DUMMY_CRISTIN_RESPONSE));
+  }
+
+  @Test
+  void shouldLogRequestReceivedWhenThirdPartyQueriesEmployments() throws IOException {
+    var logRecorder = LogRecorder.forClass(QueryPersonEmploymentHandler.class);
+
+    sendQueryAsThirdParty(INSTITUTION_WITH_EXPECTED_HIT_IN_DUMMY_CRISTIN_RESPONSE);
+
+    var logs = logRecorder.asString();
+    assertThat(logs, containsString(REQUEST_RECEIVED));
+    assertThat(logs, containsString(ENTITY_THIRD_PARTY));
+  }
+
+  @Test
+  void shouldLogRequestReceivedWhenClientWithoutAccessRightsIsForbidden() throws IOException {
+    var logRecorder = LogRecorder.forClass(QueryPersonEmploymentHandler.class);
+
+    var gatewayResponse = queryWithoutRequiredAccessRights();
+
+    assertEquals(HttpURLConnection.HTTP_FORBIDDEN, gatewayResponse.getStatusCode());
+    assertThat(logRecorder.asString(), containsString(REQUEST_RECEIVED));
   }
 
   private GatewayResponse<SearchResponse<Employment>> sendQueryAsThirdParty(
