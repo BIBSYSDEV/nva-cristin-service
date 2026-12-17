@@ -3,14 +3,12 @@ package no.unit.nva.cristin.person.employment.delete;
 import static no.unit.nva.cristin.common.Utils.extractCristinInstitutionIdentifier;
 import static no.unit.nva.cristin.common.Utils.getValidEmploymentId;
 import static no.unit.nva.cristin.common.Utils.getValidPersonId;
-import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
-import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
-import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.net.HttpURLConnection;
 import no.unit.nva.cristin.common.client.CristinAuthenticator;
 import no.unit.nva.utils.AccessUtils;
+import no.unit.nva.utils.LogUtils;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
 import nva.commons.apigateway.RestRequestHandler;
@@ -40,6 +38,7 @@ public class DeletePersonEmploymentHandler extends ApiGatewayHandler<Void, Void>
   @Override
   protected void validateRequest(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
+    logger.info(LogUtils.requestReceived(DeletePersonEmploymentHandler.class, requestInfo));
     validateHasAccessRights(requestInfo);
   }
 
@@ -57,8 +56,6 @@ public class DeletePersonEmploymentHandler extends ApiGatewayHandler<Void, Void>
   @Override
   protected Void processInput(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
-    logger.info(
-        LOG_IDENTIFIERS, extractCristinIdentifier(requestInfo), extractOrgIdentifier(requestInfo));
     var personId = getValidPersonId(requestInfo);
     var employmentId = getValidEmploymentId(requestInfo);
 

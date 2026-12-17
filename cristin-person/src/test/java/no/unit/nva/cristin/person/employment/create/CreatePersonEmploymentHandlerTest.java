@@ -63,6 +63,9 @@ public class CreatePersonEmploymentHandlerTest {
   private static final String THIRD_PARTY_SCOPE =
       "https://api.nva.unit.no/scopes/third-party/employment-upsert";
   private static final String THIRD_PARTY_CLIENT_ID = "some-third-party-client-id";
+  private static final String REQUEST_RECEIVED =
+      "Request received: operation=CreatePersonEmploymentHandler";
+  private static final String ENTITY_THIRD_PARTY = "entity=THIRD_PARTY";
   private static final URI INSTITUTION_OF_ORGANIZATION_IN_SAMPLE_EMPLOYMENT =
       UriWrapper.fromUri(randomUri()).addChild("185.90.0.0").getUri();
   private static final URI INSTITUTION_NOT_OF_ORGANIZATION_IN_SAMPLE_EMPLOYMENT =
@@ -226,6 +229,27 @@ public class CreatePersonEmploymentHandlerTest {
 
     assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
     verify(httpClientMock, never()).send(any(), any());
+  }
+
+  @Test
+  void shouldLogRequestReceivedWhenThirdPartyCreatesEmployment() throws IOException {
+    var logRecorder = LogRecorder.forClass(CreatePersonEmploymentHandler.class);
+
+    sendQueryAsThirdParty(sampleEmployment(), INSTITUTION_OF_ORGANIZATION_IN_SAMPLE_EMPLOYMENT);
+
+    var logs = logRecorder.asString();
+    assertThat(logs, containsString(REQUEST_RECEIVED));
+    assertThat(logs, containsString(ENTITY_THIRD_PARTY));
+  }
+
+  @Test
+  void shouldLogRequestReceivedWhenClientWithoutAccessRightsIsForbidden() throws IOException {
+    var logRecorder = LogRecorder.forClass(CreatePersonEmploymentHandler.class);
+
+    var gatewayResponse = queryWithoutRequiredAccessRights();
+
+    assertEquals(HttpURLConnection.HTTP_FORBIDDEN, gatewayResponse.getStatusCode());
+    assertThat(logRecorder.asString(), containsString(REQUEST_RECEIVED));
   }
 
   private GatewayResponse<Employment> sendQueryAsThirdParty(

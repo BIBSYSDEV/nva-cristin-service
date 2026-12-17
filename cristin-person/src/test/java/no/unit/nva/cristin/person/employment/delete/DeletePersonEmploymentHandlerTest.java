@@ -6,6 +6,8 @@ import static no.unit.nva.cristin.model.Constants.PERSON_ID;
 import static no.unit.nva.testutils.RandomDataGenerator.randomUri;
 import static nva.commons.apigateway.AccessRight.MANAGE_OWN_AFFILIATION;
 import static nva.commons.apigateway.MediaTypes.APPLICATION_PROBLEM_JSON;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -24,6 +26,7 @@ import no.unit.nva.cristin.testing.HttpResponseFaker;
 import no.unit.nva.testutils.HandlerRequestBuilder;
 import nva.commons.apigateway.GatewayResponse;
 import nva.commons.core.Environment;
+import nva.commons.logutils.LogRecorder;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +38,9 @@ class DeletePersonEmploymentHandlerTest {
   private static final String INVALID_EMPLOYMENT_ID = "def";
   private static final String VALID_PERSON_ID = "123456789";
   private static final String VALID_EMPLOYMENT_ID = "987654321";
+  private static final String REQUEST_RECEIVED =
+      "Request received: operation=DeletePersonEmploymentHandler";
+  private static final String ENTITY_USER = "entity=USER";
   private final HttpClient httpClientMock = mock(HttpClient.class);
   private final Environment environment = new Environment();
   private Context context;
@@ -79,6 +85,31 @@ class DeletePersonEmploymentHandlerTest {
     assertEquals(
         APPLICATION_PROBLEM_JSON.toString(),
         gatewayResponse.getHeaders().get(HttpHeaders.CONTENT_TYPE));
+  }
+
+  @Test
+  void shouldLogRequestReceivedWhenUserAdministratorIsRejectedForInvalidPersonId()
+      throws IOException {
+    var logRecorder = LogRecorder.forClass(DeletePersonEmploymentHandler.class);
+
+    handler.handleRequest(getInputStreamRequestWithInvalidPersonId(), output, context);
+
+    var gatewayResponse = GatewayResponse.fromOutputStream(output, Void.class);
+    assertEquals(HttpURLConnection.HTTP_BAD_REQUEST, gatewayResponse.getStatusCode());
+    var logs = logRecorder.asString();
+    assertThat(logs, containsString(REQUEST_RECEIVED));
+    assertThat(logs, containsString(ENTITY_USER));
+  }
+
+  @Test
+  void shouldLogRequestReceivedWhenClientWithoutAccessRightsIsForbidden() throws IOException {
+    var logRecorder = LogRecorder.forClass(DeletePersonEmploymentHandler.class);
+
+    handler.handleRequest(getInputStreamRequestWithoutAuthentication(), output, context);
+
+    var gatewayResponse = GatewayResponse.fromOutputStream(output, Void.class);
+    assertEquals(HttpURLConnection.HTTP_FORBIDDEN, gatewayResponse.getStatusCode());
+    assertThat(logRecorder.asString(), containsString(REQUEST_RECEIVED));
   }
 
   private InputStream getInputStreamRequestWithoutAuthentication() throws JsonProcessingException {

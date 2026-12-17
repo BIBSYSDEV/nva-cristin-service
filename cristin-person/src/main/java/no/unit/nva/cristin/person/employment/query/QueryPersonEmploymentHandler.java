@@ -3,9 +3,6 @@ package no.unit.nva.cristin.person.employment.query;
 import static no.unit.nva.cristin.common.Utils.extractCristinInstitutionIdentifier;
 import static no.unit.nva.cristin.common.Utils.getValidPersonId;
 import static no.unit.nva.cristin.model.Constants.DEFAULT_RESPONSE_MEDIA_TYPES;
-import static no.unit.nva.utils.LogUtils.LOG_IDENTIFIERS;
-import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
-import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import java.net.HttpURLConnection;
@@ -14,6 +11,7 @@ import no.unit.nva.cristin.common.client.CristinAuthenticator;
 import no.unit.nva.cristin.model.SearchResponse;
 import no.unit.nva.cristin.person.model.nva.Employment;
 import no.unit.nva.utils.AccessUtils;
+import no.unit.nva.utils.LogUtils;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.MediaType;
 import nva.commons.apigateway.RequestInfo;
@@ -46,8 +44,6 @@ public class QueryPersonEmploymentHandler
   protected SearchResponse<Employment> processInput(
       Void input, RequestInfo requestInfo, Context context) throws ApiGatewayException {
 
-    logger.info(
-        LOG_IDENTIFIERS, extractCristinIdentifier(requestInfo), extractOrgIdentifier(requestInfo));
     var identifier = getValidPersonId(requestInfo);
 
     return AccessUtils.isRestrictedToOwnInstitution(requestInfo)
@@ -69,6 +65,7 @@ public class QueryPersonEmploymentHandler
   @Override
   protected void validateRequest(Void input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
+    logger.info(LogUtils.requestReceived(QueryPersonEmploymentHandler.class, requestInfo));
     if (!AccessUtils.isRestrictedToOwnInstitution(requestInfo)) {
       AccessUtils.validateIdentificationNumberAccess(requestInfo);
     }
