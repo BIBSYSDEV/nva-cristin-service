@@ -64,6 +64,19 @@ class LogUtilsTest {
   }
 
   @Test
+  void shouldReturnEntityInternalBackendWhenClientIsBothInternalBackendAndThirdParty()
+      throws Exception {
+    var requestInfo =
+        requestInfo(
+            new HandlerRequestBuilder<Void>(dtoObjectMapper)
+                .withScope(THIRD_PARTY_SCOPE + "," + BACKEND_SCOPE));
+
+    assertThat(LogUtils.requestReceived(HANDLER, requestInfo))
+        .contains("entity=INTERNAL_BACKEND")
+        .doesNotContain("entity=THIRD_PARTY");
+  }
+
+  @Test
   void shouldReturnEntityUserWhenRequesterIsUser() throws Exception {
     var requestInfo =
         requestInfo(new HandlerRequestBuilder<Void>(dtoObjectMapper).withScope(FRONTEND_SCOPE));
