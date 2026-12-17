@@ -9,8 +9,8 @@ import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static java.net.HttpURLConnection.HTTP_PRECON_FAILED;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganization;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizationsLookingUp;
-import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.managerAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
 import static no.unit.nva.clinicaltrial.service.SubmissionService.MISSING_INCLUSIONS;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
@@ -309,7 +309,7 @@ class SaveSubmissionHandlerTest {
 
   private NvaProject projectWithReportingInstitution() {
     return projectWithContributors(
-        manager(projectManagerIdentifier), contributorAffiliatedWith(institution));
+        manager(projectManagerIdentifier), managerAffiliatedWith(institution));
   }
 
   private Context context() {

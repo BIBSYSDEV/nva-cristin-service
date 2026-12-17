@@ -18,7 +18,7 @@ public enum ContributorRoleMapping {
     this.cristinRole = cristinRole;
   }
 
-  private String getNvaRole() {
+  public String nvaRoleName() {
     return nvaRole;
   }
 
@@ -32,7 +32,7 @@ public enum ContributorRoleMapping {
     return Optional.ofNullable(
         Arrays.stream(values())
             .filter(contributorRoleMapping -> contributorRoleMapping.getCristinRole().equals(role))
-            .map(ContributorRoleMapping::getNvaRole)
+            .map(ContributorRoleMapping::nvaRoleName)
             .collect(SingletonCollector.collectOrElse(null)));
   }
 
@@ -49,7 +49,7 @@ public enum ContributorRoleMapping {
   public static Optional<String> getCristinRole(String role) {
     return Optional.ofNullable(
         Arrays.stream(values())
-            .filter(contributorRoleMapping -> contributorRoleMapping.getNvaRole().equals(role))
+            .filter(contributorRoleMapping -> contributorRoleMapping.nvaRoleName().equals(role))
             .map(ContributorRoleMapping::getCristinRole)
             .collect(SingletonCollector.collectOrElse(null)));
   }

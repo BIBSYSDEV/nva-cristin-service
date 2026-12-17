@@ -24,6 +24,7 @@ import no.unit.nva.model.Organization;
 public final class ProjectFixtures {
 
   private static final String PROJECT_MANAGER_ROLE = "ProjectManager";
+  private static final String LOCAL_PROJECT_MANAGER_ROLE = "LocalProjectManager";
   private static final String PROJECT_PARTICIPANT_ROLE = "ProjectParticipant";
   private static final Instant WITHIN_REPORTING_PERIOD = Instant.parse("2026-03-01T00:00:00Z");
   private static final Instant LATER_WITHIN_REPORTING_PERIOD =
@@ -62,6 +63,17 @@ public final class ProjectFixtures {
       OrganizationIdentifier organizationIdentifier) {
     return contributorWithRole(
         new Role(PROJECT_PARTICIPANT_ROLE, affiliation(organizationIdentifier)));
+  }
+
+  public static NvaContributor managerAffiliatedWith(
+      OrganizationIdentifier organizationIdentifier) {
+    return contributorWithRole(new Role(PROJECT_MANAGER_ROLE, affiliation(organizationIdentifier)));
+  }
+
+  public static NvaContributor localManagerAffiliatedWith(
+      OrganizationIdentifier organizationIdentifier) {
+    return contributorWithRole(
+        new Role(LOCAL_PROJECT_MANAGER_ROLE, affiliation(organizationIdentifier)));
   }
 
   public static NvaContributor manager(PersonIdentifier personIdentifier) {

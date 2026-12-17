@@ -7,8 +7,8 @@ import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_OK;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.norwegianOrganization;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizationsLookingUp;
-import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.managerAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
 import static no.unit.nva.commons.json.JsonUtils.dtoObjectMapper;
@@ -115,7 +115,7 @@ class FetchClinicalTrialHandlerTest {
     var affiliation = unitIdentifier(institution, 1);
     var project =
         projectWithContributors(
-            manager(projectManagerIdentifier), contributorAffiliatedWith(affiliation));
+            manager(projectManagerIdentifier), managerAffiliatedWith(affiliation));
     var handlerServingOrganizations =
         new FetchClinicalTrialHandler(
             new ClinicalTrialService(
@@ -140,7 +140,7 @@ class FetchClinicalTrialHandlerTest {
     var project =
         projectWithContributors(
             manager(projectManagerIdentifier),
-            contributorAffiliatedWith(randomInstitutionIdentifier()));
+            managerAffiliatedWith(randomInstitutionIdentifier()));
     var handlerWithUnavailableApi =
         new FetchClinicalTrialHandler(
             new ClinicalTrialService(
