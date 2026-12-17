@@ -86,9 +86,8 @@ public class FetchFromIdentityNumberHandlerTest {
   private static final String THIRD_PARTY_INSTITUTION = "185.90.0.0";
   private static final String FOUND_PERSON_CRISTIN_ID = "359084";
   private static final String NO_PERSON_RESOLVED = "no person resolved";
-  private static final String REQUESTED_BY_GUI_USER = "requested by GUI user";
-  private static final String REQUESTED_BY_INTERNAL_BACKEND = "requested by internal backend";
-  private static final String REQUESTED_BY_THIRD_PARTY = "requested by third party";
+  private static final String REQUEST_RECEIVED =
+      "Request received: operation=FetchFromIdentityNumberHandler";
   private static final URI THIRD_PARTY_TOP_ORG =
       URI.create("https://api.dev.nva.aws.unit.no/cristin/organization/185.90.0.0");
   private static final String CONTEXT = "@context";
@@ -290,43 +289,47 @@ public class FetchFromIdentityNumberHandlerTest {
   }
 
   @Test
-  void shouldLogThatLookupIsRequestedByGuiUserWhenClientIsGuiUser() throws Exception {
+  void shouldLogRequestReceivedWithEntityUserWhenClientIsGuiUser() throws Exception {
     var logRecorder = LogRecorder.forClass(FetchFromIdentityNumberHandler.class);
 
     sendQuery(defaultBody(), EMPTY_MAP);
 
-    Assertions.assertThat(logRecorder.messages())
-        .anyMatch(message -> message.contains(REQUESTED_BY_GUI_USER))
-        .noneMatch(message -> message.contains(REQUESTED_BY_INTERNAL_BACKEND))
-        .noneMatch(message -> message.contains(REQUESTED_BY_THIRD_PARTY));
+    Assertions.assertThat(logRecorder.asString())
+        .contains(REQUEST_RECEIVED)
+        .contains("entity=USER");
   }
 
   @Test
-  void shouldLogThatLookupIsRequestedByInternalBackendWhenClientIsInternalBackend()
+  void shouldLogRequestReceivedWithEntityInternalBackendWhenClientIsInternalBackend()
       throws Exception {
     var logRecorder = LogRecorder.forClass(FetchFromIdentityNumberHandler.class);
 
     handler.handleRequest(requestWithBackendScope(), output, context);
 
-    Assertions.assertThat(logRecorder.messages())
-        .anyMatch(message -> message.contains(REQUESTED_BY_INTERNAL_BACKEND))
-        .noneMatch(message -> message.contains(REQUESTED_BY_GUI_USER))
-        .noneMatch(message -> message.contains(REQUESTED_BY_THIRD_PARTY));
+    Assertions.assertThat(logRecorder.asString())
+        .contains(REQUEST_RECEIVED)
+        .contains("entity=INTERNAL_BACKEND");
   }
 
   @Test
-  void shouldLogThatLookupIsRequestedByThirdPartyWhenClientIsThirdParty() throws Exception {
+  void shouldLogRequestReceivedWithEntityThirdPartyWhenClientIsThirdParty() throws Exception {
     var logRecorder = LogRecorder.forClass(FetchFromIdentityNumberHandler.class);
 
     sendQueryAsThirdParty(defaultBody());
 
-    Assertions.assertThat(logRecorder.messages())
-        .anyMatch(message ->
-            message.contains(REQUESTED_BY_THIRD_PARTY)
-                && message.contains(THIRD_PARTY_CLIENT_ID)
-                && message.contains(THIRD_PARTY_INSTITUTION))
-        .noneMatch(message -> message.contains(REQUESTED_BY_GUI_USER))
-        .noneMatch(message -> message.contains(REQUESTED_BY_INTERNAL_BACKEND));
+    Assertions.assertThat(logRecorder.asString())
+        .contains(REQUEST_RECEIVED)
+        .contains("entity=THIRD_PARTY");
+  }
+
+  @Test
+  void shouldLogRequestReceivedWhenClientWithoutAccessRightsIsForbidden() throws Exception {
+    var logRecorder = LogRecorder.forClass(FetchFromIdentityNumberHandler.class);
+
+    var gatewayResponse = sendQueryWithUnauthorizedAccessRight();
+
+    assertThat(gatewayResponse.getStatusCode(), equalTo(HttpURLConnection.HTTP_FORBIDDEN));
+    Assertions.assertThat(logRecorder.asString()).contains(REQUEST_RECEIVED);
   }
 
   @Test

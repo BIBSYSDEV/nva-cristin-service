@@ -6,7 +6,6 @@ import static no.unit.nva.cristin.common.client.CristinAuthenticator.getHttpClie
 import static no.unit.nva.utils.AccessUtils.clientIsCustomerAdministrator;
 import static no.unit.nva.utils.AccessUtils.requesterIsUserAdministrator;
 import static no.unit.nva.utils.LogUtils.extractClientId;
-import static no.unit.nva.utils.LogUtils.extractCristinIdentifier;
 import static no.unit.nva.utils.LogUtils.extractOrgIdentifier;
 import static nva.commons.core.attempt.Try.attempt;
 
@@ -20,6 +19,7 @@ import no.unit.nva.cristin.person.model.nva.PersonLookupResult;
 import no.unit.nva.cristin.person.model.nva.ThirdPartyPersonLookupResponse;
 import no.unit.nva.cristin.person.model.nva.TypedValue;
 import no.unit.nva.cristin.person.validation.NationalIdentityNumberValidator;
+import no.unit.nva.utils.LogUtils;
 import no.unit.nva.utils.UriUtils;
 import nva.commons.apigateway.ApiGatewayHandler;
 import nva.commons.apigateway.RequestInfo;
@@ -44,12 +44,6 @@ public class FetchFromIdentityNumberHandler
       "Client is not authorized to use this endpoint";
   private static final String FOUND_THE_FOLLOWING_RESOURCE =
       "Client found the following resource: {}";
-  private static final String REQUESTED_BY_GUI_USER =
-      "Person lookup by NIN requested by GUI user with Cristin identifier {} from organization {}";
-  private static final String REQUESTED_BY_INTERNAL_BACKEND =
-      "Person lookup by NIN requested by internal backend";
-  private static final String REQUESTED_BY_THIRD_PARTY =
-      "Person lookup by NIN requested by third party with clientId={}, clientInstitution={}";
   private static final String THIRD_PARTY_LOOKUP_FOUND_PERSON =
       "Third-party person lookup by NIN: clientId={}, clientInstitution={}, "
           + "resolvedPersonIdentifier={}";
@@ -79,15 +73,12 @@ public class FetchFromIdentityNumberHandler
   @Override
   protected void validateRequest(TypedValue input, RequestInfo requestInfo, Context context)
       throws ApiGatewayException {
-
-    // no-op
+    logger.info(LogUtils.requestReceived(FetchFromIdentityNumberHandler.class, requestInfo));
   }
 
   @Override
   protected PersonLookupResult processInput(
       TypedValue input, RequestInfo requestInfo, Context context) throws ApiGatewayException {
-
-    logRequester(requestInfo);
 
     if (!clientIsAuthorized(requestInfo)) {
       logger.info(NOT_AUTHORIZED_TO_USE_THIS_ENDPOINT);
@@ -100,26 +91,6 @@ public class FetchFromIdentityNumberHandler
     return requestInfo.clientIsThirdParty() && !requestInfo.clientIsInternalBackend()
         ? lookUpAsThirdParty(input, requestInfo)
         : apiClient.getPersonFromNationalIdentityNumber(input.value());
-  }
-
-  /**
-   * Logs who requested the lookup, so GUI users, internal backend and third parties can be told
-   * apart. Only values from the token are logged.
-   */
-  private static void logRequester(RequestInfo requestInfo) {
-    if (requestInfo.clientIsInternalBackend()) {
-      logger.info(REQUESTED_BY_INTERNAL_BACKEND);
-    } else if (requestInfo.clientIsThirdParty()) {
-      logger.info(
-          REQUESTED_BY_THIRD_PARTY,
-          extractClientId(requestInfo),
-          extractOrgIdentifier(requestInfo));
-    } else {
-      logger.info(
-          REQUESTED_BY_GUI_USER,
-          extractCristinIdentifier(requestInfo),
-          extractOrgIdentifier(requestInfo));
-    }
   }
 
   /**
