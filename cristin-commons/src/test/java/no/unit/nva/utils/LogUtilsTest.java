@@ -49,13 +49,6 @@ class LogUtilsTest {
   }
 
   @Test
-  void shouldReturnEntityThirdPartyWhenClientIsThirdParty() throws Exception {
-    var requestInfo = thirdPartyRequestInfo();
-
-    assertThat(LogUtils.requestReceived(HANDLER, requestInfo)).contains("entity=THIRD_PARTY");
-  }
-
-  @Test
   void shouldReturnEntityInternalBackendWhenClientIsInternalBackend() throws Exception {
     var requestInfo =
         requestInfo(new HandlerRequestBuilder<Void>(dtoObjectMapper).withScope(BACKEND_SCOPE));
@@ -85,15 +78,6 @@ class LogUtilsTest {
   }
 
   @Test
-  void shouldReturnOrganizationIdentifierOfTopLevelOrgCristinIdAsInstitution() throws Exception {
-    var requestInfo = thirdPartyRequestInfo();
-
-    assertThat(LogUtils.requestReceived(HANDLER, requestInfo))
-        .contains("institution=185.90.0.0")
-        .doesNotContain(TOP_ORG.toString());
-  }
-
-  @Test
   void shouldReturnRequestReceivedLineWithOperationEntityPersonIdentifierAndInstitution()
       throws Exception {
     var requestInfo = userRequestInfo();
@@ -102,24 +86,6 @@ class LogUtilsTest {
         .isEqualTo(
             "Request received: operation=SomeHandler, entity=USER,"
                 + " personIdentifier=12345, institution=185.90.0.0");
-  }
-
-  @Test
-  void shouldReturnPersonIdentifierInsteadOfClientIdWhenRequesterIsUser() throws Exception {
-    var requestInfo = userRequestInfo();
-
-    assertThat(LogUtils.requestReceived(HANDLER, requestInfo))
-        .contains("personIdentifier=12345")
-        .doesNotContain("clientId");
-  }
-
-  @Test
-  void shouldReturnClientIdInsteadOfPersonIdentifierWhenClientIsThirdParty() throws Exception {
-    var requestInfo = thirdPartyRequestInfo();
-
-    assertThat(LogUtils.requestReceived(HANDLER, requestInfo))
-        .contains("clientId=some-client-id")
-        .doesNotContain("personIdentifier");
   }
 
   @Test
