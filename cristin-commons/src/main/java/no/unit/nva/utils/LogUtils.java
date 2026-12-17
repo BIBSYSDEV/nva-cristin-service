@@ -6,10 +6,10 @@ public class LogUtils {
 
   public static final String LOG_IDENTIFIERS =
       "Client has Cristin identifier {} from organization {}";
-  public static final String NOT_PRESENT = "not present";
-  public static final String REQUEST_RECEIVED_FROM_CLIENT =
+  private static final String NOT_PRESENT = "not present";
+  private static final String REQUEST_RECEIVED_FROM_CLIENT =
       "Request received: operation=%s, entity=%s, clientId=%s, institution=%s";
-  public static final String REQUEST_RECEIVED_FROM_PERSON =
+  private static final String REQUEST_RECEIVED_FROM_PERSON =
       "Request received: operation=%s, entity=%s, personIdentifier=%s, institution=%s";
 
   private enum Entity {
