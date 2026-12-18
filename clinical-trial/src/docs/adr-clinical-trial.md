@@ -63,6 +63,8 @@
 16. **The organizations that may report inclusions are served on the clinical trial, and derived
     per request.** The clinical trial carries them rather than the submission: the submission
     answers `404` before the first report of a period. They are the organizations the
-    project's contributors are affiliated with, one per institution and always at its top level,
+    project's managers and local project managers are affiliated with, reported by the project
+    manager; a participant's institution is not served. They are one per institution and always
+    at its top level,
     because an inclusion counts participants per institution and two units of one institution
     would otherwise be reported twice; only `country` `NO` is kept.

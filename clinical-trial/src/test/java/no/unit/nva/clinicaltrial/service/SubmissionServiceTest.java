@@ -2,8 +2,8 @@ package no.unit.nva.clinicaltrial.service;
 
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organization;
 import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizationsLookingUp;
-import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.manager;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.managerAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.randomInstitutionIdentifier;
@@ -310,7 +310,7 @@ class SubmissionServiceTest {
     var submission = submissionOf(List.of(new Inclusion(institution, 3)), null);
     var project =
         projectWithContributors(
-            manager(user.personIdentifier()), contributorAffiliatedWith(institution));
+            manager(user.personIdentifier()), managerAffiliatedWith(institution));
     var service =
         new SubmissionService(
             _ -> project, organizationsLookingUp(organization(institution, SWEDEN)), repository);
@@ -359,7 +359,7 @@ class SubmissionServiceTest {
     var contributors =
         Stream.concat(
                 Stream.of(manager(managerPersonIdentifier)),
-                Stream.of(affiliations).map(ProjectFixtures::contributorAffiliatedWith))
+                Stream.of(affiliations).map(ProjectFixtures::managerAffiliatedWith))
             .toArray(NvaContributor[]::new);
     return new SubmissionService(
         _ -> projectWithContributors(contributors),

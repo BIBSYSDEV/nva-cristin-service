@@ -5,7 +5,6 @@ import static no.unit.nva.cristin.persistence.model.Grant.APPLICATION_ADMIN;
 import static no.unit.nva.cristin.persistence.model.Grant.BACKEND_CLIENT;
 import static no.unit.nva.cristin.persistence.model.Grant.CLINICAL_TRIAL_ADMIN;
 import static no.unit.nva.cristin.persistence.model.Grant.PROJECT_MANAGER;
-import static no.unit.nva.cristin.projects.update.UpdateProjectResourceAccessCheck.PROJECT_MANAGER_ROLE_CODE;
 import static nva.commons.core.attempt.Try.attempt;
 
 import java.net.URI;
@@ -16,6 +15,7 @@ import java.util.Set;
 import no.unit.nva.cristin.persistence.model.Grant;
 import no.unit.nva.cristin.persistence.model.actor.Actor;
 import no.unit.nva.cristin.persistence.model.actor.User;
+import no.unit.nva.cristin.projects.model.nva.ContributorRoleMapping;
 import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.Person;
@@ -25,6 +25,7 @@ import nva.commons.apigateway.exceptions.ForbiddenException;
 
 public final class ClinicalTrialAccess {
 
+  private static final String PROJECT_MANAGER_ROLE = ContributorRoleMapping.MANAGER.nvaRoleName();
   private static final Set<Grant> WRITERS =
       Set.of(PROJECT_MANAGER, CLINICAL_TRIAL_ADMIN, BACKEND_CLIENT);
   private static final Set<Grant> READERS =
@@ -81,8 +82,7 @@ public final class ClinicalTrialAccess {
   }
 
   private static boolean hasProjectManagerRole(NvaContributor contributor) {
-    return roles(contributor).stream()
-        .anyMatch(role -> PROJECT_MANAGER_ROLE_CODE.equals(role.type()));
+    return roles(contributor).stream().anyMatch(role -> PROJECT_MANAGER_ROLE.equals(role.type()));
   }
 
   private static List<Role> roles(NvaContributor contributor) {

@@ -7,6 +7,8 @@ import static no.unit.nva.clinicaltrial.model.OrganizationFixtures.organizations
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.clinicalHealthProjectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.contributorAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.eligibleProjectManagedBy;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.localManagerAffiliatedWith;
+import static no.unit.nva.clinicaltrial.model.ProjectFixtures.managerAffiliatedWith;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectManagedBy;
 import static no.unit.nva.clinicaltrial.model.ProjectFixtures.projectWithContributors;
 import static no.unit.nva.cristin.persistence.model.ClinicalTrialFixtures.clinicalTrial;
@@ -139,7 +141,7 @@ class ClinicalTrialServiceTest {
     var clinicalTrial = persistedClinicalTrial();
     var service =
         serviceReturning(
-            projectWithContributors(contributorAffiliatedWith(affiliation)),
+            projectWithContributors(managerAffiliatedWith(affiliation)),
             norwegianOrganizationPartOf(affiliation, topLevel));
 
     var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
@@ -153,8 +155,7 @@ class ClinicalTrialServiceTest {
     var organization = norwegianOrganization(institution);
     var clinicalTrial = persistedClinicalTrial();
     var service =
-        serviceReturning(
-            projectWithContributors(contributorAffiliatedWith(institution)), organization);
+        serviceReturning(projectWithContributors(managerAffiliatedWith(institution)), organization);
 
     var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
 
@@ -164,7 +165,7 @@ class ClinicalTrialServiceTest {
   @Test
   void shouldThrowBadGatewayWhenOrganizationApiAnswersWithUnknownStatus() throws Exception {
     var clinicalTrial = persistedClinicalTrial();
-    var project = projectWithContributors(contributorAffiliatedWith(randomInstitutionIdentifier()));
+    var project = projectWithContributors(managerAffiliatedWith(randomInstitutionIdentifier()));
     var service =
         new ClinicalTrialService(
             _ -> project,
@@ -181,7 +182,7 @@ class ClinicalTrialServiceTest {
   @Test
   void shouldThrowBadGatewayWhenOrganizationLookupIsRejected() throws Exception {
     var clinicalTrial = persistedClinicalTrial();
-    var project = projectWithContributors(contributorAffiliatedWith(randomInstitutionIdentifier()));
+    var project = projectWithContributors(managerAffiliatedWith(randomInstitutionIdentifier()));
     var service =
         new ClinicalTrialService(
             _ -> project,
@@ -200,11 +201,39 @@ class ClinicalTrialServiceTest {
     var clinicalTrial = persistedClinicalTrial();
     var service =
         serviceReturning(
-            projectWithContributors(contributorAffiliatedWith(randomInstitutionIdentifier())));
+            projectWithContributors(managerAffiliatedWith(randomInstitutionIdentifier())));
 
     var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
 
     assertThat(found.organizations(), is(empty()));
+  }
+
+  @Test
+  void shouldNotReportOrganizationOfProjectParticipant() throws Exception {
+    var institution = randomInstitutionIdentifier();
+    var clinicalTrial = persistedClinicalTrial();
+    var service =
+        serviceReturning(
+            projectWithContributors(contributorAffiliatedWith(institution)),
+            norwegianOrganization(institution));
+
+    var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
+
+    assertThat(found.organizations(), is(empty()));
+  }
+
+  @Test
+  void shouldReportOrganizationOfLocalProjectManager() throws Exception {
+    var institution = randomInstitutionIdentifier();
+    var topLevel = norwegianOrganization(institution);
+    var clinicalTrial = persistedClinicalTrial();
+    var service =
+        serviceReturning(
+            projectWithContributors(localManagerAffiliatedWith(institution)), topLevel);
+
+    var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
+
+    assertThat(found.organizations(), contains(topLevel));
   }
 
   @Test
@@ -215,8 +244,8 @@ class ClinicalTrialServiceTest {
     var service =
         serviceReturning(
             projectWithContributors(
-                contributorAffiliatedWith(unitIdentifier(institution, 1)),
-                contributorAffiliatedWith(unitIdentifier(institution, 2))),
+                managerAffiliatedWith(unitIdentifier(institution, 1)),
+                managerAffiliatedWith(unitIdentifier(institution, 2))),
             norwegianOrganizationPartOf(unitIdentifier(institution, 1), topLevel),
             norwegianOrganizationPartOf(unitIdentifier(institution, 2), topLevel));
 
@@ -233,8 +262,8 @@ class ClinicalTrialServiceTest {
     var service =
         serviceReturning(
             projectWithContributors(
-                contributorAffiliatedWith(unitIdentifier(institution, 1)),
-                contributorAffiliatedWith(unitIdentifier(institution, 2))),
+                managerAffiliatedWith(unitIdentifier(institution, 1)),
+                managerAffiliatedWith(unitIdentifier(institution, 2))),
             norwegianOrganizationPartOf(unitIdentifier(institution, 2), topLevel));
 
     var found = service.find(clinicalTrial.projectIdentifier(), clinicalTrialAdmin());
@@ -251,7 +280,7 @@ class ClinicalTrialServiceTest {
     var service =
         serviceReturning(
             projectWithContributors(
-                contributorAffiliatedWith(norwegian), contributorAffiliatedWith(foreign)),
+                managerAffiliatedWith(norwegian), managerAffiliatedWith(foreign)),
             organization,
             organization(foreign, SWEDEN));
 

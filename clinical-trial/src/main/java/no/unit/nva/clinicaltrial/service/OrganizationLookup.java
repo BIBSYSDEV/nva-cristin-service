@@ -18,6 +18,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import no.unit.nva.client.FetchApiClient;
+import no.unit.nva.cristin.projects.model.nva.ContributorRoleMapping;
 import no.unit.nva.cristin.projects.model.nva.NvaContributor;
 import no.unit.nva.cristin.projects.model.nva.NvaProject;
 import no.unit.nva.cristin.projects.model.nva.Role;
@@ -30,6 +31,10 @@ import nva.commons.apigateway.exceptions.NotFoundException;
 public class OrganizationLookup {
 
   private static final String NORWAY = "NO";
+  private static final Set<String> REPORTING_ROLES =
+      Set.of(
+          ContributorRoleMapping.MANAGER.nvaRoleName(),
+          ContributorRoleMapping.LOCAL_MANAGER.nvaRoleName());
 
   private final transient FetchApiClient<Map<String, String>, Organization> organizationsApi;
 
@@ -68,6 +73,7 @@ public class OrganizationLookup {
         .map(NvaContributor::roles)
         .flatMap(List::stream)
         .filter(Objects::nonNull)
+        .filter(OrganizationLookup::isReportingRole)
         .map(Role::affiliation)
         .filter(Objects::nonNull)
         .map(Organization::getId)
@@ -116,6 +122,10 @@ public class OrganizationLookup {
 
   private static Map<String, String> lookupOf(OrganizationIdentifier organizationIdentifier) {
     return Map.of(IDENTIFIER, organizationIdentifier.value(), DEPTH, NONE);
+  }
+
+  private static boolean isReportingRole(Role role) {
+    return Objects.nonNull(role.type()) && REPORTING_ROLES.contains(role.type());
   }
 
   private static boolean isNorwegian(Organization organization) {
